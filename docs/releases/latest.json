@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.12.0",
-  "tag": "v0.12.0",
-  "title": "Omuse 0.12.0 — Precision, kept editable",
-  "date": "2026-10-25",
+  "version": "0.13.0",
+  "tag": "v0.13.0",
+  "title": "Omuse 0.13.0 — Studio",
+  "date": "2026-12-28",
   "prerelease": true,
-  "sourceRevision": "9c684cae4a4ccdb763d036b65adc440cc61419c2",
-  "notes": "docs/releases/v0.12.0.md",
-  "validationRun": 40161067985
+  "sourceRevision": "67b40502da6bc222ddd1bd554ba444dd342b3daa",
+  "notes": "docs/releases/v0.13.0.md",
+  "validationRun": 52247848201
 }

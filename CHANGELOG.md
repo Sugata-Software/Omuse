@@ -6,6 +6,12 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+## [0.13.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.13.0) — 2026-12-28
+
+**Studio · Linux / Omarchy pre-release · unsigned experimental Windows**
+
+[Release notes and compatibility guidance](docs/releases/v0.13.0.md)
+
 - Switch between Edit, Create and Ask Omuse from the [Studio header](docs/studio-preview.md).
   Find tools by purpose and check the document name and unsaved changes at a glance.
 - Start a canvas with illustrated, editable size presets. Browse editable
