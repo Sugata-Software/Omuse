@@ -6,6 +6,13 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+- Switch between Edit, Create and Ask Omuse from the [Studio header](docs/studio-preview.md).
+  Find tools by purpose and check the document name and unsaved changes at a glance.
+- Start a canvas with illustrated, editable size presets. Browse editable
+  templates two at a time and filter by orientation. Previews keep their proportions.
+- Pick a foreground colour from the artwork or Sugata palette and check a sampled
+  RGB histogram in Develop. The previews leave the source pixels unchanged.
+
 - Keep the photo visible beside Camera Raw controls, with fixed Fit/Preview/
   Apply/Cancel actions, optional sampling references and stable preview controls.
 - Fit opened files after layout and preserve fitted photos when entering Camera

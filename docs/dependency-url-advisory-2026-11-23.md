@@ -1,5 +1,16 @@
 # url dependency advisory — 23 November 2026
 
+## Development follow-up · 27 December 2026
+
+The local 0.13.0-dev branch updates only the two external packages `url`
+(2.5.9) and `form_urlencoded` (1.2.3). The lockfile has one entry for each
+and both cached crate archives match the recorded SHA-256 checksums. The
+locked offline Linux tree resolves url 2.5.9 and the development build passes.
+Installed and public builds are unchanged. Platform and packaged regression
+checks remain open.
+
+## Original November finding
+
 Status: **confirmed dependency-version match; runtime exposure unverified; no
 upgrade performed**. This is a read-only upstream-watch finding, not a deployed
 fix or an exploit test.

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-11-27",
+  "snapshotDate": "2026-12-27",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.12.0 is published and installed as normal Omuse, exact runtime 9c684cae4a4ccdb763d036b65adc440cc61419c2. Linux/Windows CI, all seven anonymous public downloads, curl pin, installed payload/preservation and native launcher checks pass. Windows Setup passes 14 native lifecycle checks and is published. Broad hardware/desktop, image quality and power-loss limits remain explicit.",
+  "releaseState": "0.13.0-dev is a local development preview. The November editor work and Studio changes still need an optimized full run and release qualification. Omuse 0.12.0 is published and installed as normal Omuse, exact runtime 9c684cae4a4ccdb763d036b65adc440cc61419c2. Linux/Windows CI, all seven anonymous public downloads, curl pin, installed payload/preservation and native launcher checks pass. Windows Setup passes 14 native lifecycle checks and is published. Broad hardware/desktop, image quality and power-loss limits remain explicit.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -33,6 +33,12 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "Studio preview · 27 December",
+      "value": "0.13.0-dev · 112 focused tests passed on Linux",
+      "detail": "November implementation and research are recorded separately. The native editor now has Edit, Create and Ask Omuse navigation, illustrated document presets, artwork and Sugata colours, a sampled RGB histogram and an orientation-filtered gallery. Local development checks covered 73 interface tests, 28 trace and colour tests and 11 ICC export and SVG metadata tests. The editing journey passed painting, undo/redo, save/reopen and PNG, JPEG, WebP and TIFF export. The 1,926-test November run below predates this interface. Format 20 requires the new reader. No public package or installation change.",
+      "status": "implemented-needs-qualification"
+    },
     {
       "label": "Next editor polish — 9 November",
       "value": "1,926 tests + editing/export journeys pass",
@@ -2422,6 +2428,25 @@
       "summary": "The current product is a native GPUI/Omarchy application with strong local journeys and unresolved physical-device and portability gates.",
       "items": [
         {
+          "id": "studio-preview-013",
+          "name": "Studio navigation and document creation",
+          "status": "implemented-needs-qualification",
+          "current": "The Edit, Create and Ask Omuse switcher shares a document. New canvas cards set editable pixel dimensions. Layers offers artwork and Sugata swatches, Develop shows a sampled RGB histogram, and Create filters editable templates by orientation. Desktop controls follow Omarchy.",
+          "boundary": "Local Rust 1.100.1 debug preview on Linux with selected GPUI tests and headless Wayland checks. Swatches and histogram use up to 2,304 sampled pixels. Preview generation can be slow in debug builds. Full optimized tests with the pinned toolchain, hardware, packaging, Windows and live provider qualification remain separate.",
+          "evidence": [
+            "docs/studio-preview.md",
+            "docs/project-format.md",
+            "rust/src/studio_tests.rs"
+          ],
+          "modules": [
+            "rust/src/studio_ui.rs",
+            "rust/src/studio_colour.rs",
+            "rust/src/studio_formats.rs",
+            "rust/src/create_design_ui.rs",
+            "rust/src/create_previews.rs"
+          ]
+        },
+        {
           "id": "canvas-context-actions",
           "name": "Contextual canvas actions",
           "status": "locally-tested",
@@ -3334,9 +3359,9 @@
         {
           "id": "release-url-advisory-20261123",
           "name": "Resolve url dependency advisory before next candidate",
-          "status": "planned",
-          "current": "Confirmed source lockfile match: committed and modified rust/Cargo.lock resolve registry url 2.5.8; RUSTSEC-2026-0592 specifies patched 2.5.9+. Plan a narrow patched resolution, graph/checksum review and required Linux/Windows/regression checks. Four immediate GPUI parents permit 2.x patches in inspected manifests.",
-          "boundary": "No upgrade, package manager, exploit, build or installation performed. No direct affected call identified in scoped Omuse/immediate parents; target/feature/transitive reachability and installed artifact identity remain unverified. Version presence is not proof of application exploitability. Qualify rebuilt exact-source artifacts before claiming a deployed fix; preserve existing dirty work and avoid unrelated upgrades.",
+          "status": "implemented-needs-qualification",
+          "current": "The 0.13.0-dev lockfile resolves one url 2.5.9 and one form_urlencoded 1.2.3. The cached crate checksums match the lockfile. The offline Linux dependency tree and development build passed.",
+          "boundary": "This addresses the November source-version finding in the development branch. Installed and published 0.12.0 are unchanged. Full platform, URL handling, file dialog and packaged release checks remain open. Runtime exposure was not assessed.",
           "evidence": [
             "docs/dependency-url-advisory-2026-11-23.md",
             "docs/upstream-adoption-review.md",
