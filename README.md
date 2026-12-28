@@ -44,19 +44,19 @@ is unsigned and experimental.
 
 <p align="center">
   <a href="https://github.com/Sugata-Software/Omuse/raw/refs/heads/main/docs/media/omuse-0.13.0-studio-film.mp4">
-    <img src="docs/media/omuse-0.13.0-studio-film-poster.jpg" alt="Watch Nature Studies, the 58-second Omuse Studio 0.13.0 film" width="900">
+    <img src="docs/media/omuse-0.13.0-studio-film-poster.jpg" alt="Watch Nature Studies, the Omuse Studio 0.13.0 film featuring Ask Omuse" width="900">
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Sugata-Software/Omuse/raw/refs/heads/main/docs/media/omuse-0.13.0-studio-film.mp4"><strong>&#9654; Watch Omuse Studio 0.13.0 in 58 seconds</strong></a>
+  <a href="https://github.com/Sugata-Software/Omuse/raw/refs/heads/main/docs/media/omuse-0.13.0-studio-film.mp4"><strong>&#9654; Watch Omuse Studio 0.13.0 in 82 seconds</strong></a>
   &middot;
   <a href="docs/media/omuse-0.13.0-studio-film.md">Chapters, transcript &amp; credits</a>
 </p>
 
 See a lake, a flower and the Aurora illustration become three editable posters
-in **Nature Studies**. The film combines Linux captures of Omuse 0.13.0 with
-native renders and animation.
+in **Nature Studies**. [Jump to Ask Omuse at 0:40](https://sugata.com.au/assets/omuse-0.13.0-studio-film.mp4#t=40)
+to see an object disappear and a design brief become editable text and shapes.
 
 Omuse is a native image editor built in Rust with GPUI and designed
 to feel at home on Omarchy. It combines a compact studio interface with layered
