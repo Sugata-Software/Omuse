@@ -1,6 +1,6 @@
 [package]
 name = "omuse"
-version = "0.13.0-dev"
+version = "0.13.0"
 edition = "2024"
 license = "MIT"
 
