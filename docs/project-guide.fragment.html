@@ -200,7 +200,7 @@
   "snapshotDate": "2026-12-28",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.13.0 Studio RC1 passed engineering checks on ac24e43. Linux and Windows CI, optimized reader compatibility, local desktop checks and archive verification passed. Gallery latency, real upgrades, Windows Setup and interactive use remain for RC2. Public downloads and the normal installation stay on 0.12.0.",
+  "releaseState": "Omuse 0.13.0 Studio RC2 passed Linux and Windows CI on 67b4050. The gallery loads bundled thumbnails and keeps page shortcuts active after selection. Linux package migration and Windows Setup passed. The Windows build remains unsigned and experimental. Physical Windows 10/11 and mixed-DPI checks remain open. Public downloads stay at 0.12.0.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -230,6 +230,18 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "Studio RC2 · 28 December",
+      "value": "0.13.0 RC2 · candidate checks passed",
+      "detail": "Linux passed 1,934 tests and Windows passed 1,891. Each reported zero failures and eight ignored cases. All 20 previews matched the original renders. Two software-rendered Linux runs showed the first two cards in 128 and 154 ms on RC2, versus 2,162 and 4,258 ms on RC1. The downloaded Linux editor switched pages by keyboard immediately after adding a design. See docs/release-0130-rc2-qualification.md.",
+      "status": "locally-tested"
+    },
+    {
+      "label": "Upgrade and setup · 28 December",
+      "value": "0.12.0 to RC2 · Windows Setup and Linux rollback tested",
+      "detail": "The isolated Linux package cycle produced 154 matching exports and six safe refusals of format 20 projects. Windows Server 2025 passed 14 installer checks and a separate 24-check native editor run. Setup upgrades the normal per-user installation. Unsigned candidate, no public release or physical Windows desktop qualification.",
+      "status": "experimental"
+    },
     {
       "label": "Studio RC1 · 28 December",
       "value": "0.13.0 RC1 · engineering checks passed",

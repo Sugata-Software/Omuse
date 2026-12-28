@@ -9,7 +9,9 @@ for numbering, qualification and publication.
 - Switch between Edit, Create and Ask Omuse from the [Studio header](docs/studio-preview.md).
   Find tools by purpose and check the document name and unsaved changes at a glance.
 - Start a canvas with illustrated, editable size presets. Browse editable
-  templates two at a time and filter by orientation. Previews keep their proportions.
+  templates two at a time and filter by orientation. Built-in previews keep their
+  proportions and load without building full-size pages as you browse. After
+  adding a design, use Alt+Page Up and Alt+Page Down to switch pages immediately.
 - Pick a foreground colour from the artwork or Sugata palette and check a sampled
   RGB histogram in Develop. The previews leave the source pixels unchanged.
 

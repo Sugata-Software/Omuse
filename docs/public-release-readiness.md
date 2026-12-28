@@ -1,5 +1,12 @@
 # Public release readiness
 
+The current public version is [0.12.0](releases/v0.12.0.md). See its
+[qualification record](release-0120-qualification.md) and the latest
+[0.13.0 Studio candidate checks](release-0130-rc2-qualification.md) for
+current results. The earlier records below describe their own builds.
+
+## Historical 0.11.0 review
+
 **11 October 2026: Omuse 0.11.0 is published and verified, with qualified Linux
 and Windows source builds, reviewed public downloads and a verified normal
 Omarchy installation. The public source installer selects the exact 0.11.0
