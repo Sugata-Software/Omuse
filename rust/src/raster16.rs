@@ -63,6 +63,25 @@ pub fn export16(doc: &Document, path: &Path) -> Result<()> {
     export16_cancellable(doc, path, &std::sync::atomic::AtomicBool::new(false))
 }
 
+/// Output conversion is applied to the existing encoded-sRGB u16 composite.
+/// Selecting a destination profile does not add HDR or wide-gamut compositing.
+#[derive(Clone, Debug)]
+pub struct Export16Options {
+    pub destination_icc: Option<Vec<u8>>,
+    pub intent: u32,
+    pub black_point_compensation: bool,
+}
+
+impl Default for Export16Options {
+    fn default() -> Self {
+        Self {
+            destination_icc: None,
+            intent: 1,
+            black_point_compensation: false,
+        }
+    }
+}
+
 /// Cancellation before publication preserves any existing destination and
 /// removes the temporary output. Publication is the transaction boundary.
 pub fn export16_cancellable(
@@ -70,9 +89,20 @@ pub fn export16_cancellable(
     path: &Path,
     cancel: &std::sync::atomic::AtomicBool,
 ) -> Result<()> {
+    export16_with_options_cancellable(doc, path, &Export16Options::default(), cancel)
+}
+
+pub fn export16_with_options_cancellable(
+    doc: &Document,
+    path: &Path,
+    options: &Export16Options,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<()> {
     check_cancel(cancel)?;
-    let image = composite16_cancellable(doc, cancel)?;
-    check_cancel(cancel)?;
+    ensure!(options.intent <= 3, "Rendering intent must be 0 through 3");
+    if let Some(profile) = &options.destination_icc {
+        crate::color_management::validate_rgb_destination_profile(profile)?;
+    }
     let extension = path
         .extension()
         .and_then(|x| x.to_str())
@@ -82,6 +112,20 @@ pub fn export16_cancellable(
         matches!(extension.as_str(), "png" | "tif" | "tiff"),
         "16-bit export supports PNG and TIFF"
     );
+    let mut image = composite16_cancellable(doc, cancel)?;
+    let profile = if let Some(profile) = &options.destination_icc {
+        crate::color_management::convert_srgb16_to_profile(
+            &mut image,
+            profile,
+            options.intent,
+            options.black_point_compensation,
+            || check_cancel(cancel),
+        )?;
+        profile.clone()
+    } else {
+        crate::color_management::srgb_profile()?
+    };
+    check_cancel(cancel)?;
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -92,7 +136,6 @@ pub fn export16_cancellable(
             .write(true)
             .create_new(true)
             .open(&temporary)?;
-        let profile = crate::color_management::srgb_profile()?;
         let resolution = doc
             .metadata
             .get("resolution")

@@ -44,6 +44,7 @@ fn options(mode: TraceMode) -> TraceOptions {
         speckle_area: 4,
         omit_white: true,
         omit_background: false,
+        removal_scope: Default::default(),
         max_dimension: WIDTH,
         max_points: 30_000,
     }

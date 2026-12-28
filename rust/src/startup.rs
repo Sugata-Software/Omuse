@@ -61,6 +61,7 @@ impl Artwork {
 pub(crate) struct StartupView {
     phase: Phase,
     path: Option<PathBuf>,
+    initial_file: bool,
     caption: String,
     editor: Option<Entity<EditorView>>,
     artwork: Option<Artwork>,
@@ -86,6 +87,7 @@ impl StartupView {
             omuse::identity::env_var("OMUSE_REDUCED_MOTION").as_deref(),
             Ok("1" | "true")
         );
+        let initial_file = path.is_some();
         let caption = path
             .as_ref()
             .and_then(|path| path.file_name())
@@ -105,6 +107,7 @@ impl StartupView {
         Self {
             phase: Phase::FirstFrame,
             path,
+            initial_file,
             caption,
             editor: None,
             artwork: Some(Artwork::new(cx)),
@@ -116,6 +119,11 @@ impl StartupView {
             force_reduced_motion,
             started: Instant::now(),
         }
+    }
+
+    #[cfg(all(test, feature = "ui-test"))]
+    pub(crate) fn editor_for_test(&self) -> Option<Entity<EditorView>> {
+        self.editor.clone()
     }
 
     fn reduced_motion(&self, cx: &App) -> bool {
@@ -200,6 +208,7 @@ impl StartupView {
         self.record("prepared", cx);
         self.editor = Some(cx.new(|cx| {
             let mut editor = EditorView::from_prepared(prepared, window, cx);
+            editor.queue_initial_view(self.initial_file, window, cx);
             if let Some(dir) = self.native_journey.clone() {
                 editor.start_native_journey(dir, window, cx);
             }
@@ -235,6 +244,13 @@ impl StartupView {
             return;
         }
         self.phase = Phase::Ready;
+        if let Some(editor) = &self.editor {
+            // Ready reparents the editor after the splash transition. Restore
+            // its keyboard ownership only after that final layout is painted.
+            editor.update(cx, |editor, cx| {
+                editor.queue_initial_view(false, window, cx)
+            });
+        }
         if let Some(artwork) = self.artwork.take() {
             artwork.release(window);
         }

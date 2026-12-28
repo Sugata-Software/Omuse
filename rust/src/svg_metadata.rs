@@ -8,6 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const INKSCAPE: &str = "http://www.inkscape.org/namespaces/inkscape";
 pub const SODIPODI: &str = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd";
 pub const MAX_VALUE_BYTES: usize = 1_024;
+// Retained curved text has at most 512 Unicode scalar values. Keep the complete
+// accessible name, including four-byte characters, without relaxing other data.
+pub const MAX_ACCESSIBLE_NAME_BYTES: usize = 2_048;
 pub const MAX_OBJECT_ATTRIBUTES: usize = 16;
 pub const MAX_OBJECT_BYTES: usize = 4_096;
 pub const MAX_SCENE_BYTES: usize = 65_536;
@@ -41,16 +44,25 @@ fn admitted(namespace: Option<&str>, name: &str) -> bool {
             "label" | "connector-curvature" | "groupmode" | "version"
         ),
         Some(SODIPODI) => name == "docname",
-        None => name.strip_prefix("data-").is_some_and(|tail| {
-            !tail.is_empty()
-                && name != "data-name"
-                && !tail.split(['-', '_', '.']).any(|part| {
-                    matches!(
-                        part,
-                        "href" | "src" | "style" | "script" | "onload" | "onclick" | "onerror"
-                    )
+        None => {
+            matches!(name, "aria-label" | "role")
+                || name.strip_prefix("data-").is_some_and(|tail| {
+                    !tail.is_empty()
+                        && name != "data-name"
+                        && !tail.split(['-', '_', '.']).any(|part| {
+                            matches!(
+                                part,
+                                "href"
+                                    | "src"
+                                    | "style"
+                                    | "script"
+                                    | "onload"
+                                    | "onclick"
+                                    | "onerror"
+                            )
+                        })
                 })
-        }),
+        }
         _ => false,
     }
 }
@@ -62,14 +74,16 @@ pub fn from_xml(
     value: &str,
 ) -> Result<Option<SvgAttribute>> {
     let candidate = matches!(namespace, Some(INKSCAPE | SODIPODI))
-        || (namespace.is_none() && name.starts_with("data-") && name != "data-name");
+        || (namespace.is_none()
+            && (matches!(name, "aria-label" | "role")
+                || (name.starts_with("data-") && name != "data-name")));
     if !candidate {
         return Ok(None);
     }
     // Admission precedes allocation, even though the outer XML is also bounded.
     ensure!(
-        value.len() <= MAX_VALUE_BYTES,
-        "SVG metadata value exceeds 1 KiB"
+        value.len() <= value_limit(namespace, name),
+        "SVG metadata value exceeds its bounded size limit"
     );
     ensure!(xml_name(name, 64), "Invalid SVG metadata attribute name");
     ensure!(
@@ -84,6 +98,14 @@ pub fn from_xml(
     };
     validate(std::slice::from_ref(&attribute))?;
     Ok(Some(attribute))
+}
+
+fn value_limit(namespace: Option<&str>, name: &str) -> usize {
+    if namespace.is_none() && name == "aria-label" {
+        MAX_ACCESSIBLE_NAME_BYTES
+    } else {
+        MAX_VALUE_BYTES
+    }
 }
 
 pub fn logical_bytes(attributes: &[SvgAttribute]) -> usize {
@@ -139,8 +161,8 @@ pub fn validate(attributes: &[SvgAttribute]) -> Result<usize> {
             "Invalid SVG metadata namespace prefix"
         );
         ensure!(
-            attribute.value.len() <= MAX_VALUE_BYTES,
-            "SVG metadata value exceeds 1 KiB"
+            attribute.value.len() <= value_limit(attribute.namespace.as_deref(), &attribute.name),
+            "SVG metadata value exceeds its bounded size limit"
         );
         ensure!(
             attribute
@@ -152,18 +174,24 @@ pub fn validate(attributes: &[SvgAttribute]) -> Result<usize> {
                     || c >= '\u{10000}'),
             "SVG metadata contains invalid XML characters"
         );
+        let accessible_name = attribute.namespace.is_none() && attribute.name == "aria-label";
+        ensure!(
+            attribute.namespace.is_some() || attribute.name != "role" || attribute.value == "img",
+            "Only the inert SVG image role is supported"
+        );
         let lower = attribute.value.to_ascii_lowercase();
         ensure!(
-            ![
-                "url(",
-                "url (",
-                "@import",
-                "javascript:",
-                "vbscript:",
-                "data:"
-            ]
-            .iter()
-            .any(|part| lower.contains(part)),
+            accessible_name
+                || ![
+                    "url(",
+                    "url (",
+                    "@import",
+                    "javascript:",
+                    "vbscript:",
+                    "data:"
+                ]
+                .iter()
+                .any(|part| lower.contains(part)),
             "SVG metadata resource or script expressions are unsupported"
         );
         ensure!(

@@ -153,3 +153,70 @@ fn failed_or_cancelled_refinement_never_steals_focus_from_a_modal(cx: &mut TestA
         assert!(view.editor.document.layers[0].mask.is_none());
     });
 }
+
+#[gpui_kit::test]
+fn cancelled_refinement_retains_admission_until_worker_exits(cx: &mut TestAppContext) {
+    let (view, cx, _recovery) = setup(cx, false);
+    view.update_in(cx, |view, window, cx| {
+        view.run_subject_refine(true, window, cx);
+        assert!(view.photo_io.is_some());
+        assert!(view.cancel_photo_io());
+        assert!(!view.busy);
+        // A second attempt cannot clone another pair of dense matte buffers.
+        view.run_subject_refine(true, window, cx);
+        assert!(view.status.contains("previous image operation"));
+        assert!(view.photo_io.is_some());
+    });
+    cx.run_until_parked();
+    view.update_in(cx, |view, window, cx| {
+        assert!(view.photo_io.is_none());
+        assert!(!view.busy);
+        assert_eq!(view.editor.undo_depth(), 0);
+        assert!(view.editor.document.layers[0].mask.is_none());
+        view.run_subject_refine(true, window, cx);
+    });
+    cx.run_until_parked();
+    cx.update(|_, cx| {
+        assert_eq!(view.read(cx).dialog, Dialog::None);
+        assert_eq!(view.read(cx).editor.undo_depth(), 1);
+    });
+}
+
+#[gpui_kit::test]
+fn stale_refinement_cannot_modify_another_document_selection_or_page(cx: &mut TestAppContext) {
+    let (view, cx, _recovery) = setup(cx, false);
+    for change in 0..5 {
+        view.update_in(cx, |view, window, cx| {
+            view.dialog = Dialog::SubjectRefine;
+            view.subject_layer = Some(view.editor.active_layer.clone());
+            view.run_subject_refine(true, window, cx);
+            match change {
+                0 => {
+                    view.editor.select_all();
+                }
+                1 => {
+                    view.create.epoch = view.create.epoch.wrapping_add(1);
+                }
+                2 => {
+                    view.editor = Editor::new(view.editor.document.clone());
+                }
+                3 => {
+                    let id = view.editor.active_layer.clone();
+                    assert!(view.editor.rename_layer(&id, "Newer edit"));
+                }
+                _ => {
+                    view.editor.active_layer = "different-layer".into();
+                }
+            }
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            let view = view.read(cx);
+            assert_eq!(view.dialog, Dialog::SubjectRefine);
+            assert!(!view.busy);
+            assert!(view.photo_io.is_none());
+            assert!(view.editor.document.layers[0].mask.is_none());
+            assert!(view.modal_focus.contains_focused(window, cx));
+        });
+    }
+}

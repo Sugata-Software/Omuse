@@ -35,7 +35,10 @@ pub const PROJECT_CLIP_VERSION: u64 = 16;
 pub const PROJECT_LOOK_VERSION: u64 = 17;
 pub const PROJECT_PAINT_QUALITY_VERSION: u64 = 18;
 pub const PROJECT_NATIVE_CAMERA_VERSION: u64 = 19;
-pub const PROJECT_MAX_READ_VERSION: u64 = PROJECT_NATIVE_CAMERA_VERSION;
+/// Retained edge-only trace settings and accessible SVG leaf metadata need
+/// newer readers even though their cached artwork uses existing scene types.
+pub const PROJECT_TRACE_ACCESSIBILITY_VERSION: u64 = 20;
+pub const PROJECT_MAX_READ_VERSION: u64 = PROJECT_TRACE_ACCESSIBILITY_VERSION;
 const VECTOR_SCENE_FORMAT_VERSION: u32 = 1;
 const MAX_VECTOR_SCENE_COMPRESSED: u64 = 32 * 1024 * 1024;
 const MAX_VECTOR_SCENE_JSON: u64 = 64 * 1024 * 1024;
@@ -987,6 +990,11 @@ pub fn open(path: &Path) -> Result<Document> {
         layers: assemble(None, &mut children, &mut nodes),
         metadata: manifest,
     };
+    ensure!(
+        version >= PROJECT_TRACE_ACCESSIBILITY_VERSION
+            || !requires_trace_accessibility_format(&document.layers),
+        "Retained edge-connected trace settings or accessible SVG metadata require project format 20"
+    );
     validate_live_objects(&document.layers)?;
     if crate::auto_layout::has_layout(&document.layers) {
         ensure!(
@@ -1131,6 +1139,25 @@ fn has_embedded_look(state: &crate::advanced::LayerState) -> bool {
     })
 }
 
+fn requires_trace_accessibility_format(layers: &[Layer]) -> bool {
+    layers.iter().any(|layer| {
+        layer
+            .metadata
+            .pointer("/omuseImageTrace/options/removalScope")
+            .and_then(Value::as_str)
+            == Some("edgeConnected")
+            || layer.vector_scene.as_ref().is_some_and(|scene| {
+                scene.objects.iter().any(|object| {
+                    object.svg_metadata.iter().any(|attribute| {
+                        attribute.namespace.is_none()
+                            && matches!(attribute.name.as_str(), "aria-label" | "role")
+                    })
+                })
+            })
+            || requires_trace_accessibility_format(&layer.children)
+    })
+}
+
 fn has_native_camera(state: &crate::advanced::LayerState) -> bool {
     // Even disabled nodes must be understood by a reader to preserve their
     // editable recipe; visibility and opacity do not remove this requirement.
@@ -1228,7 +1255,9 @@ where
     let mut ids = HashSet::new();
     let mut records = vec![];
     let has_vector_scene = flat.iter().any(|(layer, _)| layer.vector_scene.is_some());
-    let write_version = if flat.iter().any(|(layer, _)| {
+    let write_version = if requires_trace_accessibility_format(&doc.layers) {
+        PROJECT_TRACE_ACCESSIBILITY_VERSION
+    } else if flat.iter().any(|(layer, _)| {
         layer
             .advanced
             .as_ref()
@@ -2006,6 +2035,153 @@ mod tests {
                 .to_string()
                 .contains("format 12")
         );
+    }
+
+    fn retained_trace_fixture(scope: crate::image_trace::TraceRemovalScope) -> Document {
+        let doc = patterned();
+        let source = &doc.layers[0];
+        let settings = crate::image_trace::TraceOptions {
+            removal_scope: scope,
+            speckle_area: 0,
+            smoothing: 0.,
+            ..Default::default()
+        };
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let traced =
+            crate::image_trace::trace(source.image.as_ref().unwrap(), &settings, &cancel).unwrap();
+        crate::image_trace_layer::prepare(&doc, &source.id, None, traced, &settings, 0, 0, &cancel)
+            .unwrap()
+            .document
+    }
+
+    #[test]
+    fn retained_edge_trace_selectively_requires_v20_including_nested_layers() {
+        use crate::image_trace::TraceRemovalScope;
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("Trace.omuse");
+        let legacy = retained_trace_fixture(TraceRemovalScope::AllMatching);
+        save(&legacy, &path).unwrap();
+        assert_eq!(
+            read_manifest(&path)["version"],
+            PROJECT_LEGACY_SCENE_VERSION
+        );
+        let loaded = open(&path).unwrap();
+        let trace = loaded
+            .layers
+            .iter()
+            .find(|l| l.vector_scene.is_some())
+            .unwrap();
+        assert!(
+            trace
+                .metadata
+                .pointer("/omuseImageTrace/options/removalScope")
+                .is_none()
+        );
+        assert_eq!(
+            crate::image_trace_layer::retained_settings(trace)
+                .unwrap()
+                .1
+                .removal_scope,
+            TraceRemovalScope::AllMatching
+        );
+
+        let mut edge = retained_trace_fixture(TraceRemovalScope::EdgeConnected);
+        let trace = edge.layers.pop().unwrap();
+        assert!(trace.vector_scene.is_some());
+        let mut group = Layer::group("Nested trace");
+        group.children.push(trace);
+        edge.layers.push(group);
+        save(&edge, &path).unwrap();
+        assert_eq!(
+            read_manifest(&path)["version"],
+            PROJECT_TRACE_ACCESSIBILITY_VERSION
+        );
+        let loaded = open(&path).unwrap();
+        let trace = &loaded.layers.last().unwrap().children[0];
+        assert_eq!(
+            crate::image_trace_layer::retained_settings(trace)
+                .unwrap()
+                .1
+                .removal_scope,
+            TraceRemovalScope::EdgeConnected
+        );
+        for lowered in [PROJECT_LEGACY_SCENE_VERSION, PROJECT_NATIVE_CAMERA_VERSION] {
+            edit_manifest(&path, |manifest| manifest["version"] = json!(lowered));
+            let manifest = fs::read(path.join("manifest.json")).unwrap();
+            assert!(open(&path).unwrap_err().to_string().contains("format 20"));
+            assert_eq!(fs::read(path.join("manifest.json")).unwrap(), manifest);
+        }
+    }
+
+    #[test]
+    fn accessible_svg_metadata_requires_v20_but_existing_inert_data_stays_v18() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("Accessible.omuse");
+        for (attributes, version) in [
+            (r#"data-brand="Muse""#, PROJECT_PAINT_QUALITY_VERSION),
+            (r#"aria-label="Muse""#, PROJECT_TRACE_ACCESSIBILITY_VERSION),
+            (r#"role="img""#, PROJECT_TRACE_ACCESSIBILITY_VERSION),
+            (
+                r#"role="img" aria-label="Muse""#,
+                PROJECT_TRACE_ACCESSIBILITY_VERSION,
+            ),
+        ] {
+            let xml = format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><path {attributes} fill="red" d="M0 0H4V3H0Z"/></svg>"#
+            );
+            let scene = crate::vector_svg_scene::decode_scene_with_report(xml.as_bytes())
+                .unwrap()
+                .scene;
+            let mut doc = Document::new(4, 3);
+            doc.layers[0].image = Some(
+                scene
+                    .render(&std::sync::atomic::AtomicBool::new(false))
+                    .unwrap()
+                    .into(),
+            );
+            doc.layers[0].vector_scene = Some(std::sync::Arc::new(scene));
+            save(&doc, &path).unwrap();
+            assert_eq!(read_manifest(&path)["version"], version, "{attributes}");
+            let loaded = open(&path).unwrap();
+            assert_eq!(loaded.layers[0].vector_scene, doc.layers[0].vector_scene);
+            if version == PROJECT_TRACE_ACCESSIBILITY_VERSION {
+                edit_manifest(&path, |manifest| {
+                    manifest["version"] = json!(PROJECT_PAINT_QUALITY_VERSION)
+                });
+                assert!(open(&path).unwrap_err().to_string().contains("format 20"));
+            }
+        }
+    }
+
+    #[test]
+    fn create_collections_propagate_v20_through_native_page_packages() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("Collection.omuse");
+        let doc = retained_trace_fixture(crate::image_trace::TraceRemovalScope::EdgeConnected);
+        let mut project = crate::create_project::Project::new("Edge artwork", doc);
+        let id = project.active_page_id().to_owned();
+        project.save(&path).unwrap();
+        let outer: Value =
+            serde_json::from_slice(&fs::read(path.join("project.json")).unwrap()).unwrap();
+        assert_eq!(outer["version"], crate::create_project::PROJECT_VERSION);
+        let page = path.join("pages").join(format!("{id}.omuse"));
+        assert_eq!(
+            read_manifest(&page)["version"],
+            PROJECT_TRACE_ACCESSIBILITY_VERSION
+        );
+        let mut reopened = crate::create_project::Project::open(&path).unwrap();
+        assert!(requires_trace_accessibility_format(
+            &reopened.page_document(&id).unwrap().layers
+        ));
+        drop(reopened);
+        edit_manifest(&page, |manifest| {
+            manifest["version"] = json!(PROJECT_NATIVE_CAMERA_VERSION)
+        });
+        // Collection entries are lazy; either opening the collection or loading
+        // this page must enforce the native document's declared capabilities.
+        if let Ok(mut reopened) = crate::create_project::Project::open(&path) {
+            assert!(reopened.page_document(&id).is_err());
+        }
     }
 
     #[test]

@@ -6,13 +6,36 @@ use super::*;
 use omuse::restoration::Settings;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[derive(Clone)]
+struct RestoreSource {
+    instance: u64,
+    epoch: u64,
+    revision: u64,
+    layer: String,
+}
+impl RestoreSource {
+    fn matches(&self, view: &EditorView) -> bool {
+        self.instance == view.editor.instance_id()
+            && self.epoch == view.create.epoch
+            && self.revision == view.editor.revision()
+            && self.layer == view.editor.active_layer
+    }
+}
+
+fn same_settings(a: Settings, b: Settings) -> bool {
+    a.denoise == b.denoise
+        && a.sharpen == b.sharpen
+        && a.scale == b.scale
+        && a.enlarge_page == b.enlarge_page
+}
+
 struct Draft {
     document: Document,
     restored_layer_id: String,
     before: Arc<RenderImage>,
     after: Arc<RenderImage>,
-    epoch: u64,
-    revision: u64,
+    source: RestoreSource,
+    settings: Settings,
 }
 pub(super) struct RestoreState {
     denoise: Entity<InputState>,
@@ -42,9 +65,19 @@ impl RestoreState {
         })
     }
     pub(super) fn new(window: &mut Window, cx: &mut Context<EditorView>) -> Self {
+        let denoise = cx.new(|cx| InputState::new(window, cx).default_value("0.35"));
+        let sharpen = cx.new(|cx| InputState::new(window, cx).default_value("0.25"));
+        for input in [&denoise, &sharpen] {
+            cx.subscribe(input, |_, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            })
+            .detach();
+        }
         Self {
-            denoise: cx.new(|cx| InputState::new(window, cx).default_value("0.35")),
-            sharpen: cx.new(|cx| InputState::new(window, cx).default_value("0.25")),
+            denoise,
+            sharpen,
             scale: 1,
             enlarge_page: false,
             pending: None,
@@ -52,9 +85,19 @@ impl RestoreState {
             draft: None,
         }
     }
+    fn settings(&self, cx: &App) -> anyhow::Result<Settings> {
+        Ok(Settings {
+            denoise: self.denoise.read(cx).value().trim().parse()?,
+            sharpen: self.sharpen.read(cx).value().trim().parse()?,
+            scale: self.scale,
+            enlarge_page: self.enlarge_page,
+        })
+    }
     pub(super) fn release(&mut self, cx: &mut App) {
         self.generation = self.generation.wrapping_add(1);
-        if let Some(cancel) = self.pending.take() {
+        // Cancellation does not release admission: the worker still owns its
+        // source, scratch buffers and possibly a non-interruptible composite.
+        if let Some(cancel) = &self.pending {
             cancel.store(true, Ordering::Relaxed);
         }
         if let Some(draft) = self.draft.take() {
@@ -145,11 +188,24 @@ impl EditorView {
                 })),
             );
         if busy {
-            body = body.child(note("Preparing a local draft… You can keep editing.", cx));
+            let cancelling = state
+                .pending
+                .as_ref()
+                .is_some_and(|cancel| cancel.load(Ordering::Relaxed));
+            body = body.child(note(
+                if cancelling {
+                    "Restoration cancelled; waiting for its worker to finish. You can keep editing."
+                } else {
+                    "Preparing a local draft… You can keep editing."
+                },
+                cx,
+            ));
         }
         if let Some(draft) = &state.draft {
-            let stale =
-                draft.epoch != self.create.epoch || draft.revision != self.editor.revision();
+            let stale = !draft.source.matches(self)
+                || state
+                    .settings(cx)
+                    .map_or(true, |settings| !same_settings(settings, draft.settings));
             for (label, image) in [
                 ("Original", &draft.before),
                 ("Restoration draft", &draft.after),
@@ -164,7 +220,7 @@ impl EditorView {
             body = body
                 .child(note(
                     if stale {
-                        "Artwork changed. Preview again before keeping."
+                        "Artwork, target or settings changed. Preview again before keeping."
                     } else {
                         "Compare the draft. Keeping it is one undo step."
                     },
@@ -211,42 +267,30 @@ impl EditorView {
     fn start_restoration(&mut self, cx: &mut Context<Self>) -> anyhow::Result<()> {
         anyhow::ensure!(
             self.create.restore.pending.is_none(),
-            "A restoration is already running"
+            "A restoration is still finishing. Wait before previewing again."
         );
         self.finish_interaction(cx);
-        let settings = Settings {
-            denoise: self
-                .create
-                .restore
-                .denoise
-                .read(cx)
-                .value()
-                .trim()
-                .parse()?,
-            sharpen: self
-                .create
-                .restore
-                .sharpen
-                .read(cx)
-                .value()
-                .trim()
-                .parse()?,
-            scale: self.create.restore.scale,
-            enlarge_page: self.create.restore.enlarge_page,
-        };
+        let settings = self.create.restore.settings(cx)?;
         self.create.restore.release(cx);
         let generation = self.create.restore.generation;
-        let epoch = self.create.epoch;
-        let revision = self.editor.revision();
+        let identity = RestoreSource {
+            instance: self.editor.instance_id(),
+            epoch: self.create.epoch,
+            revision: self.editor.revision(),
+            layer: self.editor.active_layer.clone(),
+        };
+        let dialog = (self.dialog, self.dialog_generation);
         let source = self.editor.document.clone();
-        let layer = self.editor.active_layer.clone();
+        let layer = identity.layer.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         self.create.restore.pending = Some(cancel.clone());
+        let worker_cancel = cancel.clone();
         self.status = "Preparing restoration on this computer…".into();
         cx.spawn(async move |view, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
+                    let cancel = worker_cancel;
                     let result = (|| -> anyhow::Result<_> {
                         let prepared =
                             omuse::restoration::prepare(&source, &layer, settings, &cancel)?;
@@ -270,30 +314,66 @@ impl EditorView {
                 })
                 .await;
             let _ = view.update(cx, |this, cx| {
-                if this.create.restore.generation != generation {
-                    return;
-                }
-                this.create.restore.pending = None;
-                match result {
-                    Ok((prepared, before, after)) => {
-                        this.create.restore.draft = Some(Draft {
-                            document: prepared.document,
-                            restored_layer_id: prepared.restored_layer_id,
-                            before: render_image(&before),
-                            after: render_image(&after),
-                            epoch,
-                            revision,
-                        });
-                        this.status = "Restoration ready to compare in Create → Assets.".into();
-                    }
-                    Err(error) => this.status = format!("Restoration: {error}"),
-                }
-                cx.notify();
+                this.finish_restoration(cancel, generation, identity, dialog, settings, result, cx);
             });
         })
         .detach();
         cx.notify();
         Ok(())
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn finish_restoration(
+        &mut self,
+        cancel: Arc<AtomicBool>,
+        generation: u64,
+        source: RestoreSource,
+        dialog: (Dialog, u64),
+        settings: Settings,
+        result: Result<
+            (
+                omuse::restoration::Prepared,
+                image::RgbaImage,
+                image::RgbaImage,
+            ),
+            String,
+        >,
+        cx: &mut Context<Self>,
+    ) {
+        if self
+            .create
+            .restore
+            .pending
+            .as_ref()
+            .is_none_or(|pending| !Arc::ptr_eq(pending, &cancel))
+        {
+            return;
+        }
+        // Always drain our own slot, even if Cancel/page replacement invalidated
+        // the draft generation. Never release another worker's admission.
+        self.create.restore.pending = None;
+        if self.create.restore.generation != generation
+            || cancel.load(Ordering::Relaxed)
+            || !source.matches(self)
+            || (self.dialog, self.dialog_generation) != dialog
+        {
+            cx.notify();
+            return;
+        }
+        match result {
+            Ok((prepared, before, after)) => {
+                self.create.restore.draft = Some(Draft {
+                    document: prepared.document,
+                    restored_layer_id: prepared.restored_layer_id,
+                    before: render_image(&before),
+                    after: render_image(&after),
+                    source,
+                    settings,
+                });
+                self.status = "Restoration ready to compare in Create → Assets.".into();
+            }
+            Err(error) => self.status = format!("Restoration: {error}"),
+        }
+        cx.notify();
     }
     fn keep_restoration(&mut self, cx: &mut Context<Self>) -> anyhow::Result<()> {
         self.finish_interaction(cx);
@@ -304,8 +384,10 @@ impl EditorView {
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("Preview a restoration first"))?;
         anyhow::ensure!(
-            draft.epoch == self.create.epoch && draft.revision == self.editor.revision(),
-            "Artwork changed. Preview the restoration again."
+            self.create.restore.pending.is_none()
+                && draft.source.matches(self)
+                && same_settings(draft.settings, self.create.restore.settings(cx)?),
+            "Artwork, target or settings changed. Preview the restoration again."
         );
         let document = draft.document.clone();
         let restored_layer_id = draft.restored_layer_id.clone();
@@ -323,3 +405,7 @@ impl EditorView {
         Ok(())
     }
 }
+
+#[cfg(all(test, feature = "ui-test"))]
+#[path = "restore_ui_tests.rs"]
+mod tests;

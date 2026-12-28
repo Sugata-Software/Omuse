@@ -476,6 +476,14 @@ inspector. It runs locally without an AI provider or subscription.
 | Point limit | Safety ceiling, 4–100,000 anchors. If exceeded, lower Detail, Colours or Process edge, or increase Noise. It does not silently discard shapes to meet a target. |
 | Ignore white | Omits near-white regions in Colour/Gray. |
 | Ignore border colour | Omits the dominant border colour when it covers at least half the border. Inspect the result because foreground can share that colour. |
+| Removal scope · development | **All matching** retains existing palette-wide omission. **Edge connected** removes matching regions reachable from the processing-image edge, preserving enclosed matching colours. |
+
+In the next development build, **Removal scope** applies to Ignore white and
+Ignore border colour in Colour/Gray. Edge connected uses four-neighbour paths:
+diagonal contacts and transparent pixels do not connect regions. **Noise** runs
+first; use Noise 0 when small enclosed details matter. B&W retains its existing
+threshold behavior and traces dark foreground only. Saved older recipes keep
+All matching until you explicitly choose another scope.
 
 The inspector shows editable points, paths and reduction from the original
 pixel contours. Point reduction is a geometry count, not a visual-quality
@@ -588,3 +596,31 @@ Choose a new destination. Its JSON compares scene geometry plus one RGBA8 cache
 with independently allocated 16-bit source/result buffers and an 8-bit proxy.
 It excludes the initial blank layer, history and other process allocations;
 it is not an RSS, peak-memory or rendering-speed measurement.
+
+
+## Copy or move a bitmap mask between layers
+
+Available in the next development build. Select a layer with a bitmap mask,
+then choose **Layers → Mask → Copy / move mask…**, the layer actions menu, or
+**Ctrl+K → Copy or move mask**.
+
+Choose **Copy** to retain the source mask or **Move** to remove it from the
+source, then select the destination layer. Review both layer names. If the
+destination already has a mask, review its replacement before confirming.
+Cancel or Escape leaves both layers unchanged. The transfer preserves the
+mask's placement in document space, linking and enabled state; it is one Undo
+step. Save `.omuse` to retain the result. Locked layers/parents and folder targets
+are refused. Existing mask dragging still copies directly.
+
+Visible retained curved text exported as outlined SVG now carries accessible
+wording in the development build. Supported labels survive editable SVG import
+and project save/reopen; the geometry remains outlines. Keep `.omuse` for live
+text editing. Ordinary paths cannot reconstruct missing original text. Browser
+and screen-reader compatibility require separate qualification.
+
+
+Edge-connected trace recipes and retained SVG accessibility attributes require
+native project format 20 in this development build. Omuse 0.12.0 and older report an
+unsupported project version; open the master with the newer Omuse build. Keep the `.omuse` master and share a separate SVG or raster
+export when the recipient uses older software. Default trace recipes retain
+their earlier format.

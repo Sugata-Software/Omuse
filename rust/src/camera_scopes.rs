@@ -7,7 +7,6 @@ use gpui_omarchy::ActiveTheme;
 use omuse::photo_scopes::{PhotoScopes, VECTOR_SIZE};
 use std::sync::Arc;
 
-const HISTOGRAM_WIDTH: f32 = 292.;
 const HEIGHT: f32 = 112.;
 const CHANNELS: [u32; 3] = [0xf7768eaa, 0x9ece6aaa, 0x7aa2f7aa];
 
@@ -25,6 +24,7 @@ pub fn panel(
         .id("camera-scopes")
         .debug_selector(|| "camera-scopes".into())
         .flex()
+        .flex_shrink_0()
         .flex_col()
         .gap_1()
         .child(div().text_xs().text_color(theme.secondary).child(caption))
@@ -35,6 +35,8 @@ pub fn panel(
                 .child(
                     div()
                         .flex()
+                        .flex_1()
+                        .min_w_0()
                         .flex_col()
                         .gap_1()
                         .child(div().text_xs().child("RGB histogram"))
@@ -83,7 +85,7 @@ pub fn panel(
                                     }
                                 },
                             )
-                            .w(px(HISTOGRAM_WIDTH))
+                            .w_full()
                             .h(px(HEIGHT)),
                         ),
                 )
@@ -92,6 +94,7 @@ pub fn panel(
                         .flex()
                         .flex_col()
                         .gap_1()
+                        .flex_shrink_0()
                         .child(div().text_xs().child("Vectorscope"))
                         .child(
                             canvas(

@@ -461,3 +461,68 @@ fn locked_source_or_parent_refuses_trace_before_starting_a_worker(cx: &mut TestA
         assert_eq!(view.editor.undo_depth(), 0);
     });
 }
+
+#[gpui_kit::test]
+fn trace_removal_scope_is_scroll_reachable_and_retained_when_retracing(cx: &mut TestAppContext) {
+    let (view, cx) = setup(cx);
+    cx.update(|window, _| window.activate_window());
+    open_trace(&view, cx);
+    wait_for_trace(&view, cx);
+    view.update(cx, |view, _| {
+        assert_eq!(
+            view.image_trace.draft.as_ref().unwrap().removal_scope,
+            TraceRemovalScope::AllMatching
+        );
+    });
+    let edge = reveal_trace_control(cx, "trace-scope-edge");
+    cx.simulate_click(edge.center(), Modifiers::default());
+    draw(cx);
+    wait_for_trace(&view, cx);
+    view.update(cx, |view, _| {
+        let options = view
+            .image_trace
+            .draft
+            .as_ref()
+            .unwrap()
+            .latest
+            .as_ref()
+            .unwrap();
+        assert_eq!(options.removal_scope, TraceRemovalScope::EdgeConnected);
+        assert_eq!(view.editor.undo_depth(), 0);
+    });
+    click(cx, "trace-keep");
+    view.update(cx, |view, _| assert_eq!(view.editor.undo_depth(), 1));
+    open_trace(&view, cx);
+    wait_for_trace(&view, cx);
+    view.update(cx, |view, _| {
+        let draft = view.image_trace.draft.as_ref().unwrap();
+        assert!(draft.target.is_some());
+        assert_eq!(draft.removal_scope, TraceRemovalScope::EdgeConnected);
+        assert_eq!(
+            draft.latest.as_ref().unwrap().removal_scope,
+            TraceRemovalScope::EdgeConnected
+        );
+    });
+    let all = reveal_trace_control(cx, "trace-scope-all");
+    cx.simulate_click(all.center(), Modifiers::default());
+    draw(cx);
+    wait_for_trace(&view, cx);
+    view.update(cx, |view, _| {
+        assert_eq!(
+            view.image_trace
+                .draft
+                .as_ref()
+                .unwrap()
+                .latest
+                .as_ref()
+                .unwrap()
+                .removal_scope,
+            TraceRemovalScope::AllMatching
+        );
+        assert_eq!(
+            view.editor.undo_depth(),
+            1,
+            "scope changes only affect preview until Keep"
+        );
+    });
+}

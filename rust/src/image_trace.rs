@@ -35,6 +35,22 @@ pub enum TraceMode {
     Monochrome,
 }
 
+/// Scope of the colours selected by the Ignore controls. The legacy default
+/// removes matching colours everywhere; edge scope preserves enclosed details.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TraceRemovalScope {
+    #[default]
+    AllMatching,
+    EdgeConnected,
+}
+
+impl TraceRemovalScope {
+    fn is_all_matching(&self) -> bool {
+        *self == Self::AllMatching
+    }
+}
+
 /// User-facing tracing controls. `detail`, `smoothing`, and
 /// `corner_preservation` are normalized to `0..=1`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -56,6 +72,10 @@ pub struct TraceOptions {
     pub omit_white: bool,
     /// Omit the most frequent visible colour along the image border.
     pub omit_background: bool,
+    /// Restrict ignored colours to four-connected regions touching an image edge.
+    /// Older saved settings retain palette-wide removal and serialize unchanged.
+    #[serde(default, skip_serializing_if = "TraceRemovalScope::is_all_matching")]
+    pub removal_scope: TraceRemovalScope,
     /// Maximum working-image edge. A hard four-megapixel bound also applies.
     pub max_dimension: u32,
     /// Maximum anchors in the returned editable scene.
@@ -74,6 +94,7 @@ impl Default for TraceOptions {
             speckle_area: 4,
             omit_white: false,
             omit_background: false,
+            removal_scope: TraceRemovalScope::AllMatching,
             max_dimension: 1_024,
             max_points: 50_000,
         }
@@ -197,8 +218,16 @@ pub fn trace(
         TraceMode::Monochrome => 1,
         _ => u64::from(options.colors).saturating_mul(8),
     };
+    let removal_work = if options.removal_scope == TraceRemovalScope::EdgeConnected
+        && (options.omit_white || options.omit_background)
+    {
+        8
+    } else {
+        0
+    };
     ensure!(
-        pixel_count.saturating_mul(palette_work.saturating_add(36)) <= MAX_TRACE_WORK,
+        pixel_count.saturating_mul(palette_work.saturating_add(36 + removal_work))
+            <= MAX_TRACE_WORK,
         "trace settings exceed the bounded work budget"
     );
 
@@ -219,6 +248,15 @@ pub fn trace(
         && let Some(index) = background
     {
         skipped[index] = true;
+    }
+
+    if options.removal_scope == TraceRemovalScope::EdgeConnected && skipped.iter().any(|v| *v) {
+        omit_edge_connected(&mut labels, width, height, &skipped, || {
+            check_cancel(cancel)
+        })?;
+        // Only the filled pixels were omitted. Enclosed regions still use these
+        // palette entries and must remain eligible for vectorization.
+        skipped.fill(false);
     }
 
     let mut objects = Vec::new();
@@ -665,6 +703,70 @@ fn border_background(labels: &[u16], width: u32, height: u32, palette_len: usize
     candidate
         .filter(|(_, count)| count.saturating_mul(2) >= border_samples)
         .map(|(index, _)| index)
+}
+
+/// Remove only matching, visible pixels reachable from the physical image
+/// border by horizontal/vertical steps. Transparent pixels are never a bridge.
+/// Mark on enqueue so each pixel is queued once, with at most four neighbour
+/// checks. A u32 stack is bounded by the admitted four-megapixel working image.
+/// Checkpoints allow cancellation before allocation and throughout traversal.
+fn omit_edge_connected(
+    labels: &mut [u16],
+    width: u32,
+    height: u32,
+    skipped: &[bool],
+    mut checkpoint: impl FnMut() -> Result<()>,
+) -> Result<()> {
+    checkpoint()?;
+    let width = width as usize;
+    let height = height as usize;
+    ensure!(
+        width > 0
+            && height > 0
+            && width.checked_mul(height) == Some(labels.len())
+            && labels.len() as u64 <= MAX_WORKING_PIXELS,
+        "trace background fill exceeds the working-image budget"
+    );
+    let mut pending = Vec::<u32>::new();
+    pending
+        .try_reserve_exact(labels.len())
+        .map_err(|_| anyhow::anyhow!("not enough memory for trace background fill"))?;
+    let enqueue = |index: usize, labels: &mut [u16], pending: &mut Vec<u32>| {
+        let label = labels[index];
+        if label != TRANSPARENT && skipped[label as usize] {
+            labels[index] = TRANSPARENT;
+            pending.push(index as u32);
+        }
+    };
+    for x in 0..width {
+        if x % CANCEL_GRANULARITY == 0 {
+            checkpoint()?;
+        }
+        enqueue(x, labels, &mut pending);
+        enqueue((height - 1) * width + x, labels, &mut pending);
+    }
+    for y in 1..height.saturating_sub(1) {
+        if y % CANCEL_GRANULARITY == 0 {
+            checkpoint()?;
+        }
+        enqueue(y * width, labels, &mut pending);
+        enqueue(y * width + width - 1, labels, &mut pending);
+    }
+    let mut processed = 0usize;
+    while let Some(index) = pending.pop() {
+        if processed % CANCEL_GRANULARITY == 0 {
+            checkpoint()?;
+        }
+        processed += 1;
+        for neighbour in neighbours(index as usize, width, height)
+            .into_iter()
+            .flatten()
+        {
+            enqueue(neighbour, labels, &mut pending);
+        }
+    }
+    checkpoint()?;
+    Ok(())
 }
 
 fn encode_vertex(x: u32, y: u32, stride: u32) -> u64 {
@@ -1148,6 +1250,206 @@ mod tests {
 
     fn render(result: &TraceResult) -> RgbaImage {
         result.scene.render(&AtomicBool::new(false)).unwrap()
+    }
+
+    #[test]
+    fn removal_scope_preserves_legacy_saved_options_and_roundtrips_edge_scope() {
+        let legacy = serde_json::to_value(TraceOptions::default()).unwrap();
+        assert!(legacy.get("removalScope").is_none());
+        let mut saved = legacy.clone();
+        saved["omitBackground"] = true.into();
+        let options: TraceOptions = serde_json::from_value(saved.clone()).unwrap();
+        assert_eq!(options.removal_scope, TraceRemovalScope::AllMatching);
+        assert_eq!(serde_json::to_value(&options).unwrap(), saved);
+        let edge = TraceOptions {
+            removal_scope: TraceRemovalScope::EdgeConnected,
+            ..options
+        };
+        let encoded = serde_json::to_value(&edge).unwrap();
+        assert_eq!(encoded["removalScope"], "edgeConnected");
+        assert_eq!(
+            serde_json::from_value::<TraceOptions>(encoded).unwrap(),
+            edge
+        );
+        let mut invalid = legacy;
+        invalid["removalScope"] = "diagonalMagic".into();
+        assert!(serde_json::from_value::<TraceOptions>(invalid).is_err());
+    }
+
+    #[test]
+    fn edge_scope_preserves_enclosed_matching_white_and_border_colour() {
+        for (mode, background, omit_white, omit_background) in [
+            (TraceMode::Color, [255, 255, 255, 255], true, false),
+            (TraceMode::Grayscale, [255, 255, 255, 255], true, false),
+            (TraceMode::Color, [40, 90, 160, 128], false, true),
+            (TraceMode::Grayscale, [80, 80, 80, 128], false, true),
+        ] {
+            let mut source = RgbaImage::from_pixel(32, 32, Rgba(background));
+            for y in 8..24 {
+                for x in 8..24 {
+                    if x < 11 || x >= 21 || y < 11 || y >= 21 {
+                        source.put_pixel(x, y, Rgba([0, 0, 0, 255]));
+                    }
+                }
+            }
+            let options = TraceOptions {
+                colors: 2,
+                detail: 0.,
+                smoothing: 0.,
+                speckle_area: 0,
+                omit_white,
+                omit_background,
+                removal_scope: TraceRemovalScope::EdgeConnected,
+                ..options(mode)
+            };
+            let cancel = AtomicBool::new(false);
+            let edge = render(&trace(&source, &options, &cancel).unwrap());
+            assert_eq!(edge.get_pixel(1, 1).0, [0; 4]);
+            assert_eq!(edge.get_pixel(16, 16).0, background);
+            assert_eq!(edge.get_pixel(9, 16).0, [0, 0, 0, 255]);
+            let legacy = render(
+                &trace(
+                    &source,
+                    &TraceOptions {
+                        removal_scope: TraceRemovalScope::AllMatching,
+                        ..options
+                    },
+                    &cancel,
+                )
+                .unwrap(),
+            );
+            assert_eq!(legacy.get_pixel(16, 16).0, [0; 4]);
+            assert_eq!(legacy.get_pixel(9, 16).0, [0, 0, 0, 255]);
+        }
+    }
+
+    #[test]
+    fn edge_scope_preserves_monochrome_threshold_semantics() {
+        // B&W tracing deliberately emits only dark foreground, so thresholded
+        // white remains transparent even when it is enclosed by a dark ring.
+        let source = RgbaImage::from_fn(24, 24, |x, y| {
+            Rgba(
+                if (4..20).contains(&x)
+                    && (4..20).contains(&y)
+                    && (!(7..17).contains(&x) || !(7..17).contains(&y))
+                {
+                    [0, 0, 0, 255]
+                } else {
+                    [255, 255, 255, 255]
+                },
+            )
+        });
+        let settings = TraceOptions {
+            detail: 0.,
+            smoothing: 0.,
+            speckle_area: 0,
+            omit_white: true,
+            ..options(TraceMode::Monochrome)
+        };
+        let cancel = AtomicBool::new(false);
+        let legacy = render(&trace(&source, &settings, &cancel).unwrap());
+        let edge = render(
+            &trace(
+                &source,
+                &TraceOptions {
+                    removal_scope: TraceRemovalScope::EdgeConnected,
+                    ..settings
+                },
+                &cancel,
+            )
+            .unwrap(),
+        );
+        assert_eq!(edge, legacy);
+        assert_eq!(edge.get_pixel(12, 12).0, [0; 4]);
+        assert_eq!(edge.get_pixel(5, 12).0, [0, 0, 0, 255]);
+    }
+
+    #[test]
+    fn edge_fill_follows_open_channels_but_not_diagonal_or_transparent_bridges() {
+        // 0 is ignored, 1 protects artwork. The top-left zero touches the
+        // central zero only diagonally, while the right channel is connected.
+        let mut labels = vec![
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            TRANSPARENT,
+            0,
+            1,
+            1,
+            1,
+            TRANSPARENT,
+            1,
+            1,
+            1,
+        ];
+        omit_edge_connected(&mut labels, 5, 5, &[true, false], || Ok(())).unwrap();
+        assert_eq!(labels[0], TRANSPARENT);
+        assert_eq!(labels[6], 0, "diagonal contact must preserve an island");
+        assert_eq!(labels[8], TRANSPARENT);
+        assert_eq!(labels[13], TRANSPARENT, "one-pixel channel stays connected");
+        assert_eq!(labels[17], 0, "transparent pixels must not bridge islands");
+        assert_eq!(labels[12], 1);
+    }
+
+    #[test]
+    fn edge_fill_handles_one_pixel_axes_and_multiple_ignored_colours() {
+        for (width, height) in [(1, 7), (7, 1), (1, 1)] {
+            let mut labels: Vec<u16> = (0..width * height).map(|i| (i % 3) as u16).collect();
+            let original = labels.clone();
+            omit_edge_connected(&mut labels, width, height, &[true, false, true], || Ok(()))
+                .unwrap();
+            for (before, after) in original.into_iter().zip(labels) {
+                assert_eq!(after, if before == 1 { 1 } else { TRANSPARENT });
+            }
+        }
+    }
+
+    #[test]
+    fn edge_fill_is_cancellable_during_traversal_and_rejects_unbounded_input() {
+        let mut labels = vec![0; 256 * 256];
+        let cancel = AtomicBool::new(false);
+        let mut checks = 0;
+        let error = omit_edge_connected(&mut labels, 256, 256, &[true], || {
+            checks += 1;
+            if checks == 4 {
+                cancel.store(true, Ordering::Relaxed);
+            }
+            check_cancel(&cancel)
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("cancelled"));
+        assert!(labels.contains(&TRANSPARENT), "work had started");
+        assert!(labels.contains(&0), "cancellation interrupted the fill");
+        let mut invalid = vec![0; 16];
+        assert!(omit_edge_connected(&mut invalid, 5, 5, &[true], || Ok(())).is_err());
+        assert!(invalid.iter().all(|v| *v == 0));
+        let mut oversized = vec![0; MAX_WORKING_PIXELS as usize + 1];
+        assert!(
+            omit_edge_connected(
+                &mut oversized,
+                MAX_WORKING_PIXELS as u32 + 1,
+                1,
+                &[true],
+                || Ok(())
+            )
+            .is_err()
+        );
+        assert!(oversized.iter().all(|v| *v == 0));
+        assert!(omit_edge_connected(&mut [], 0, 0, &[], || Ok(())).is_err());
+        assert!(omit_edge_connected(&mut [0], 1, 1, &[true], || check_cancel(&cancel)).is_err());
     }
 
     #[test]

@@ -4,23 +4,28 @@ Every new editable project uses **`.omuse`**, including single canvases and
 multi-page Create collections. Both are directory packages: copy or back up the
 whole directory. Readers identify the contents, not just the filename suffix.
 
-| Package | Manifest | Published 0.11.0 write version |
+| Package | Manifest | Published 0.12.0 write version |
 | --- | --- | --- |
-| Single canvas | `manifest.json`, `com.compositor.project` | 10–15, according to retained features |
+| Single canvas | `manifest.json`, `com.compositor.project` | 10–19, according to retained features |
 | Create collection | `project.json`, `com.omuse.create-project` | 2 |
 
-Development builds add the selective versions below. They are not a claim that
-published 0.11.0 can read those projects. Keep an original before using an
-unreleased feature; `.omuse` remains the editable master.
+The writer selects a version for the retained content below. Versions 16–19
+are supported by published 0.12.0. Version 20 is new development work and needs
+the newer reader. Published 0.11.0 wrote versions 10–15. Keep originals before
+using unreleased features; `.omuse` remains the editable master.
 
-| Development document version | Required retained content |
+| Document version | Required retained content |
 | --- | --- |
 | 16 | Editable vector clipping / scene 5 |
 | 17 | Embedded `.cube` colour-look tables |
 | 18 | Perceptual/dithered gradient semantics or inert SVG application metadata / scene 6 |
 | 19 | `Native16V1` Camera Raw recipe nodes, including disabled or zero-opacity nodes |
+| 20 · development | Edge-connected retained trace settings, or retained SVG `aria-label` / `role` attributes |
 
-The writer selects the highest required version across all layers. Ordinary
+The writer selects the highest required version across all layers, including
+nested groups and collection pages. A 0.12.0 reader reports `Unsupported project version 20`;
+open that master with the newer Omuse build. Default trace settings omit the new scope field and keep their
+existing version; earlier inert SVG `data-*` metadata keeps version 18. Ordinary
 retained 16-bit source images alone keep version 10; plain scene 6 artwork can
 be serialized as compatible scene 5 when it contains neither new paint semantics
 nor extended metadata. A reader rejects a lowered manifest that contains newer

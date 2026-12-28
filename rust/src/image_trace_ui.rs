@@ -4,7 +4,7 @@ use super::inspector_ui::{
 };
 use super::*;
 use omuse::{
-    image_trace::{TraceMode, TraceOptions},
+    image_trace::{TraceMode, TraceOptions, TraceRemovalScope},
     image_trace_layer::{self, PreparedTrace},
 };
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,6 +28,7 @@ struct TraceDraft {
     mode: TraceMode,
     omit_white: bool,
     omit_background: bool,
+    removal_scope: TraceRemovalScope,
     requested: Option<(u64, TraceOptions)>,
     latest: Option<TraceOptions>,
     prepared: Option<PreparedTrace>,
@@ -172,6 +173,7 @@ impl EditorView {
             mode: options.mode,
             omit_white: options.omit_white,
             omit_background: options.omit_background,
+            removal_scope: options.removal_scope,
             requested: None,
             latest: None,
             prepared: None,
@@ -228,6 +230,7 @@ impl EditorView {
                 .map_err(|_| anyhow::anyhow!("Point limit must be 4–100000"))?,
             omit_white: draft.omit_white,
             omit_background: draft.omit_background,
+            removal_scope: draft.removal_scope,
         };
         options.validate()?;
         Ok(options)
@@ -455,6 +458,7 @@ impl EditorView {
             d.mode = options.mode;
             d.omit_white = options.omit_white;
             d.omit_background = options.omit_background;
+            d.removal_scope = options.removal_scope;
             for (input, value) in d.inputs.iter().zip(field_values(&options)) {
                 input.update(cx, |input, cx| input.set_value(value, window, cx));
             }
@@ -614,14 +618,43 @@ impl EditorView {
                     })),
             );
         }
+        let mut scope = div().flex().gap_1();
+        for (id, label, value) in [
+            (
+                "trace-scope-all",
+                "All matching",
+                TraceRemovalScope::AllMatching,
+            ),
+            (
+                "trace-scope-edge",
+                "Edge connected",
+                TraceRemovalScope::EdgeConnected,
+            ),
+        ] {
+            scope = scope.child(
+                button(id, label, ButtonVariant::Secondary, cx)
+                    .debug_selector(move || id.into())
+                    .selected(d.removal_scope == value)
+                    .flex_1()
+                    .min_w_0()
+                    .px_1()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if let Some(d) = this.image_trace.draft.as_mut() {
+                            d.removal_scope = value;
+                        }
+                        this.schedule_image_trace(cx);
+                    })),
+            );
+        }
         let mut body=div().id("trace-inspector-content").debug_selector(||"trace-inspector-content".into())
             .flex_1().min_h_0().overflow_y_scroll().flex().flex_col().gap_3().p_3()
             .child(panel_header("Image trace","Pixels into editable artwork","pen-tool",cx)).child(panel_note(d.source_name.clone(),cx))
             .child(presets).child(modes)
             .child(div().id("trace-status").debug_selector(||"trace-status".into()).text_size(px(11.)).child(d.message.clone()))
             .child(panel_section("Shape & detail",cx).child(fields))
-            .child(omit)
-            .child(panel_note("More detail adds points. Smoothing softens curves; corners protect sharp turns. Noise removes small regions. Threshold affects B&W.",cx));
+            .child(panel_section("Ignore colours",cx).child(omit).child(scope)
+                .child(panel_note("All matching removes ignored colours everywhere. Edge connected keeps enclosed matching colours in Colour/Gray; diagonal contact does not join regions. Use Noise 0 for fine details.",cx)))
+            .child(panel_note("More detail adds points. Smoothing softens curves; corners protect sharp turns. Noise removes small regions. B&W traces dark foreground only, using Threshold.",cx));
         if let Some(p) = &d.prepared {
             body = body.child(panel_note(
                 format!(

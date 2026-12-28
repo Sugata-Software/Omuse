@@ -195,6 +195,12 @@ impl EditorView {
         }
     }
 
+    fn camera_fit_zoom(&self, bounds: Bounds<Pixels>) -> f32 {
+        ((f32::from(bounds.size.width) - 48.) / self.editor.document.width as f32)
+            .min((f32::from(bounds.size.height) - 48.) / self.editor.document.height as f32)
+            .clamp(0.02, 16.)
+    }
+
     pub(super) fn open_camera_raw(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.finish_interaction(cx);
         let source = match self.camera_source() {
@@ -208,6 +214,24 @@ impl EditorView {
         self.cancel_camera_raw();
         self.dialog_generation = self.dialog_generation.wrapping_add(1);
         self.dialog = Dialog::CameraRaw;
+        self.modal_focus.focus(window, cx);
+        let before = self.viewport.get();
+        let fit = self.camera_fit_zoom(before);
+        let was_fitted = (self.zoom - fit).abs() <= fit * 0.001 && self.pan == (0., 0.);
+        if was_fitted {
+            let generation = self.dialog_generation;
+            let view = (self.zoom, self.pan);
+            let source = self.camera_source_key();
+            cx.on_next_frame(window, move |this, _, cx| {
+                if this.dialog == Dialog::CameraRaw
+                    && this.dialog_generation == generation
+                    && (this.zoom, this.pan) == view
+                    && this.camera_source_key() == source
+                {
+                    this.fit_canvas_view(cx);
+                }
+            });
+        }
         self.camera_preview.window = Some(window.window_handle());
         self.camera_preview.display_scale = window.scale_factor();
         let native = self

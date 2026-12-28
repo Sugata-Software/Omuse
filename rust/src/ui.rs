@@ -1,4 +1,7 @@
 #[cfg(all(test, feature = "ui-test"))]
+#[path = "camera_layout_ui_tests.rs"]
+mod camera_layout_ui_tests;
+#[cfg(all(test, feature = "ui-test"))]
 #[path = "mask_inspection_ui_tests.rs"]
 mod mask_inspection_ui_tests;
 #[cfg(all(test, feature = "ui-test"))]
@@ -58,6 +61,8 @@ mod inspector_ui;
 mod keyboard_ui;
 #[path = "layer_actions_ui.rs"]
 mod layer_actions_ui;
+#[path = "mask_transfer_ui.rs"]
+mod mask_transfer_ui;
 #[path = "motion_ui.rs"]
 mod motion_ui;
 #[path = "numeric_ui.rs"]
@@ -283,6 +288,7 @@ enum Dialog {
     Shape,
     Effects,
     MaskTransform,
+    MaskTransfer,
     Guide,
     Distort,
     LiveMask,
@@ -484,6 +490,7 @@ pub struct EditorView {
     transform_original_box: Option<omuse::editor::LayerPlacement>,
     transform_draft: Option<omuse::editor::LayerPlacement>,
     distort_draft: Option<[CanvasPoint; 4]>,
+    mask_transfer: mask_transfer_ui::MaskTransferState,
     subject_mask: Option<image::GrayImage>,
     range_draft: Option<range_ui::RangeDraft>,
     vector_draft: Option<vector_ui::VectorDraft>,
@@ -1038,6 +1045,7 @@ impl EditorView {
             transform_original_box: None,
             transform_draft: None,
             distort_draft: None,
+            mask_transfer: Default::default(),
             subject_mask: None,
             range_draft: None,
             vector_draft: None,
@@ -1195,6 +1203,67 @@ impl EditorView {
         }
         cx.notify();
     }
+    fn fit_canvas_view(&mut self, cx: &mut Context<Self>) {
+        let bounds = self.viewport.get();
+        self.zoom = ((f32::from(bounds.size.width) - 48.) / self.editor.document.width as f32)
+            .min((f32::from(bounds.size.height) - 48.) / self.editor.document.height as f32)
+            .clamp(0.02, 16.);
+        self.pan = (0., 0.);
+        cx.notify();
+    }
+
+    pub(crate) fn queue_initial_view(
+        &mut self,
+        fit: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.queue_initial_view_after_layout(fit, 2, window, cx);
+    }
+
+    fn queue_initial_view_after_layout(
+        &mut self,
+        fit: bool,
+        remaining_frames: u8,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let source = (
+            self.editor.instance_id(),
+            self.editor.revision(),
+            self.create.epoch,
+        );
+        let view = (self.zoom, self.pan);
+        cx.on_next_frame(window, move |this, window, cx| {
+            if this.dialog == Dialog::None
+                && (
+                    this.editor.instance_id(),
+                    this.editor.revision(),
+                    this.create.epoch,
+                ) == source
+                && (this.zoom, this.pan) == view
+            {
+                let bounds = this.viewport.get();
+                if fit && (bounds.size.width <= px(48.) || bounds.size.height <= px(48.)) {
+                    // The first callback can run before the new editor's
+                    // canvas prepaint (notably through the splash handoff).
+                    // Never fit using its initial zero-sized bounds.
+                    if remaining_frames > 0 {
+                        this.queue_initial_view_after_layout(
+                            true,
+                            remaining_frames - 1,
+                            window,
+                            cx,
+                        );
+                    }
+                } else if fit {
+                    this.fit_canvas_view(cx);
+                }
+                this.focus.focus(window, cx);
+            }
+        });
+    }
+
     fn queue_stroke_frame(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.pending_stroke_frame.is_some() {
             return;
@@ -1853,6 +1922,21 @@ impl EditorView {
         }
     }
     fn middle_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Dialog::CameraRaw {
+            self.modal_focus.focus(window, cx);
+            self.middle_pan_pointer = Some(event.position);
+            // The photo sits outside the modal focus scope. Restore focus
+            // after GPUI's pointer-default focus effect, without editing art.
+            let generation = self.dialog_generation;
+            cx.defer_in(window, move |this, window, cx| {
+                if this.dialog == Dialog::CameraRaw && this.dialog_generation == generation {
+                    this.modal_focus.focus(window, cx);
+                }
+            });
+            cx.stop_propagation();
+            cx.notify();
+            return;
+        }
         if self.dialog != Dialog::None || self.busy {
             return;
         }
@@ -1874,6 +1958,19 @@ impl EditorView {
         cx.notify();
     }
     fn moved(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog == Dialog::CameraRaw {
+            if let Some(last) = self.middle_pan_pointer {
+                if event.pressed_button == Some(MouseButton::Middle) {
+                    self.pan.0 += f32::from(event.position.x - last.x);
+                    self.pan.1 += f32::from(event.position.y - last.y);
+                    self.middle_pan_pointer = Some(event.position);
+                } else {
+                    self.middle_pan_pointer = None;
+                }
+                cx.notify();
+            }
+            return;
+        }
         if self.numeric_scrubbing() {
             return;
         }
@@ -2391,8 +2488,12 @@ impl EditorView {
         }
         self.changed(cx);
     }
-    fn middle_up(&mut self, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
+    fn middle_up(&mut self, _: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
         if self.middle_pan_pointer.take().is_some() {
+            if self.dialog == Dialog::CameraRaw {
+                self.modal_focus.focus(window, cx);
+                cx.stop_propagation();
+            }
             cx.notify();
         }
     }
@@ -3686,6 +3787,7 @@ impl EditorView {
                 self.editor.set_mask_enabled(&id, !enabled);
                 self.changed(cx);
             }
+            "mask-transfer" => self.open_mask_transfer(window, cx),
             "mask-transform" => {
                 let id = self.editor.active_layer.clone();
                 if let Some(p) = self.editor.mask_placement(&id) {
@@ -4637,13 +4739,7 @@ impl EditorView {
             "zoom-out" => {
                 self.set_zoom(omuse::canvas_navigation::step_zoom(self.zoom, false), None)
             }
-            "fit" => {
-                let b = self.viewport.get();
-                self.zoom = ((f32::from(b.size.width) - 48.) / self.editor.document.width as f32)
-                    .min((f32::from(b.size.height) - 48.) / self.editor.document.height as f32)
-                    .clamp(0.02, 16.);
-                self.pan = (0., 0.);
-            }
+            "fit" => self.fit_canvas_view(cx),
             _ => {}
         }
         cx.notify();
@@ -5211,11 +5307,9 @@ impl EditorView {
         if self.busy || self.dialog != Dialog::SubjectRefine {
             return;
         }
-        let (Some(mask), Some(guide), Some(id)) = (
-            self.subject_mask.clone(),
-            self.subject_guide.clone(),
-            self.subject_layer.clone(),
-        ) else {
+        let (Some(_), Some(_), Some(_)) =
+            (&self.subject_mask, &self.subject_guide, &self.subject_layer)
+        else {
             self.status = "The subject result is no longer available".into();
             return;
         };
@@ -5227,9 +5321,26 @@ impl EditorView {
                 return;
             }
         };
-        let generation = self.dialog_generation;
+        // Retain admission until the worker exits, including after Cancel.
+        // Dense matte snapshots must not accumulate across repeated dialogs.
+        let Some(cancel) = self.begin_photo_io(cx) else {
+            return;
+        };
+        let mask = self.subject_mask.clone().unwrap();
+        let guide = self.subject_guide.clone().unwrap();
+        let id = self.subject_layer.clone().unwrap();
+        let identity = (
+            self.dialog,
+            self.dialog_generation,
+            self.create.epoch,
+            self.editor.revision(),
+        );
+        let source_identity = (
+            self.editor.instance_id(),
+            self.editor.selection_revision(),
+            self.editor.active_layer.clone(),
+        );
         let as_selection = self.subject_as_selection;
-        self.busy = true;
         self.status = if apply {
             "Applying refined matte…"
         } else {
@@ -5237,13 +5348,31 @@ impl EditorView {
         }
         .into();
         cx.notify();
-        let task = cx
-            .background_executor()
-            .spawn(async move { omuse::matte::refine(&mask, &guide, settings) });
+        let worker_cancel = cancel.clone();
+        let task = cx.background_executor().spawn(async move {
+            omuse::matte::refine_cancellable(&mask, &guide, settings, &worker_cancel)
+        });
         cx.spawn_in(window, async move |view, cx| {
             let result = task.await;
             let _ = view.update_in(cx, |this, window, cx| {
-                if !this.finish_background_job(generation, Dialog::SubjectRefine) {
+                if !this.finish_photo_io(&cancel, identity) {
+                    if this.dialog == Dialog::SubjectRefine
+                        && this.dialog_generation == identity.1
+                        && !cancel.load(std::sync::atomic::Ordering::Relaxed)
+                    {
+                        this.status =
+                            "The subject source changed. Run subject selection again.".into();
+                    }
+                    cx.notify();
+                    return;
+                }
+                if (
+                    this.editor.instance_id(),
+                    this.editor.selection_revision(),
+                    this.editor.active_layer.clone(),
+                ) != source_identity
+                {
+                    this.status = "The subject source changed. Run subject selection again.".into();
                     cx.notify();
                     return;
                 }
@@ -6659,7 +6788,7 @@ impl EditorView {
             .on_mouse_up(MouseButton::Middle, cx.listener(Self::middle_up))
             .on_mouse_up_out(MouseButton::Middle, cx.listener(Self::middle_up))
             .on_scroll_wheel(cx.listener(|this, event: &ScrollWheelEvent, _, cx| {
-                if this.dialog != Dialog::None || this.busy {
+                if this.dialog != Dialog::CameraRaw && (this.dialog != Dialog::None || this.busy) {
                     return;
                 }
                 let d = event.delta.pixel_delta(px(24.));
@@ -6967,6 +7096,9 @@ impl EditorView {
             .into_any_element()
     }
     fn dialog_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        if self.dialog == Dialog::MaskTransfer {
+            return self.render_mask_transfer(window, cx);
+        }
         if self.dialog == Dialog::AutoLayout {
             return self.render_auto_layout(window, cx);
         }
@@ -7007,6 +7139,7 @@ impl EditorView {
             Dialog::Shape => "Edit shape",
             Dialog::Effects => "Live effects",
             Dialog::MaskTransform => "Place mask independently",
+            Dialog::MaskTransfer => "Copy or move mask",
             Dialog::Guide => "Canvas guides",
             Dialog::Distort => "Distort layer corners",
             Dialog::LiveMask => "Choose a live mask source",
@@ -7266,7 +7399,7 @@ impl EditorView {
                     },
                     cx,
                 ));
-                let mut tabs = div().flex().flex_wrap().gap_1();
+                let mut tabs = div().flex().flex_wrap().gap_1().flex_shrink_0();
                 for (i, (_, name)) in crate::camera_controls::SECTIONS.iter().enumerate() {
                     tabs = tabs.child(
                         button(
@@ -7331,14 +7464,13 @@ impl EditorView {
                         );
                     }
                     body = body.child(channels);
-                    if self.busy {
-                        body =
-                            body.child("Curve editing is paused while the preview is processing.");
-                    } else {
-                        body = body
-                            .child(self.camera_curve.clone())
-                            .child("Click to add · Drag to adjust · Right-click to remove");
-                    }
+                    body = body
+                        .child(
+                            self.camera_preview_surface(
+                                self.camera_curve.clone().into_any_element(),
+                            ),
+                        )
+                        .child("Click to add · Drag to adjust · Right-click to remove");
                 }
                 let section_key = crate::camera_controls::SECTIONS
                     .get(self.camera_section)
@@ -7346,15 +7478,17 @@ impl EditorView {
                     .unwrap_or("");
                 body = body.child(self.camera_gesture_controls(cx));
                 if matches!(section_key, "mixer" | "geometry") {
-                    if !self.busy {
-                        body = body.child(self.camera_canvas.clone()).child(
-                            if section_key == "mixer" {
-                                "Click the preview to sample a point color"
-                            } else {
-                                "Drag along a line to add a geometry guide"
-                            },
-                        );
-                    }
+                    body = body
+                        .child(
+                            self.camera_preview_surface(
+                                self.camera_canvas.clone().into_any_element(),
+                            ),
+                        )
+                        .child(if section_key == "mixer" {
+                            "Click the reference to sample a point color"
+                        } else {
+                            "Drag along a line to add a geometry guide"
+                        });
                     let noun = if section_key == "mixer" {
                         "point color"
                     } else {
@@ -7462,25 +7596,6 @@ impl EditorView {
                     );
                 }
                 body = body.child(self.camera_xmp_controls(window, cx));
-                body = body.child(
-                    button("camera-preview", "Preview", ButtonVariant::Outline, cx)
-                        .disabled(self.busy)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            if this.busy {
-                                return;
-                            }
-                            match this.read_camera_form(cx).and_then(|_| {
-                                serde_json::from_value(this.camera_draft.clone())
-                                    .map_err(Into::into)
-                            }) {
-                                Ok(settings) => this.start_camera_raw(settings, true, cx),
-                                Err(e) => {
-                                    this.status = e.to_string();
-                                    cx.notify();
-                                }
-                            }
-                        })),
-                );
                 body=body.child("Preview keeps the original intact. Apply commits one undo step; Cancel restores the original view.");
             } else if self.dialog == Dialog::Pro {
                 body = body.child(self.pro_controls(window, cx));
@@ -8663,8 +8778,12 @@ impl EditorView {
                     .flex_shrink_0()
                     .child(
                         div()
+                            .id("dialog-status")
                             .text_sm()
                             .text_color(t.warning)
+                            .when(self.dialog == Dialog::CameraRaw, |status| {
+                                status.h(px(48.)).overflow_y_scroll()
+                            })
                             .child(self.status.clone()),
                     )
                     .child(
@@ -8672,6 +8791,38 @@ impl EditorView {
                             .flex()
                             .justify_end()
                             .gap_2()
+                            .when(self.dialog == Dialog::CameraRaw, |row| {
+                                row.child(
+                                    button("camera-fit", "Fit photo", ButtonVariant::Outline, cx)
+                                        .debug_selector(|| "camera-fit".into())
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            this.fit_canvas_view(cx);
+                                            this.modal_focus.focus(window, cx);
+                                        })),
+                                )
+                                .child(
+                                    button("camera-preview", "Preview", ButtonVariant::Outline, cx)
+                                        .debug_selector(|| "camera-preview".into())
+                                        .disabled(self.busy)
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            if this.busy {
+                                                return;
+                                            }
+                                            match this.read_camera_form(cx).and_then(|_| {
+                                                serde_json::from_value(this.camera_draft.clone())
+                                                    .map_err(Into::into)
+                                            }) {
+                                                Ok(settings) => {
+                                                    this.start_camera_raw(settings, true, cx)
+                                                }
+                                                Err(e) => {
+                                                    this.status = e.to_string();
+                                                    cx.notify();
+                                                }
+                                            }
+                                        })),
+                                )
+                            })
                             .child(
                                 button(
                                     "cancel-dialog",
@@ -8763,7 +8914,14 @@ impl EditorView {
                 | Dialog::VectorPath
                 | Dialog::Shortcuts
         );
-        let dialog_width = if advanced_workspace {
+        let camera_workspace = self.dialog == Dialog::CameraRaw;
+        let dialog_width = if camera_workspace {
+            if f32::from(window.viewport_size().width) < 1000. {
+                400.
+            } else {
+                460.
+            }
+        } else if advanced_workspace {
             (f32::from(window.viewport_size().width) - 32.).clamp(560., 960.)
         } else {
             560.
@@ -8790,6 +8948,18 @@ impl EditorView {
             .child(body);
         if let Some(footer) = footer {
             dialog = dialog.child(footer);
+        }
+        if camera_workspace {
+            // Share the studio row so fitting the photo accounts for the panel.
+            // Focus remains modal: preview/Apply/Cancel own this draft.
+            return dialog
+                .h_full()
+                .max_h_full()
+                .min_h_0()
+                .flex_shrink_0()
+                .rounded_none()
+                .focus_trap("modal-focus", &self.modal_focus)
+                .into_any_element();
         }
         div()
             .id("modal-shield")
@@ -8840,7 +9010,12 @@ impl Render for EditorView {
         let header = self.studio_header(window, cx);
         let context_bar = self.studio_context(window, cx);
         let tools = self.studio_tools(cx);
-        let inspector = self.studio_inspector(window, cx);
+        let camera_workspace = self.dialog == Dialog::CameraRaw;
+        let inspector = if camera_workspace {
+            self.dialog_view(window, cx)
+        } else {
+            self.studio_inspector(window, cx)
+        };
         let footer = self.studio_footer(cx);
         let input_modal =
             self.dialog != Dialog::None || self.inline_text.is_some() || self.create.phone_preview;
@@ -8955,6 +9130,14 @@ impl Render for EditorView {
                 }
             }))
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if !event.keystroke.modifiers.control
+                    && !event.keystroke.modifiers.alt
+                    && !event.keystroke.modifiers.platform
+                    && this.mask_transfer_key(&event.keystroke.key, window, cx)
+                {
+                    cx.stop_propagation();
+                    return;
+                }
                 if event.keystroke.key == "escape" && this.cancel_guided_mask(window, cx) {
                     cx.stop_propagation();
                     return;
@@ -9147,7 +9330,9 @@ impl Render for EditorView {
                     .min_h_0()
                     .child(tools)
                     .child(self.canvas_view(cx))
-                    .when(self.inspector_visible, |body| body.child(inspector)),
+                    .when(self.inspector_visible || camera_workspace, |body| {
+                        body.child(inspector)
+                    }),
             )
             .when_some(self.save_notice_view(cx), |root, notice| root.child(notice))
             .child(self.create_strip(cx))
@@ -9158,7 +9343,7 @@ impl Render for EditorView {
         if self.inline_text.is_some() {
             root = root.child(self.inline_text_view(window, cx));
         }
-        if self.dialog != Dialog::None {
+        if self.dialog != Dialog::None && !camera_workspace {
             root = root.child(self.dialog_view(window, cx));
         }
         root
@@ -11232,6 +11417,73 @@ mod interaction_tests {
         assert!(footer.origin.y + footer.size.height <= dialog.origin.y + dialog.size.height);
         assert!(dialog.origin.y >= px(0.));
         assert!(dialog.origin.y + dialog.size.height <= px(600.));
+        let artwork = cx.debug_bounds("artwork").expect("photo must stay visible");
+        assert!(artwork.size.width >= px(100.));
+        assert!(artwork.origin.x + artwork.size.width <= dialog.origin.x);
+        assert!(cx.debug_bounds("modal-shield").is_none());
+        let preview = cx
+            .debug_bounds("camera-preview")
+            .expect("Preview stays in the footer");
+        assert!(preview.origin.y >= footer.origin.y);
+        assert!(preview.bottom_right().y <= footer.bottom_right().y);
+        let scopes = cx.debug_bounds("camera-scopes").unwrap();
+        assert!(scopes.origin.x >= dialog.origin.x);
+        assert!(scopes.origin.x + scopes.size.width <= dialog.origin.x + dialog.size.width);
+        // Every tab uses the same fixed footer and photo-visible workspace.
+        for section in 0..crate::camera_controls::SECTIONS.len() {
+            view.update_in(cx, |view, window, cx| {
+                view.camera_section = section;
+                view.load_camera_form(window, cx);
+            });
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            assert_eq!(cx.debug_bounds("dialog-footer").unwrap(), footer);
+            let body = cx.debug_bounds("dialog-body").unwrap();
+            view.update_in(cx, |view, _, cx| {
+                view.busy = true;
+                view.status = "Updating the photo preview. A much longer processing message must stay within the reserved footer status area while the controls keep their exact position.".into();
+                cx.notify();
+            });
+            cx.update(|window, cx| window.draw(cx).clear(cx));
+            assert_eq!(cx.debug_bounds("dialog-footer").unwrap(), footer);
+            assert_eq!(cx.debug_bounds("dialog-body").unwrap(), body);
+            view.update_in(cx, |view, _, cx| {
+                view.busy = false;
+                cx.notify();
+            });
+        }
+        // Camera Raw is available even if the usual inspector was hidden.
+        view.update_in(cx, |view, _, cx| {
+            view.inspector_visible = false;
+            cx.notify();
+        });
+        cx.simulate_resize(size(px(1440.), px(900.)));
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let dialog = cx.debug_bounds("dialog").unwrap();
+        let artwork = cx.debug_bounds("artwork").unwrap();
+        assert!(artwork.origin.x + artwork.size.width <= dialog.origin.x);
+        let old_zoom = cx.update(|_, cx| view.read(cx).zoom);
+        cx.simulate_event(gpui_kit::ScrollWheelEvent {
+            position: artwork.center(),
+            delta: gpui_kit::ScrollDelta::Pixels(point(px(0.), px(40.))),
+            modifiers: Modifiers::default(),
+            touch_phase: gpui_kit::TouchPhase::Moved,
+        });
+        let end = artwork.center() + point(px(20.), px(12.));
+        cx.simulate_mouse_down(artwork.center(), MouseButton::Middle, Modifiers::default());
+        cx.simulate_mouse_move(end, Some(MouseButton::Middle), Modifiers::default());
+        cx.simulate_mouse_up(end, MouseButton::Middle, Modifiers::default());
+        view.update_in(cx, |view, window, cx| {
+            assert!(view.zoom > old_zoom);
+            assert_eq!(view.pan, (20., 12.));
+            assert_eq!(view.editor.undo_depth(), 0);
+            assert!(view.modal_focus.contains_focused(window, cx));
+        });
+        cx.simulate_keystrokes("escape");
+        view.update_in(cx, |view, window, _| {
+            assert_eq!(view.dialog, Dialog::None);
+            assert!(!view.inspector_visible);
+            assert!(view.focus.is_focused(window));
+        });
     }
 
     #[gpui_kit::test]

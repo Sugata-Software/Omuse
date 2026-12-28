@@ -226,6 +226,7 @@ pub(super) struct CameraGestureState {
     ready: Option<Ready>,
     drag: Option<Drag>,
     notice: Option<String>,
+    reference_visible: bool,
 }
 
 impl EditorView {
@@ -368,6 +369,7 @@ impl EditorView {
         }) {
             Ok(settings) => {
                 self.camera_gestures.mode = Some(mode);
+                self.camera_gestures.reference_visible = true;
                 self.load_camera_form(window, cx);
                 self.start_camera_raw(settings, true, cx);
             }
@@ -575,6 +577,17 @@ impl EditorView {
         }
         cx.notify();
     }
+    pub(super) fn camera_preview_surface(&self, child: AnyElement) -> Div {
+        div()
+            .relative()
+            .flex_shrink_0()
+            .child(child)
+            .when(self.busy, |surface| {
+                // Preserve the exact layout while shielding draft-only gestures.
+                surface.child(div().absolute().inset_0().occlude())
+            })
+    }
+
     pub(super) fn camera_gesture_controls(&self, cx: &mut Context<Self>) -> Div {
         let modes: &[(Mode, &str)] = match self.camera_section {
             0 => &[(Mode::WhiteBalance, "Pick neutral white balance")],
@@ -588,7 +601,7 @@ impl EditorView {
             6 => &[(Mode::Defringe, "Pick green or purple fringe")],
             _ => &[],
         };
-        let mut body = div().flex().flex_col().gap_2();
+        let mut body = div().flex().flex_col().gap_2().flex_shrink_0();
         if modes.is_empty() {
             return body;
         }
@@ -598,7 +611,9 @@ impl EditorView {
                 button(
                     SharedString::from(format!("camera-gesture-{index}")),
                     label,
-                    if self.camera_canvas_mode() == mode {
+                    if self.camera_canvas_mode() == mode
+                        && (self.camera_section == 3 || self.camera_gestures.reference_visible)
+                    {
                         ButtonVariant::Primary
                     } else {
                         ButtonVariant::Outline
@@ -612,9 +627,33 @@ impl EditorView {
                 })),
             );
         }
+        if matches!(self.camera_section, 0 | 2 | 6) && self.camera_gestures.reference_visible {
+            buttons = buttons.child(
+                button(
+                    "camera-hide-reference",
+                    "Hide reference",
+                    ButtonVariant::Outline,
+                    cx,
+                )
+                .debug_selector(|| "camera-hide-reference".into())
+                .disabled(self.busy)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.cancel_camera_gesture(window, cx);
+                    this.camera_gestures.reference_visible = false;
+                    this.modal_focus.focus(window, cx);
+                    cx.notify();
+                })),
+            );
+        }
         body = body.child(buttons);
-        if matches!(self.camera_section, 0 | 2 | 6) && !self.busy {
-            body = body.child(self.camera_canvas.clone());
+        if matches!(self.camera_section, 0 | 2 | 6) && self.camera_gestures.reference_visible {
+            body = body
+                .child(div().text_xs().child(match self.camera_section {
+                    0 => "Sampling reference · before white balance",
+                    2 => "Sampling reference · before curves",
+                    _ => "Sampling reference · before fringe removal",
+                }))
+                .child(self.camera_preview_surface(self.camera_canvas.clone().into_any_element()));
         }
         body.child(div().text_sm().child(match self.camera_section {
             0=>"Colour reference before white balance. Select the tool to prepare it, then click a neutral midtone.",

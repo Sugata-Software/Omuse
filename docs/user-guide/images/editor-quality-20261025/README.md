@@ -1,7 +1,7 @@
 # Editor-quality development captures
 
 Native Rust/GPUI Linux candidate SHA-256 `e245efa34be187c29a9edd87aac1aa1bd1bf9a6517240684c7e2478713a43e62`; source identity is
-a development build. These captures do not depict the published Omuse 0.11.0 runtime.
+the private final 504-input qualification manifest. Not published Omuse 0.11.0.
 
 - `removal-detail.png`: actual native 100% layer-pixel review, pinned controls,
   centered X151/Y118 crop, successful current preview. Authored synthetic

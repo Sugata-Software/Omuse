@@ -120,6 +120,7 @@ define_commands! {
     command!("mask-paint", "Toggle mask painting", "", "Mask", "mask pixels target brush", "Switch brush editing between layer pixels and the layer mask.");
     command!("mask-view", "Inspect layer mask", "", "Mask", "mask preview inspect alt click", "Temporarily view the active layer mask without changing the document.");
     command!("mask-link", "Toggle mask link", "", "Mask", "mask unlink placement", "Link or unlink mask and layer placement.");
+    command!("mask-transfer", "Copy or move mask", "", "Mask", "mask copy move transfer replace target", "Review copying or moving a raster mask to another layer, including replacement.");
     command!("mask-transform", "Place mask", "", "Mask", "mask move resize rotate transform", "Edit the active mask's placement.");
     command!("live-mask", "Live mask source", "", "Mask", "mask nondestructive source", "Choose a live source for the active mask.");
     command!("vector-mask", "Vector mask", "", "Mask", "path bezier nondestructive", "Open the vector-mask workspace.");

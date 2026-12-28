@@ -184,6 +184,14 @@ needed effects, preview, and Apply. Reopen the stack to adjust its recipe.
 ### Sample and adjust in Camera Raw
 
 Open **Camera Raw** with **Ctrl+Shift+A** on an unlocked ordinary pixel layer.
+In the next development build, its controls occupy the right side of the studio,
+leaving the main photo visible. Scroll the photo to zoom, Shift-scroll or
+middle-drag to pan. These view controls do not change your grade. Preview, Apply and
+Cancel remain below the scrolling controls. **Fit photo** frames the full photo
+without changing the grade. Choose a sampling tool to show its small **sampling
+reference**, then **Hide reference** when finished. It shows the stage needed by
+its selected tool; inspect the main photo for the
+final preview. The graph and reference keep their place while processing.
 The settings remain a draft until **Apply**; **Cancel** keeps the original.
 
 ![Camera Raw and photo curve controls](../releases/images/v0.7.0/04-photo-curves.png)
@@ -301,7 +309,11 @@ for evidence, remaining quality checks and limits.
    **Remove background** with **Ctrl+K**.
 2. The local model opens **Refine subject matte**. Adjust Edge refinement,
    Contrast and Edge shift if needed, choose **Preview**, then **Apply**.
-   **Cancel** leaves the document unchanged.
+   **Cancel** leaves the document unchanged. In the next development build,
+   cancellation stops refinement at its next checkpoint; another refinement or file operation
+   waits for the old worker to finish, preventing repeated Cancel from stacking
+   large buffers. Resizing and edge-shift blur finish their current internal
+   call before observing cancellation.
 3. The result is an **editable layer mask**: original photo pixels remain in
    the layer. Inspect hair, glass, fur, narrow gaps and any background fragments
    the model retained. In 0.8.0, **Ctrl+Z / Ctrl+Shift+Z** work
@@ -343,3 +355,25 @@ Save the `.omuse` project, then **Ctrl+Alt+Shift+S** to export. Check the export
 file's dimensions, edges, transparency and colour at its intended viewing size. For
 16-bit PNG/TIFF use **Precision & colour**, review its supported layer types,
 and keep an editable project alongside the output.
+
+
+## Export 16-bit pixels to a destination ICC profile
+
+Available in the next development build. Open **Precision & colour** through
+**Ctrl+K → Precision and colour** and choose **Export 16-bit PNG/TIFF**.
+
+1. Enter an output filename ending in `.png`, `.tif` or `.tiff`.
+2. Leave **Destination RGB ICC** blank for sRGB, or enter the path to your chosen
+   RGB ICC profile. Monitor and display-proof paths are kept separate and are
+   never selected automatically for export.
+3. Choose rendering intent: **0** perceptual, **1** relative colorimetric,
+   **2** saturation or **3** absolute colorimetric. Black point compensation
+   accepts **0** (off) or **1** (on).
+4. Choose **Apply**. Omuse converts the current 16-bit sRGB composite to that
+   destination and embeds its profile, preserving alpha and resolution metadata.
+   Original layers and retained sources stay editable in your `.omuse` project.
+
+This is a destination conversion of the existing sRGB composite. It does not
+add HDR output or recover colours already outside that working space. Invalid
+profiles are refused before replacing an existing output; cancellation before
+publication preserves it. This workflow supports RGB profiles up to 16 MiB.

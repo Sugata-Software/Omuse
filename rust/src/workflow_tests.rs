@@ -469,3 +469,109 @@ fn batch_report_retains_failures_and_renders_a_bounded_detail_list(cx: &mut Test
     assert!(cx.debug_bounds("workflow-batch-report-row-0").is_some());
     assert!(cx.debug_bounds("workflow-batch-report-row-20").is_none());
 }
+
+#[gpui_kit::test]
+fn precision_export_controls_keep_destination_and_display_proof_separate(cx: &mut TestAppContext) {
+    use image::ImageDecoder;
+    let (view, cx, temp) = setup(cx);
+    let profile = omuse::color_management::srgb_profile().unwrap();
+    let profile_path = temp.path().join("chosen-output.icc");
+    std::fs::write(&profile_path, &profile).unwrap();
+    let destination = temp.path().join("qualified-output.png");
+    view.update_in(cx, |view, _, _| {
+        view.proof_settings.monitor_profile = Some("monitor-only.icc".into());
+        view.proof_settings.proof_profile = Some("proof-only.icc".into());
+        view.proof_settings.intent = 3;
+        view.proof_settings.black_point_compensation = true;
+    });
+    open_workflow(&view, cx, WorkflowKind::Colour);
+    click(cx, "workflow-export16");
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert!(v.path_input.read(cx).value().is_empty());
+        assert!(v.detail_inputs[0].read(cx).value().is_empty());
+        assert_eq!(v.detail_inputs[1].read(cx).value().as_ref(), "1");
+        assert_eq!(v.detail_inputs[2].read(cx).value().as_ref(), "0");
+    });
+    set_path(&view, cx, &destination);
+    view.update_in(cx, |view, window, cx| {
+        view.detail_inputs[0].update(cx, |input, cx| {
+            input.set_value(profile_path.to_string_lossy(), window, cx)
+        });
+        view.detail_inputs[2].update(cx, |input, cx| input.set_value("1", window, cx));
+    });
+    draw(cx);
+    click(cx, "workflow-srgb");
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert_eq!(v.path_input.read(cx).value().as_ref(), "monitor-only.icc");
+        assert_eq!(
+            v.detail_inputs[0].read(cx).value().as_ref(),
+            "proof-only.icc"
+        );
+        assert_eq!(v.detail_inputs[1].read(cx).value().as_ref(), "3");
+    });
+    click(cx, "workflow-export16");
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert_eq!(
+            v.path_input.read(cx).value().as_ref(),
+            destination.to_string_lossy()
+        );
+        assert_eq!(
+            v.detail_inputs[0].read(cx).value().as_ref(),
+            profile_path.to_string_lossy()
+        );
+        assert_eq!(v.detail_inputs[2].read(cx).value().as_ref(), "1");
+    });
+    click(cx, "confirm-dialog");
+    cx.run_until_parked();
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert_eq!(v.dialog, Dialog::None, "{}", v.status);
+        assert_eq!(v.editor.undo_depth(), 0);
+        assert_eq!(
+            v.proof_settings.monitor_profile.as_deref(),
+            Some("monitor-only.icc")
+        );
+        assert_eq!(
+            v.proof_settings.proof_profile.as_deref(),
+            Some("proof-only.icc")
+        );
+        assert_eq!(v.proof_settings.intent, 3);
+    });
+    let mut decoder = image::ImageReader::open(&destination)
+        .unwrap()
+        .into_decoder()
+        .unwrap();
+    assert_eq!(decoder.color_type(), image::ColorType::Rgba16);
+    assert_eq!(decoder.icc_profile().unwrap().unwrap(), profile);
+}
+
+#[gpui_kit::test]
+fn precision_export_invalid_profile_keeps_destination_and_modal(cx: &mut TestAppContext) {
+    let (view, cx, temp) = setup(cx);
+    let destination = temp.path().join("existing.tiff");
+    std::fs::write(&destination, b"keep-this-output").unwrap();
+    let invalid = temp.path().join("invalid.icc");
+    std::fs::write(&invalid, b"not-an-icc").unwrap();
+    open_workflow(&view, cx, WorkflowKind::Colour);
+    click(cx, "workflow-export16");
+    set_path(&view, cx, &destination);
+    view.update_in(cx, |view, window, cx| {
+        view.detail_inputs[0].update(cx, |input, cx| {
+            input.set_value(invalid.to_string_lossy(), window, cx)
+        });
+    });
+    draw(cx);
+    click(cx, "confirm-dialog");
+    cx.run_until_parked();
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert_eq!(v.dialog, Dialog::Workflow);
+        assert!(!v.busy);
+        assert!(v.status.contains("ICC"), "{}", v.status);
+        assert_eq!(v.editor.undo_depth(), 0);
+    });
+    assert_eq!(std::fs::read(destination).unwrap(), b"keep-this-output");
+}

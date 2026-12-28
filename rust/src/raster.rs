@@ -4,7 +4,9 @@
 mod high_precision;
 use crate::model::{Document, Layer};
 use anyhow::{Context, Result, bail};
-pub use high_precision::{composite16, export16, export16_cancellable};
+pub use high_precision::{
+    Export16Options, composite16, export16, export16_cancellable, export16_with_options_cancellable,
+};
 use image::{
     DynamicImage, ImageEncoder, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage,
     codecs::{

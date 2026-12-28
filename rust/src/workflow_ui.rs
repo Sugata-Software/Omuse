@@ -54,6 +54,8 @@ pub(super) struct WorkflowDraft {
     progress_done: Arc<AtomicUsize>,
     progress_total: Arc<AtomicUsize>,
     window: gpui_kit::AnyWindowHandle,
+    proof_form: Option<[String; 4]>,
+    export16_form: Option<[String; 4]>,
 }
 impl Drop for WorkflowDraft {
     fn drop(&mut self) {
@@ -111,6 +113,8 @@ impl EditorView {
             progress_done: Arc::new(AtomicUsize::new(0)),
             progress_total: Arc::new(AtomicUsize::new(0)),
             window: window.window_handle(),
+            proof_form: None,
+            export16_form: None,
         });
         let defaults: &[&str] = match kind {
             WorkflowKind::Raw => &["0", "5000", "0", "1"],
@@ -232,11 +236,13 @@ impl EditorView {
         collect_states(&self.editor.document.layers, &mut all_states);
         let recipe = self.recorded_recipe.clone();
         let mut proof = self.proof_settings.clone();
-        if action == Action::Proof {
-            proof.monitor_profile =
-                (!path.as_os_str().is_empty()).then(|| path.to_string_lossy().into_owned());
-            proof.proof_profile =
-                (!second.as_os_str().is_empty()).then(|| second.to_string_lossy().into_owned());
+        if matches!(action, Action::Proof | Action::Export16) {
+            if action == Action::Proof {
+                proof.monitor_profile =
+                    (!path.as_os_str().is_empty()).then(|| path.to_string_lossy().into_owned());
+                proof.proof_profile =
+                    (!second.as_os_str().is_empty()).then(|| second.to_string_lossy().into_owned());
+            }
             proof.intent = match option.parse() {
                 Ok(intent @ 0..=3) => intent,
                 _ => {
@@ -424,8 +430,45 @@ impl EditorView {
             Outcome::Exported => Ok(("Full-precision export saved".into(), false)),
         }
     }
-    fn choose_workflow_action(&mut self, action: Action, cx: &mut Context<Self>) {
+    fn choose_workflow_action(
+        &mut self,
+        action: Action,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.busy {
+            return;
+        }
+        let current = [
+            self.path_input.read(cx).value().to_string(),
+            self.detail_inputs[0].read(cx).value().to_string(),
+            self.detail_inputs[1].read(cx).value().to_string(),
+            self.detail_inputs[2].read(cx).value().to_string(),
+        ];
         if let Some(d) = self.workflow_draft.as_mut() {
+            if d.kind == WorkflowKind::Colour
+                && (d.action == Action::Export16) != (action == Action::Export16)
+            {
+                // Output profiles and paths are always an explicit export choice.
+                // Monitor/proof settings must never silently become output settings.
+                let restore = if action == Action::Export16 {
+                    d.proof_form = Some(current);
+                    d.export16_form
+                        .clone()
+                        .unwrap_or_else(|| ["".into(), "".into(), "1".into(), "0".into()])
+                } else {
+                    d.export16_form = Some(current);
+                    d.proof_form
+                        .clone()
+                        .unwrap_or_else(|| ["".into(), "".into(), "1".into(), "0".into()])
+                };
+                self.path_input.update(cx, |input, cx| {
+                    input.set_value(restore[0].clone(), window, cx)
+                });
+                for (input, value) in self.detail_inputs[..3].iter().zip(&restore[1..]) {
+                    input.update(cx, |input, cx| input.set_value(value.clone(), window, cx));
+                }
+            }
             d.action = action;
         }
         cx.notify();
@@ -576,7 +619,9 @@ impl EditorView {
                         window,
                         cx,
                         &[
-                            "Proof ICC path",
+                            if self.workflow_draft.as_ref().is_some_and(|d| d.action == Action::Export16) {
+                                "Destination RGB ICC · blank uses sRGB"
+                            } else { "Proof ICC path" },
                             "Intent (0…3)",
                             "Black point compensation (0/1)",
                         ],
@@ -608,6 +653,11 @@ impl EditorView {
                             ),
                         ],
                     ))
+                    .child(div().text_sm().child(if self.workflow_draft.as_ref().is_some_and(|d|d.action==Action::Export16) {
+                        "Export converts the retained 16-bit sRGB composite into the selected RGB profile and embeds that profile. Intent: 0 perceptual · 1 relative · 2 saturation · 3 absolute. Display proof settings are separate."
+                    } else {
+                        "Display proof changes the view only. Choose Export 16-bit PNG/TIFF to set a separate output file and destination profile."
+                    }))
                     .child(
                         button(
                             "workflow-proof-off",
@@ -773,7 +823,10 @@ fn actions(
             .flex_1()
             .min_w(px(132.))
             .debug_selector(move || id.into())
-            .on_click(cx.listener(move |this, _, _, cx| this.choose_workflow_action(action, cx))),
+            .disabled(this.busy)
+            .on_click(cx.listener(move |this, _, window, cx| {
+                this.choose_workflow_action(action, window, cx)
+            })),
         );
     }
     row.into_any_element()
@@ -912,11 +965,22 @@ fn run_action(
             Ok(Outcome::Proof(proof))
         }
         Action::Export16 => {
-            omuse::raster::export16_cancellable(
+            let destination_icc = if second.as_os_str().is_empty() {
+                None
+            } else {
+                Some(omuse::color_management::read_rgb_destination_profile(&second)?.icc)
+            };
+            let options = omuse::raster::Export16Options {
+                destination_icc,
+                intent: proof.intent,
+                black_point_compensation: proof.black_point_compensation,
+            };
+            omuse::raster::export16_with_options_cancellable(
                 export_document
                     .as_ref()
                     .context("Missing export document")?,
                 &path,
+                &options,
                 &cancel,
             )?;
             Ok(Outcome::Exported)

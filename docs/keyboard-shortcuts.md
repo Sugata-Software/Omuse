@@ -1,6 +1,6 @@
 # Omuse keyboard shortcuts
 
-This reference is generated from Omuse's command catalog. Press **Ctrl+K** in the editor to search and run any of the 229 commands. 109 commands have a default shortcut; every unbound command remains searchable and executable.
+This reference is generated from Omuse's command catalog. Press **Ctrl+K** in the editor to search and run any of the 230 commands. 109 commands have a default shortcut; every unbound command remains searchable and executable.
 
 Open **Keyboard shortcuts** with **Ctrl+Alt+K** to assign, clear, or reset a binding. Custom bindings are stored per user. Omuse reserves **Super** for Omarchy and other Linux desktop shortcuts, and rejects Linux virtual-terminal chords such as Ctrl+Alt+F3.
 
@@ -116,6 +116,7 @@ Legacy default changes: Export moved from Ctrl+E to **Ctrl+Alt+Shift+S**, Create
 | Toggle mask painting | Unbound | Switch brush editing between layer pixels and the layer mask. |
 | Inspect layer mask | Unbound | Temporarily view the active layer mask without changing the document. |
 | Toggle mask link | Unbound | Link or unlink mask and layer placement. |
+| Copy or move mask | Unbound | Review copying or moving a raster mask to another layer, including replacement. |
 | Place mask | Unbound | Edit the active mask's placement. |
 | Live mask source | Unbound | Choose a live source for the active mask. |
 | Vector mask | Unbound | Open the vector-mask workspace. |

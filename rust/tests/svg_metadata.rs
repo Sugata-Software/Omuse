@@ -3,8 +3,12 @@ use omuse::{
     editor::Editor,
     model::Document,
     svg_metadata,
-    vector_path::Point,
+    vector_path::{Anchor, FillRule, Point, StrokeStyle, Subpath, VectorPath},
     vector_repeat::{self, RepeatSpec},
+    vector_scene::{
+        GradientFill, GradientKind, GradientMethod, GradientSpread, GradientStop, TextOnPath,
+        TextPathAlignment, VectorObject, VectorScene, text,
+    },
     vector_scene_ops,
     vector_svg_scene::{decode_scene_with_report, encode_scene},
 };
@@ -16,6 +20,327 @@ fn svg(body: &str) -> String {
         svg_metadata::INKSCAPE,
         svg_metadata::SODIPODI
     )
+}
+
+fn curved_text_scene(words: &str) -> VectorScene {
+    let guide = VectorPath {
+        fill_rule: FillRule::NonZero,
+        subpaths: vec![Subpath {
+            closed: false,
+            anchors: vec![
+                Anchor {
+                    position: Point { x: 20., y: 80. },
+                    incoming: None,
+                    outgoing: Some(Point { x: 600., y: 20. }),
+                },
+                Anchor {
+                    position: Point { x: 2000., y: 80. },
+                    incoming: Some(Point { x: 1400., y: 20. }),
+                    outgoing: None,
+                },
+            ],
+        }],
+    };
+    let recipe = TextOnPath {
+        text: words.into(),
+        font_family: "Outfit".into(),
+        font_size: 18.,
+        letter_spacing: 0.,
+        start_offset: 0.,
+        alignment: TextPathAlignment::Start,
+        guide: guide.clone(),
+        transform: [1., 0., 0., 1., 0., 0.],
+        resolved_fonts: Vec::new(),
+    };
+    let object = VectorObject::new(
+        "Editable curved headline",
+        guide,
+        Some([190, 60, 30, 255]),
+        None,
+    );
+    let object = text::update_object(&object, &recipe, &AtomicBool::new(false)).unwrap();
+    VectorScene {
+        // Retained text requires v4. Plain v6 scenes are intentionally saved
+        // as v5 for compatibility; that version policy is not geometry drift.
+        version: omuse::vector_scene::VECTOR_SCENE_TEXT_VERSION,
+        width: 2048,
+        height: 128,
+        objects: vec![object],
+    }
+}
+
+#[test]
+fn outlined_curved_text_names_survive_svg_and_native_roundtrips_without_changing_artwork() {
+    let words = "Café Grüße & <Omuse> \"Muse\" 'Olá' data: url(x)";
+    let scene = curved_text_scene(words);
+    let original = scene.clone();
+    let encoded = encode_scene(&scene).unwrap();
+    let xml = roxmltree::Document::parse(&encoded).unwrap();
+    let node = xml
+        .descendants()
+        .find(|node| node.has_tag_name("path") && node.attribute("role").is_some())
+        .unwrap();
+    assert_eq!(node.attribute("aria-label"), Some(words));
+    assert_eq!(node.attribute("role"), Some("img"));
+    assert_eq!(
+        node.attribute("data-name"),
+        Some("Editable curved headline")
+    );
+    assert!(!encoded.contains("<text"));
+    assert!(
+        encoded.contains("&amp;")
+            && encoded.contains("&lt;Omuse&gt;")
+            && encoded.contains("&quot;")
+    );
+    assert_eq!(
+        scene, original,
+        "SVG export must not mutate retained text or geometry"
+    );
+
+    let imported = decode_scene_with_report(encoded.as_bytes()).unwrap();
+    assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
+    assert_eq!(imported.scene.objects[0].name, scene.objects[0].name);
+    assert!(
+        imported.scene.objects[0].text_path.is_none(),
+        "SVG remains outlined artwork, not a fabricated live text recipe"
+    );
+    assert_eq!(
+        imported.scene.objects[0]
+            .svg_metadata
+            .iter()
+            .find(|a| a.name == "aria-label")
+            .unwrap()
+            .value,
+        words
+    );
+    let cancel = AtomicBool::new(false);
+    assert_eq!(
+        scene.render(&cancel).unwrap(),
+        imported.scene.render(&cancel).unwrap()
+    );
+    let reencoded = encode_scene(&imported.scene).unwrap();
+    let again = decode_scene_with_report(reencoded.as_bytes())
+        .unwrap()
+        .scene;
+    assert_eq!(
+        again.objects[0].svg_metadata,
+        imported.scene.objects[0].svg_metadata
+    );
+
+    for (name, source) in [
+        ("Live text", &scene),
+        ("Imported outlines", &imported.scene),
+    ] {
+        let mut editor = Editor::new(Document::new(source.width, source.height));
+        let id = editor
+            .insert_vector_scene(
+                name,
+                editor.revision(),
+                source.clone(),
+                source.render(&cancel).unwrap(),
+            )
+            .unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Accessible.omuse");
+        document::save(&editor.document, &path).unwrap();
+        let reopened = document::open(&path).unwrap();
+        assert!(
+            reopened.find_layer(&id).unwrap().vector_scene.as_deref() == Some(source),
+            "{name}: native roundtrip changed retained scene geometry, text or metadata"
+        );
+    }
+}
+
+#[test]
+fn accessibility_is_derived_only_from_visible_retained_text_and_updates_stale_labels() {
+    let mut scene = curved_text_scene("Real retained words");
+    scene.version = omuse::vector_scene::VECTOR_SCENE_QUALITY_VERSION;
+    let object = &mut scene.objects[0];
+    object.svg_metadata.push(
+        svg_metadata::from_xml(None, None, "aria-label", "Old words")
+            .unwrap()
+            .unwrap(),
+    );
+    let encoded = encode_scene(&scene).unwrap();
+    assert!(encoded.contains("aria-label=\"Real retained words\""));
+    assert!(!encoded.contains("Old words"));
+    assert_eq!(scene.objects[0].svg_metadata[0].value, "Old words");
+    scene.objects[0].svg_metadata.clear();
+    scene.objects[0].visible = false;
+    assert!(!encode_scene(&scene).unwrap().contains("aria-label"));
+    scene.objects[0].visible = true;
+    scene.objects[0].opacity = 0.;
+    assert!(!encode_scene(&scene).unwrap().contains("aria-label"));
+    scene.objects[0].opacity = 1.;
+    scene.objects[0].text_path = None;
+    scene.objects[0].name = "Name is not proof of text".into();
+    assert!(!encode_scene(&scene).unwrap().contains("aria-label"));
+    let mut scene = curved_text_scene("Words");
+    for invalid in ["", "   "] {
+        scene.objects[0].text_path.as_mut().unwrap().text = invalid.into();
+        assert!(
+            encode_scene(&scene).is_err(),
+            "empty retained recipes must be rejected"
+        );
+    }
+}
+
+#[test]
+fn transparent_text_paints_do_not_generate_names_and_authored_labels_are_preserved() {
+    let mut scene = curved_text_scene("Visible retained words");
+    let cancel = AtomicBool::new(false);
+    scene.objects[0].fill = Some([190, 60, 30, 0]);
+    assert!(scene.render(&cancel).unwrap().pixels().all(|p| p[3] == 0));
+    assert!(!encode_scene(&scene).unwrap().contains("aria-label"));
+    scene.objects[0].fill = None;
+    scene.objects[0].stroke = Some(StrokeStyle {
+        width: 1.,
+        color: [190, 60, 30, 0],
+    });
+    assert!(scene.render(&cancel).unwrap().pixels().all(|p| p[3] == 0));
+    assert!(!encode_scene(&scene).unwrap().contains("aria-label"));
+    scene.objects[0].stroke.as_mut().unwrap().color[3] = 255;
+    assert!(
+        encode_scene(&scene)
+            .unwrap()
+            .contains("aria-label=\"Visible retained words\"")
+    );
+    scene.objects[0].stroke.as_mut().unwrap().width = 0.;
+    assert!(
+        encode_scene(&scene).is_err(),
+        "zero-width strokes are invalid native artwork"
+    );
+    scene.objects[0].stroke = None;
+    assert!(
+        encode_scene(&scene).is_err(),
+        "objects without any paint are invalid native artwork"
+    );
+
+    scene.objects[0].fill = Some([190, 60, 30, 255]);
+    scene.objects[0].fill_gradient = Some(GradientFill {
+        kind: GradientKind::Linear {
+            start: Point { x: 20., y: 0. },
+            end: Point { x: 2000., y: 0. },
+        },
+        stops: vec![
+            GradientStop {
+                offset: 0.,
+                color: [190, 60, 30, 0],
+            },
+            GradientStop {
+                offset: 1.,
+                color: [30, 60, 190, 0],
+            },
+        ],
+        spread: GradientSpread::Pad,
+        transform: [1., 0., 0., 1., 0., 0.],
+        method: GradientMethod::Classic,
+        dither: false,
+    });
+    assert!(scene.render(&cancel).unwrap().pixels().all(|p| p[3] == 0));
+    assert!(
+        !encode_scene(&scene).unwrap().contains("aria-label"),
+        "a gradient replaces the opaque solid fallback"
+    );
+    scene.objects[0].fill_gradient.as_mut().unwrap().stops[1].color[3] = 255;
+    assert!(
+        encode_scene(&scene)
+            .unwrap()
+            .contains("aria-label=\"Visible retained words\"")
+    );
+    scene.objects[0].fill_gradient.as_mut().unwrap().stops[1].color[3] = 0;
+    scene.objects[0].stroke = Some(StrokeStyle {
+        width: 1.,
+        color: [190, 60, 30, 255],
+    });
+    assert!(
+        encode_scene(&scene)
+            .unwrap()
+            .contains("aria-label=\"Visible retained words\"")
+    );
+
+    scene.objects[0].stroke = None;
+    scene.version = omuse::vector_scene::VECTOR_SCENE_QUALITY_VERSION;
+    scene.objects[0].svg_metadata = vec![
+        svg_metadata::from_xml(None, None, "aria-label", "Author supplied description")
+            .unwrap()
+            .unwrap(),
+    ];
+    let encoded = encode_scene(&scene).unwrap();
+    assert!(encoded.contains("aria-label=\"Author supplied description\""));
+    assert!(!encoded.contains("aria-label=\"Visible retained words\""));
+    assert_eq!(
+        scene.objects[0].svg_metadata[0].value,
+        "Author supplied description"
+    );
+}
+
+#[test]
+fn accessible_metadata_is_inert_bounded_and_export_enforces_combined_budgets() {
+    let words = "🌈".repeat(512);
+    let imported = decode_scene_with_report(
+        svg(&format!(
+            "<rect width='8' height='8' role='img' aria-label='{words}'/>"
+        ))
+        .as_bytes(),
+    )
+    .unwrap()
+    .scene;
+    assert_eq!(imported.objects[0].svg_metadata[1].value, words);
+    assert!(
+        decode_scene_with_report(
+            svg(&format!(
+                "<rect width='8' height='8' aria-label='{}'/> ",
+                "🌈".repeat(513)
+            ))
+            .as_bytes()
+        )
+        .is_err()
+    );
+    for role in ["button", "link", "img button"] {
+        assert!(
+            decode_scene_with_report(
+                svg(&format!("<rect width='8' height='8' role='{role}'/>")).as_bytes()
+            )
+            .is_err()
+        );
+    }
+    let mut scene = curved_text_scene("Bounded words");
+    scene.version = omuse::vector_scene::VECTOR_SCENE_QUALITY_VERSION;
+    scene.objects[0].svg_metadata = (0..15)
+        .map(|i| {
+            svg_metadata::from_xml(None, None, &format!("data-tag-{i}"), "ok")
+                .unwrap()
+                .unwrap()
+        })
+        .collect();
+    scene.validate().unwrap();
+    assert!(
+        encode_scene(&scene).is_err(),
+        "generated labels count toward the 16-attribute admission budget"
+    );
+    scene.objects[0].svg_metadata.clear();
+    scene.objects[0].text_path.as_mut().unwrap().text = "🌈".repeat(512);
+    let encoded = encode_scene(&scene).unwrap();
+    assert!(
+        encoded.contains(&words),
+        "complete Unicode source must not be truncated"
+    );
+    decode_scene_with_report(encoded.as_bytes()).unwrap();
+    scene.objects = (0..33)
+        .map(|_| {
+            let mut object = scene.objects[0].clone();
+            object.id = uuid::Uuid::new_v4().to_string();
+            object
+        })
+        .collect();
+    scene.validate().unwrap();
+    assert!(
+        encode_scene(&scene)
+            .unwrap_err()
+            .to_string()
+            .contains("64 KiB")
+    );
 }
 fn source() -> String {
     svg(

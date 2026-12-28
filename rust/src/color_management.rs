@@ -138,6 +138,7 @@ unsafe extern "C" {
     fn cmsOpenProfileFromMem(mem: *const c_void, size: u32) -> *mut c_void;
     fn cmsCreate_sRGBProfile() -> *mut c_void;
     fn cmsCloseProfile(profile: *mut c_void) -> i32;
+    fn cmsGetColorSpace(profile: *mut c_void) -> u32;
     fn cmsCreateTransform(
         input: *mut c_void,
         input_format: u32,
@@ -233,6 +234,122 @@ pub fn source_profile_metadata(bytes: &[u8]) -> Result<SourceProfile> {
         description: description(&profile),
         icc: bytes.to_vec(),
     })
+}
+
+fn rgb_destination_profile(bytes: &[u8]) -> Result<Profile> {
+    ensure!(
+        (128..=MAX_PROFILE_BYTES).contains(&bytes.len()),
+        "Destination ICC profile must be 128 bytes to 16 MiB"
+    );
+    let profile = Profile(
+        NonNull::new(unsafe { cmsOpenProfileFromMem(bytes.as_ptr().cast(), bytes.len() as u32) })
+            .context("Invalid destination ICC profile")?,
+    );
+    ensure!(
+        unsafe { cmsGetColorSpace(profile.0.as_ptr()) } == 0x5247_4220,
+        "Destination ICC profile must be RGB; CMYK and grayscale export are unsupported"
+    );
+    Ok(profile)
+}
+
+/// Validate an RGB output profile without assigning it to document pixels.
+pub fn validate_rgb_destination_profile(bytes: &[u8]) -> Result<()> {
+    rgb_destination_profile(bytes)?;
+    Ok(())
+}
+
+/// Summarize and retain a validated RGB output profile.
+pub fn rgb_destination_profile_metadata(bytes: &[u8]) -> Result<SourceProfile> {
+    let profile = rgb_destination_profile(bytes)?;
+    Ok(SourceProfile {
+        description: description(&profile),
+        icc: bytes.to_vec(),
+    })
+}
+
+/// Read a user-selected local profile with a strict allocation bound. These
+/// bytes describe an export destination, independently of monitor/proof settings.
+pub fn read_rgb_destination_profile(path: &Path) -> Result<SourceProfile> {
+    ensure!(
+        std::fs::metadata(path)?.is_file(),
+        "Destination ICC profile must be a regular file"
+    );
+    let file = File::open(path).context("Cannot open destination ICC profile")?;
+    let metadata = file.metadata()?;
+    ensure!(
+        metadata.is_file(),
+        "Destination ICC profile must be a regular file"
+    );
+    ensure!(
+        (128..=MAX_PROFILE_BYTES as u64).contains(&metadata.len()),
+        "Destination ICC profile must be 128 bytes to 16 MiB"
+    );
+    let mut bytes = Vec::new();
+    file.take(MAX_PROFILE_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)?;
+    let profile = rgb_destination_profile(&bytes)?;
+    Ok(SourceProfile {
+        description: description(&profile),
+        icc: bytes,
+    })
+}
+
+/// Convert an encoded-sRGB u16 composite to an RGB output profile without an
+/// eight-bit intermediate. The caller owns this temporary image; cancellation
+/// can leave it partially converted but never changes document source pixels.
+/// One scratch row bounds extra conversion memory independently of canvas size.
+pub fn convert_srgb16_to_profile(
+    image: &mut crate::precision::Rgba16Image,
+    destination_icc: &[u8],
+    intent: u32,
+    black_point_compensation: bool,
+    mut check: impl FnMut() -> Result<()>,
+) -> Result<()> {
+    check()?;
+    ensure!(intent <= 3, "Rendering intent must be 0 through 3");
+    ensure!(
+        crate::model::valid_dimensions(image.width(), image.height()),
+        "Invalid ICC conversion dimensions"
+    );
+    let output = rgb_destination_profile(destination_icc)?;
+    let source_icc = srgb_profile()?;
+    let input = Profile(
+        NonNull::new(unsafe {
+            cmsOpenProfileFromMem(source_icc.as_ptr().cast(), source_icc.len() as u32)
+        })
+        .context("Cannot open canonical sRGB profile")?,
+    );
+    let transform = Transform(
+        NonNull::new(unsafe {
+            cmsCreateTransform(
+                input.0.as_ptr(),
+                TYPE_RGBA_16,
+                output.0.as_ptr(),
+                TYPE_RGBA_16,
+                intent,
+                FLAGS_COPY_ALPHA | if black_point_compensation { 0x2000 } else { 0 },
+            )
+        })
+        .context("Destination ICC profile cannot convert RGB export pixels")?,
+    );
+    let width = image.width();
+    let mut scratch = vec![0u16; width as usize * 4];
+    for row in image.as_mut().chunks_mut(width as usize * 4) {
+        check()?;
+        scratch.copy_from_slice(row);
+        // SAFETY: separate buffers contain exactly one declared RGBA16 row;
+        // profiles and the compiled transform remain alive throughout the call.
+        unsafe {
+            cmsDoTransform(
+                transform.0.as_ptr(),
+                scratch.as_ptr().cast(),
+                row.as_mut_ptr().cast(),
+                width,
+            );
+        }
+    }
+    check()?;
+    Ok(())
 }
 
 /// Return the canonical LittleCMS sRGB ICC bytes for encoder `set_icc_profile`.
@@ -458,6 +575,97 @@ mod tests {
             bytes
         }
     }
+    #[test]
+    fn rgb16_destination_conversion_preserves_identity_alpha_and_sub_byte_levels() {
+        let mut image = crate::precision::Rgba16Image::from_fn(257, 2, |x, y| {
+            image::Rgba([
+                (x * 251 + y * 17) as u16,
+                (x * 127 + 2003) as u16,
+                (x * 61 + 5001) as u16,
+                (x * 193 + 19) as u16,
+            ])
+        });
+        let original = image.clone();
+        convert_srgb16_to_profile(&mut image, &srgb_profile().unwrap(), 1, false, || Ok(()))
+            .unwrap();
+        assert_eq!(image, original);
+    }
+
+    #[test]
+    fn rgb16_destination_matches_independent_linear_transfer_and_cancels_between_rows() {
+        let profile = linear_srgb_primaries();
+        let original = crate::precision::Rgba16Image::from_pixel(
+            4,
+            3,
+            image::Rgba([1001, 32769, 50003, 19001]),
+        );
+        let mut image = original.clone();
+        convert_srgb16_to_profile(&mut image, &profile, 1, true, || Ok(())).unwrap();
+        for pixel in image.pixels() {
+            assert_eq!(pixel[3], 19001);
+            for c in 0..3 {
+                let encoded = original.get_pixel(0, 0)[c] as f64 / 65535.;
+                let linear = if encoded <= 0.04045 {
+                    encoded / 12.92
+                } else {
+                    ((encoded + 0.055) / 1.055).powf(2.4)
+                };
+                assert!(
+                    (pixel[c] as f64 - linear * 65535.).abs() <= 32.,
+                    "{pixel:?}, channel {c}"
+                );
+            }
+        }
+        let mut image = original.clone();
+        let mut checks = 0;
+        let result = convert_srgb16_to_profile(&mut image, &profile, 1, false, || {
+            checks += 1;
+            ensure!(checks < 3, "controlled cancellation");
+            Ok(())
+        });
+        assert!(
+            result
+                .unwrap_err()
+                .to_string()
+                .contains("controlled cancellation")
+        );
+        assert_ne!(image.get_pixel(0, 0), original.get_pixel(0, 0));
+        assert_eq!(&image.as_raw()[16..], &original.as_raw()[16..]);
+        for pixel in image.pixels() {
+            assert_eq!(pixel[3], 19001);
+        }
+        assert_eq!(original.get_pixel(0, 0).0, [1001, 32769, 50003, 19001]);
+    }
+
+    #[test]
+    fn destination_profile_reader_and_admission_are_bounded_and_rgb_only() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("output.icc");
+        let profile = linear_srgb_primaries();
+        std::fs::write(&path, &profile).unwrap();
+        assert_eq!(read_rgb_destination_profile(&path).unwrap().icc, profile);
+        assert!(read_rgb_destination_profile(directory.path()).is_err());
+        assert!(rgb_destination_profile_metadata(b"invalid").is_err());
+        let mut non_rgb = profile;
+        non_rgb[16..20].copy_from_slice(b"GRAY");
+        assert!(
+            rgb_destination_profile_metadata(&non_rgb)
+                .unwrap_err()
+                .to_string()
+                .contains("must be RGB")
+        );
+        std::fs::File::create(&path)
+            .unwrap()
+            .set_len(MAX_PROFILE_BYTES as u64 + 1)
+            .unwrap();
+        assert!(read_rgb_destination_profile(&path).is_err());
+        let mut image = crate::precision::Rgba16Image::new(1, 1);
+        assert!(
+            convert_srgb16_to_profile(&mut image, &srgb_profile().unwrap(), 4, false, || Ok(()))
+                .is_err()
+        );
+    }
+
     #[test]
     fn independently_generated_linear_profile_converts_and_preserves_alpha() {
         let icc = linear_srgb_primaries();

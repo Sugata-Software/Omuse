@@ -187,6 +187,7 @@ fn text_options(notices: Arc<Mutex<Vec<String>>>) -> usvg::Options<'static> {
 
 pub fn encode_scene(scene: &VectorScene) -> Result<String> {
     scene.validate()?;
+    let mut metadata_bytes = 0usize;
     let raster_count = scene
         .objects
         .iter()
@@ -225,7 +226,7 @@ pub fn encode_scene(scene: &VectorScene) -> Result<String> {
         push(&mut output, "\"")?;
         push(
             &mut output,
-            &crate::svg_metadata::export_attributes(&object.svg_metadata)?,
+            &export_object_metadata(object, &mut metadata_bytes)?,
         )?;
         let [a, b, c, d, e, f] = object.transform;
         push(
@@ -279,7 +280,7 @@ pub fn encode_scene(scene: &VectorScene) -> Result<String> {
             )?;
         }
         if object.fill_gradient.as_ref().is_some_and(|g| g.dither) {
-            write_dithered_object(&mut output, scene, object)?;
+            write_dithered_object(&mut output, scene, object, &mut metadata_bytes)?;
             if object.clip_to.is_some() {
                 push(&mut output, "</g>\n")?;
             }
@@ -296,7 +297,7 @@ pub fn encode_scene(scene: &VectorScene) -> Result<String> {
         )?;
         push(
             &mut output,
-            &crate::svg_metadata::export_attributes(&object.svg_metadata)?,
+            &export_object_metadata(object, &mut metadata_bytes)?,
         )?;
         if object.transform != [1., 0., 0., 1., 0., 0.] {
             let [a, b, c, d, e, f] = object.transform;
@@ -1774,6 +1775,7 @@ fn write_dithered_object(
     out: &mut String,
     scene: &VectorScene,
     object: &VectorObject,
+    metadata_bytes: &mut usize,
 ) -> Result<()> {
     let mut standalone = object.clone();
     standalone.clip_to = None;
@@ -1805,7 +1807,7 @@ fn write_dithered_object(
             "<image id=\"{}\" data-name=\"{}\"{} x=\"0\" y=\"0\" width=\"{}\" height=\"{}\"{} href=\"data:image/png;base64,",
             xml(&object.id),
             xml(&object.name),
-            crate::svg_metadata::export_attributes(&object.svg_metadata)?,
+            export_object_metadata(object, metadata_bytes)?,
             scene.width,
             scene.height,
             if object.visible {
@@ -1837,4 +1839,48 @@ fn write_dithered_object(
         push(out, std::str::from_utf8(&encoded).unwrap())?;
     }
     push(out, "\"/>\n")
+}
+
+/// Name outlined curved text using its retained source, never guessed glyphs or
+/// an object display name. Imported labels remain inert editable leaf metadata.
+fn export_object_metadata(object: &VectorObject, scene_bytes: &mut usize) -> Result<String> {
+    let mut attributes = object.svg_metadata.clone();
+    // A gradient replaces its fallback solid fill; an opaque fallback must not
+    // make entirely transparent gradient stops into advertised visible words.
+    let visible_fill = object.fill_gradient.as_ref().map_or_else(
+        || object.fill.is_some_and(|color| color[3] > 0),
+        |gradient| gradient.stops.iter().any(|stop| stop.color[3] > 0),
+    );
+    let visible_stroke = object
+        .stroke
+        .is_some_and(|stroke| stroke.width > 0. && stroke.color[3] > 0);
+    if let Some(recipe) = object.text_path.as_ref().filter(|recipe| {
+        object.visible
+            && object.opacity > 0.
+            && (visible_fill || visible_stroke)
+            && !object.is_clip
+            && !recipe.text.trim().is_empty()
+    }) {
+        attributes.retain(|attribute| {
+            attribute.namespace.is_some()
+                || !matches!(attribute.name.as_str(), "aria-label" | "role")
+        });
+        for (name, value) in [("role", "img"), ("aria-label", recipe.text.as_str())] {
+            attributes.push(crate::svg_metadata::SvgAttribute {
+                namespace: None,
+                prefix: None,
+                name: name.into(),
+                value: value.into(),
+            });
+        }
+    }
+    let bytes = crate::svg_metadata::validate(&attributes).context(
+        "SVG export metadata, including curved text accessible names, exceeds its admission limits",
+    )?;
+    *scene_bytes = scene_bytes.saturating_add(bytes);
+    ensure!(
+        *scene_bytes <= crate::svg_metadata::MAX_SCENE_BYTES,
+        "SVG export metadata, including curved text accessible names, exceeds 64 KiB"
+    );
+    crate::svg_metadata::export_attributes(&attributes)
 }

@@ -16,6 +16,7 @@ const ACTIONS: &[(&str, &str)] = &[
     ("clipping", "Create clipping mask"),
     ("add-mask", "Add mask"),
     ("remove-mask", "Delete mask"),
+    ("mask-transfer", "Copy / move mask…"),
     ("clear-effects", "Delete layer effects"),
     ("nest", "Move into group"),
     ("unnest", "Move to top level"),
@@ -65,6 +66,9 @@ impl EditorView {
     /// Read-only admission checks. The editor still validates each operation
     /// atomically, including resource budgets and dependency consistency.
     pub(super) fn layer_action_unavailable(&self, id: &str) -> Option<&'static str> {
+        if id == "mask-transfer" {
+            return self.mask_transfer_unavailable();
+        }
         if !ACTIONS.iter().any(|(action, _)| *action == id)
             && !matches!(
                 id,

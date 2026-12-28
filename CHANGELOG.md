@@ -6,7 +6,27 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
-No additional user-visible changes recorded.
+- Keep the photo visible beside Camera Raw controls, with fixed Fit/Preview/
+  Apply/Cancel actions, optional sampling references and stable preview controls.
+- Fit opened files after layout and preserve fitted photos when entering Camera
+  Raw; detail zoom and pan remain available until Fit photo.
+- Cancel subject refinement cooperatively, reuse guided-filter scratch and reject
+  stale results after changing the document, page, layer or selection.
+- Choose edge-connected background removal in Image Trace to preserve enclosed
+  matching colours; existing saved trace options retain their current appearance.
+- Include bounded accessible wording for visible curved text exported as outlined
+  SVG, preserving supported labels through editable import and project roundtrips.
+
+- Review copying or moving a bitmap mask between layers, preserving placement
+  and requiring deliberate approval before replacing an occupied destination.
+- Export 16-bit PNG/TIFF to a chosen RGB ICC profile with rendering intent and
+  black point compensation, independently of display proof settings.
+
+- Keep cancelled restoration workers admitted until they drain, and reject
+  stale restoration previews or Keep actions after artwork/settings changes.
+
+- Mark projects retaining edge-connected trace settings or SVG accessibility
+  metadata as format 20 so older builds refuse the unsupported project explicitly.
 
 ## [0.12.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.12.0) — 2026-10-25
 

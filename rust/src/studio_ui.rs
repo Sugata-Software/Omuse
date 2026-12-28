@@ -1220,6 +1220,7 @@ impl EditorView {
                                     ("mask-enable", "Enable / disable"),
                                     ("mask-link", "Link / unlink"),
                                     ("mask-transform", "Place mask"),
+                                    ("mask-transfer", "Copy / move mask…"),
                                     ("live-mask", "Live source"),
                                     ("remove-mask", "Delete mask"),
                                 ],
