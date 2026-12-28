@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="192" viewBox="0 0 520 96">
+  <title>Orbit over the Sugata sunset</title>
+  <defs>
+    <linearGradient id="space" x2="1" y2=".3">
+      <stop stop-color="#170b11"/><stop offset=".6" stop-color="#331328"/><stop offset="1" stop-color="#220f32"/>
+    </linearGradient>
+    <radialGradient id="flare">
+      <stop stop-color="#ff729a"/><stop offset=".32" stop-color="#b3206a" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#6b2a86" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="light">
+      <stop stop-color="#6b2a86" stop-opacity="0"/><stop offset=".36" stop-color="#ff2e88"/>
+      <stop offset=".64" stop-color="#fff0c4"/><stop offset=".8" stop-color="#f0885a"/><stop offset="1" stop-color="#b3206a"/>
+    </linearGradient>
+    <linearGradient id="planet" x2=".7" y2="1">
+      <stop stop-color="#fff1cd"/><stop offset=".29" stop-color="#f2b33d"/>
+      <stop offset=".56" stop-color="#f0885a"/><stop offset=".59" stop-color="#e2622a"/>
+      <stop offset=".8" stop-color="#b3206a"/><stop offset="1" stop-color="#4a2638"/>
+    </linearGradient>
+    <path id="star" d="M0-5 Q.4-.4 4 0 Q.4.4 0 5 Q-.4.4-4 0 Q-.4-.4 0-5" fill="#fff7e6"/>
+    <clipPath id="disk"><circle cx="392" cy="83" r="48"/></clipPath>
+    <pattern id="stars" width="157" height="87" patternUnits="userSpaceOnUse">
+      <path d="M8 35h.4M17 4h.2M24 52h1M43 19h.6M54 80h1M75 6h.1M86 32h1M100 63h.2M120 13h1M142 48h.6M150 30h.3" stroke="#f7ebd6" opacity=".65" stroke-linecap="round" stroke-width=".7"/>
+    </pattern>
+  </defs>
+  <path fill="url(#space)" d="M0 0H520V96H0z"/>
+  <ellipse fill="url(#flare)" cx="388" cy="88" rx="204" ry="105"/>
+  <path fill="url(#stars)" d="M0 0H520V96H0z"/>
+  <g clip-path="url(#disk)">
+    <path fill="#f2b33d" d="M344 35h96v11h-96z"/>
+    <path fill="#f0885a" d="M344 47h96v10h-96z"/>
+    <path fill="#e2622a" d="M344 58h96v10h-96z"/>
+    <path fill="#ff2e88" d="M344 69h96v10h-96z"/>
+    <path fill="#b3206a" d="M344 80h96v10h-96z"/>
+  </g>
+  <g transform="translate(281 32) rotate(-21)">
+    <circle r="15" fill="url(#planet)"/>
+    <path d="M-14-3C-39-1-29 4 0 4S39-1 14-3" stroke="#f7ebd6" stroke-width="1.3" fill="none"/>
+    <path d="M-14-4C-46-1-36 6 0 6S46-1 14-4" stroke="#f0885a" stroke-width=".5" fill="none"/>
+  </g>
+  <path d="M184 98Q344 49 520 89V98Z" fill="#120912" stroke="url(#light)" stroke-width="1.3"/>
+  <g transform="rotate(-33 445 76)">
+    <path d="M445 76L566 56V84Z" fill="#ff2e88" opacity=".28"/>
+    <path d="M445 76L566 60V72Z" fill="#f0885a" opacity=".65"/>
+    <path d="M445 76L566 68V72Z" fill="#f2b33d"/>
+  </g>
+  <use href="#star" transform="translate(445 76) scale(2.1)"/>
+  <use href="#star" x="327" y="53"/><use href="#star" x="460" y="17"/>
+  <use href="#star" transform="translate(210 22) scale(.55)"/>
+</svg>

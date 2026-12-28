@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// the shared Create fields prevents CSV controls from colliding with content
 /// timing, audio, clip and rich-text state.
 pub(super) struct CreateDesignState {
+    orientation: Option<std::cmp::Ordering>,
     pub(super) collage_count: Entity<InputState>,
     pub(super) collage_gap: Entity<InputState>,
     pub(super) csv_path: Entity<InputState>,
@@ -42,6 +43,7 @@ impl CreateDesignState {
     pub(super) fn new(window: &mut Window, cx: &mut Context<EditorView>) -> Self {
         let mut input = |value| cx.new(|cx| InputState::new(window, cx).default_value(value));
         Self {
+            orientation: None,
             collage_count: input("3"),
             collage_gap: input("30"),
             csv_path: input(""),
@@ -110,61 +112,108 @@ fn parse_hex_color(value: &str) -> anyhow::Result<[u8; 4]> {
 
 impl EditorView {
     pub(super) fn create_templates_section(&self, cx: &mut Context<Self>) -> AnyElement {
-        let mut body = section("ORIGINAL EDITABLE TEMPLATES", cx).child(note(
-            "Every template uses native text and shapes. Choosing one adds a page to the current collection.",
-            cx,
-        ));
-        for template in create::templates() {
-            let template_id = template.id;
-            body = body.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .p_2()
-                    .rounded_md()
-                    .border_1()
-                    .border_color(cx.omarchy().divider())
-                    .child(self.create_template_preview(template_id, cx))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .child(
-                                div()
-                                    .text_size(px(12.))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .child(template.name),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(10.))
-                                    .text_color(cx.omarchy().secondary)
-                                    .child(template.category),
-                            ),
-                    )
-                    .child(note(
-                        format!(
-                            "{} · {} × {}",
-                            template.description, template.width, template.height
-                        ),
-                        cx,
-                    ))
-                    .child(
-                        button(
-                            SharedString::from(format!("create-template-{template_id}")),
-                            "Add to collection",
-                            ButtonVariant::Secondary,
-                            cx,
-                        )
-                        .w_full()
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            let result = this.add_template_page(template_id, cx);
-                            this.create_error(result, cx);
-                        })),
-                    ),
+        let t = cx.omarchy().clone();
+        let selected = self.create.design.orientation;
+        let mut filters = div().flex().gap_1().flex_shrink_0();
+        for (id, label, filter) in [
+            ("design-all", "All", None),
+            ("design-square", "Square", Some(std::cmp::Ordering::Equal)),
+            ("design-tall", "Portrait", Some(std::cmp::Ordering::Less)),
+            ("design-wide", "Wide", Some(std::cmp::Ordering::Greater)),
+        ] {
+            filters = filters.child(
+                button(id, label, ButtonVariant::Secondary, cx)
+                    .debug_selector(move || id.into())
+                    .selected(selected == filter)
+                    .flex_1()
+                    .min_w_0()
+                    .px_1()
+                    .h(px(28.))
+                    .text_size(px(11.))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.create.design.orientation = filter;
+                        this.focus.focus(window, cx);
+                        cx.notify();
+                    })),
             );
+        }
+        let templates: Vec<_> = create::templates()
+            .iter()
+            .filter(|t| selected.is_none_or(|filter| t.width.cmp(&t.height) == filter))
+            .collect();
+        let mut body = section("Editable templates", cx)
+            .child(note("Choose a design to add it as a new page.", cx))
+            .child(filters);
+        for pair in templates.chunks(2) {
+            let mut row = div().flex().gap_2().flex_shrink_0();
+            for template in pair {
+                let template_id = template.id;
+                let detail = format!(
+                    "{} · {} × {} px",
+                    template.category, template.width, template.height
+                );
+                let title = format!("Add {} to collection", template.name);
+                let card = button(
+                    SharedString::from(format!("create-template-{template_id}")),
+                    "",
+                    ButtonVariant::Secondary,
+                    cx,
+                )
+                .debug_selector(move || format!("create-template-{template_id}"))
+                .accessibility_label(format!("{title}. {detail}. {}", template.description))
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .items_start()
+                .p_1()
+                .gap_1()
+                .h(px(172.))
+                .child(self.create_template_preview(template_id, cx))
+                .child(
+                    div()
+                        .w_full()
+                        .flex()
+                        .gap_1()
+                        .px_1()
+                        .items_center()
+                        .child(
+                            div()
+                                .min_w_0()
+                                .flex_1()
+                                .text_size(px(11.))
+                                .text_ellipsis()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(t.bright)
+                                .child(template.name),
+                        )
+                        .child(
+                            crate::studio_icons::glyph("plus")
+                                .size(px(14.))
+                                .text_color(t.accent),
+                        ),
+                )
+                .child(
+                    div()
+                        .w_full()
+                        .px_1()
+                        .text_size(px(10.))
+                        .text_color(t.secondary)
+                        .text_ellipsis()
+                        .child(format!("{} × {}", template.width, template.height)),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let result = this.add_template_page(template_id, cx);
+                    this.create_error(result, cx);
+                }));
+                row = row.child(gpui_omarchy::with_tooltip(
+                    card,
+                    format!("{title} · {detail}\n{}", template.description),
+                ));
+            }
+            if pair.len() == 1 {
+                row = row.child(div().flex_1());
+            }
+            body = body.child(row);
         }
         body.into_any_element()
     }
@@ -207,6 +256,7 @@ impl EditorView {
             .as_ref()
             .and_then(|session| session.project.active_brand());
         let mut body = section("BRAND KIT", cx)
+            .child(studio_formats::orbit_banner("Sugata", true))
             .child(note(
                 "Save reusable colour roles and font pairing, then apply them across every live page object.",
                 cx,

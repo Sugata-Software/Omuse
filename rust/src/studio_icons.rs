@@ -107,6 +107,19 @@ pub struct StudioAssets;
 
 impl AssetSource for StudioAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
+        if path == "sugata-orbit.svg" {
+            return Ok(Some(Cow::Borrowed(include_bytes!(
+                "../assets/sugata-orbit.svg"
+            ))));
+        }
+        if path == "studio-wordmark.svg" {
+            return Ok(Some(Cow::Borrowed(include_bytes!(
+                "../assets/splash-wordmark.svg"
+            ))));
+        }
+        if path == "studio-mark.png" {
+            return Ok(Some(Cow::Borrowed(include_bytes!("../assets/omuse.png"))));
+        }
         if let Some((_, bytes)) = STUDIO_ASSETS
             .iter()
             .find(|(asset_path, _)| *asset_path == path)

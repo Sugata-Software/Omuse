@@ -167,12 +167,12 @@ pub(super) fn layer_identity(layer: &Layer, thumbnail: Option<Arc<RenderImage>>,
                 .overflow_hidden()
                 .child(
                     div()
-                        .whitespace_nowrap()
-                        .text_size(px(11.))
+                        .text_ellipsis()
+                        .text_size(px(12.))
                         .text_color(t.bright)
                         .child(layer.name.clone()),
                 )
-                .child(div().text_size(px(9.)).text_color(t.secondary).child(kind)),
+                .child(div().text_size(px(10.)).text_color(t.secondary).child(kind)),
         )
         .when(layer.locked, |row| {
             row.child(glyph("lock-keyhole").size(px(12.)).text_color(t.secondary))
@@ -180,7 +180,7 @@ pub(super) fn layer_identity(layer: &Layer, thumbnail: Option<Arc<RenderImage>>,
 }
 
 impl EditorView {
-    fn studio_controls_blocked(&self) -> bool {
+    pub(super) fn studio_controls_blocked(&self) -> bool {
         self.busy
             || self.inline_text.is_some()
             || self.vector_scene_active()
@@ -318,6 +318,8 @@ impl EditorView {
         };
         with_tooltip(
             self.control(id, "", cx)
+                .bg(cx.omarchy().foreground.opacity(0.))
+                .border_color(cx.omarchy().foreground.opacity(0.))
                 .accessibility_label(label)
                 .size(px(30.))
                 .p_0()
@@ -396,33 +398,109 @@ impl EditorView {
             )
     }
 
+    fn workspace_switcher(&self, width: f32, cx: &mut Context<Self>) -> Div {
+        let t = cx.omarchy().clone();
+        let mut switcher = div()
+            .flex()
+            .flex_shrink_0()
+            .gap(px(2.))
+            .p(px(3.))
+            .bg(t.inset)
+            .rounded(px(6.));
+        for (id, label, icon, tab) in [
+            (
+                "workspace-editor",
+                "Edit",
+                "sliders-horizontal",
+                InspectorTab::Layers,
+            ),
+            ("workspace-create", "Create", "layers", InspectorTab::Create),
+            (
+                "workspace-assistant",
+                "Ask Omuse",
+                "sparkles",
+                InspectorTab::Assistant,
+            ),
+        ] {
+            let active = match tab {
+                InspectorTab::Layers => !matches!(
+                    self.inspector_tab,
+                    InspectorTab::Assistant | InspectorTab::Create
+                ),
+                _ => self.inspector_tab == tab,
+            };
+            let item = button(id, "", ButtonVariant::Secondary, cx)
+                .debug_selector(move || id.into())
+                .accessibility_label(label)
+                .h(px(30.))
+                .px(px(if width < 960. { 7. } else { 11. }))
+                .py_0()
+                .gap(px(6.))
+                .selected(active)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(if active { t.bright } else { t.secondary })
+                .styles(|s| s.selected(|s| s.bg(t.surface).border_color(t.divider())))
+                .when(
+                    width >= 1080. || width < 960. || tab == InspectorTab::Assistant,
+                    |b| {
+                        b.child(glyph(icon).size(px(15.)).text_color(
+                            if active || tab == InspectorTab::Assistant {
+                                t.accent
+                            } else {
+                                t.secondary
+                            },
+                        ))
+                    },
+                )
+                .when(width >= 960., |b| b.child(label))
+                .on_click(cx.listener(move |this, _, window, cx| match tab {
+                    InspectorTab::Create => this.command("create-workspace", window, cx),
+                    InspectorTab::Assistant => this.command("ask-omuse", window, cx),
+                    _ => {
+                        if this.busy || this.dialog != Dialog::None || this.inline_text.is_some() {
+                            return;
+                        }
+                        if matches!(
+                            this.inspector_tab,
+                            InspectorTab::Assistant | InspectorTab::Create
+                        ) {
+                            this.inspector_tab = InspectorTab::Layers;
+                        }
+                        this.inspector_visible = true;
+                        this.focus.focus(window, cx);
+                        cx.notify();
+                    }
+                }));
+            switcher = switcher.child(with_tooltip(item, label));
+        }
+        switcher
+    }
+
     pub(super) fn studio_header(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let t = cx.omarchy().clone();
-        let compact = f32::from(window.viewport_size().width) < 1000.;
-        let document = self
-            .path
-            .as_ref()
-            .and_then(|p| p.file_name())
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_else(|| "Untitled".into());
+        let width = f32::from(window.viewport_size().width);
+        let compact = width < 1080.;
+        let dirty = self.has_unsaved_work();
+        let document = self.document_title();
         let document_status = format!(
             "{document} · {}",
-            if self.has_unsaved_work() {
+            if dirty {
                 "Unsaved changes"
             } else {
                 "No unsaved changes"
-            },
+            }
         );
+        let search_keys = shortcuts::display_chord(self.shortcuts.chord("command-search"));
         div()
             .id("studio-header")
             .debug_selector(|| "studio-header".into())
             .flex()
             .items_center()
             .flex_shrink_0()
-            .h(px(48.))
+            .h(px(if compact { 48. } else { 56. }))
             .px_3()
-            .gap_2()
-            .bg(t.surface)
+            .gap(px(if compact { 5. } else { 10. }))
+            .bg(t.background)
             .border_b_1()
             .border_color(t.divider())
             .child(
@@ -430,57 +508,59 @@ impl EditorView {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .pr_2()
-                    .text_color(t.bright)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(
-                        div()
-                            .size(px(28.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .text_color(t.accent)
-                            .bg(t.accent.opacity(0.10))
-                            .rounded(px(4.))
-                            .child(glyph("omuse")),
-                    )
-                    .child("Omuse"),
+                    .flex_shrink_0()
+                    .pr_1()
+                    .child(gpui_kit::img("studio-mark.png").size(px(34.)))
+                    .when(!compact, |v| {
+                        v.child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(3.))
+                                .child(
+                                    gpui_kit::svg()
+                                        .path("studio-wordmark.svg")
+                                        .w(px(76.))
+                                        .h(px(14.))
+                                        .text_color(t.bright),
+                                )
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap_1()
+                                        .child(
+                                            div()
+                                                .text_size(px(10.))
+                                                .line_height(px(12.))
+                                                .font_weight(FontWeight::MEDIUM)
+                                                .text_color(t.secondary)
+                                                .child("by Sugata"),
+                                        )
+                                        .children(crate::startup::SUNSET.map(|ink| {
+                                            div().size(px(4.)).rounded_full().bg(rgb(ink))
+                                        })),
+                                ),
+                        )
+                    }),
             )
-            .child(rule(cx))
-            .child(self.studio_icon_action("new", "New document", "file-plus-2", cx))
-            .child(self.studio_icon_action("open", "Open document", "folder-open", cx))
-            .child(self.studio_icon_action("open-recent", "Open recent projects", "clock", cx))
-            .child(self.studio_icon_action("import", "Import image", "image", cx))
-            .child(self.studio_icon_action(
-                "command-search",
-                "Search commands and shortcuts",
-                "search",
-                cx,
-            ))
+            .child(self.workspace_switcher(width, cx))
             .child(
-                button("workspace-create", "Create", ButtonVariant::Secondary, cx)
-                    .debug_selector(|| "workspace-create".into())
-                    .selected(self.inspector_tab == InspectorTab::Create)
-                    .h(px(30.))
-                    .px_2()
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.command("create-workspace", window, cx)
-                    })),
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(2.))
+                    .flex_shrink_0()
+                    .child(self.studio_icon_action("new", "New document", "file-plus-2", cx))
+                    .child(self.studio_icon_action("open", "Open document", "folder-open", cx))
+                    .child(self.studio_icon_action(
+                        "open-recent",
+                        "Open recent projects",
+                        "clock",
+                        cx,
+                    ))
+                    .child(self.studio_icon_action("import", "Import image", "image", cx)),
             )
-            .child(
-                button(
-                    "workspace-assistant",
-                    "Ask Omuse",
-                    ButtonVariant::Secondary,
-                    cx,
-                )
-                .debug_selector(|| "workspace-assistant".into())
-                .selected(self.inspector_tab == InspectorTab::Assistant)
-                .h(px(30.))
-                .px_2()
-                .on_click(cx.listener(|this, _, window, cx| this.command("ask-omuse", window, cx))),
-            )
-            .child(rule(cx))
             .child(with_tooltip(
                 div()
                     .id("studio-document-status")
@@ -489,62 +569,84 @@ impl EditorView {
                     .min_w(px(22.))
                     .flex()
                     .items_center()
+                    .justify_center()
                     .gap_2()
-                    .px_2()
-                    .child(div().size(px(5.)).flex_shrink_0().rounded_full().bg(
-                        if self.has_unsaved_work() {
-                            t.warning
-                        } else {
-                            t.success
-                        },
-                    ))
-                    .when(!compact, |view| {
-                        view.child(
-                            div()
-                                .min_w_0()
-                                .text_ellipsis()
-                                .text_size(px(12.))
-                                .child(document),
-                        )
-                    }),
+                    .overflow_hidden()
+                    .child(
+                        div()
+                            .size(px(6.))
+                            .flex_shrink_0()
+                            .rounded_full()
+                            .bg(if dirty { t.warning } else { t.success }),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_ellipsis()
+                            .text_size(px(12.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(t.bright)
+                            .child(document),
+                    ),
                 document_status,
             ))
+            .child(if width >= 1240. {
+                self.control("command-search", "", cx)
+                    .accessibility_label("Search commands and shortcuts")
+                    .bg(t.inset)
+                    .border_color(t.divider())
+                    .gap_2()
+                    .px_2()
+                    .child(glyph("search").size(px(14.)))
+                    .child("Search")
+                    .when(!self.shortcuts.chord("command-search").is_empty(), |v| {
+                        v.child(
+                            div()
+                                .text_size(px(10.))
+                                .px_1()
+                                .max_w(px(74.))
+                                .text_ellipsis()
+                                .bg(t.surface)
+                                .rounded(control_radius())
+                                .child(search_keys),
+                        )
+                    })
+            } else {
+                self.studio_icon_action(
+                    "command-search",
+                    "Search commands and shortcuts",
+                    "search",
+                    cx,
+                )
+            })
             .child(
-                self.studio_icon_action("undo", "Undo", "undo-2", cx)
-                    .disabled(!self.vector_scene_active() && !self.can_undo_or_collection()),
-            )
-            .child(
-                self.studio_icon_action("redo", "Redo", "redo-2", cx)
-                    .disabled(if self.vector_scene_active() {
-                        !self.vector_has_redo()
-                    } else {
-                        !self.can_redo_or_collection()
-                    }),
+                div()
+                    .flex()
+                    .gap(px(2.))
+                    .flex_shrink_0()
+                    .child(
+                        self.studio_icon_action("undo", "Undo", "undo-2", cx)
+                            .disabled(
+                                !self.vector_scene_active() && !self.can_undo_or_collection(),
+                            ),
+                    )
+                    .child(
+                        self.studio_icon_action("redo", "Redo", "redo-2", cx)
+                            .disabled(if self.vector_scene_active() {
+                                !self.vector_has_redo()
+                            } else {
+                                !self.can_redo_or_collection()
+                            }),
+                    ),
             )
             .child(rule(cx))
             .child(self.studio_icon_action("save", "Save project", "save", cx))
             .child(self.studio_icon_action("save-as", "Save project as", "copy", cx))
             .child(
-                button("export", "", ButtonVariant::Primary, cx)
+                panel_button("export", "", ButtonVariant::Primary, cx)
                     .debug_selector(|| "export".into())
                     .accessibility_label("Export image")
-                    .h(px(30.))
-                    .px_3()
-                    .py_0()
-                    .bg(t.accent)
-                    .text_color(t.on_accent)
-                    .hover(|s| {
-                        s.bg(t.accent)
-                            .border_color(t.bright)
-                            .text_color(t.on_accent)
-                    })
-                    .focus_visible(|s| {
-                        s.bg(t.accent)
-                            .border_color(t.bright)
-                            .text_color(t.on_accent)
-                    })
-                    .active(|s| s.bg(t.accent).text_color(t.on_accent))
-                    .child(glyph("upload").size(px(14.)))
+                    .child(glyph("upload").size(px(15.)))
                     .child("Export")
                     .on_click(
                         cx.listener(|this, _, window, cx| this.command("export", window, cx)),
@@ -575,9 +677,9 @@ impl EditorView {
             ))
             .into_any_element()
     }
-
-    pub(super) fn studio_tools(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn studio_tools(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let t = cx.omarchy().clone();
+        let roomy = f32::from(window.viewport_size().height) >= 760.;
         let groups: &[&[Tool]] = &[
             &[Tool::Move, Tool::Hand],
             &[
@@ -608,14 +710,14 @@ impl EditorView {
         let mut dock = div()
             .id("tools")
             .debug_selector(|| "tools".into())
-            .w(px(88.))
+            .w(px(if roomy { 92. } else { 86. }))
             .flex_shrink_0()
             .h_full()
             .overflow_y_scroll()
             .p_2()
             .flex()
             .flex_col()
-            .bg(t.surface)
+            .bg(t.background)
             .border_r_1()
             .border_color(t.divider());
         for (index, group) in groups.iter().enumerate() {
@@ -629,7 +731,19 @@ impl EditorView {
                         .bg(t.divider()),
                 );
             }
-            let mut grid = div().flex().flex_col().gap(px(2.));
+            if roomy {
+                dock = dock.child(
+                    div()
+                        .text_size(px(10.))
+                        .line_height(px(18.))
+                        .pb_1()
+                        .pl_1()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(t.secondary)
+                        .child(["Navigate", "Select", "Paint", "Retouch", "Draw"][index]),
+                );
+            }
+            let mut grid = div().flex().flex_col().flex_shrink_0().gap(px(2.));
             for pair in group.chunks(2) {
                 let mut row = div().flex().gap(px(4.));
                 for &tool in pair {
@@ -656,10 +770,9 @@ impl EditorView {
                         button(tool.studio_id(), "", ButtonVariant::Secondary, cx)
                             .debug_selector(move || tool.studio_id().into())
                             .accessibility_label(tool.studio_label()).selected(selected)
-                            .size(px(32.)).p_0()
-                            .border_color(if selected { t.accent } else { t.foreground.opacity(0.) })
-                            .bg(if selected { t.accent.opacity(0.12) } else { t.surface })
-                            .text_color(if selected { t.accent } else { t.foreground })
+                            .size(px(if roomy { 35. } else { 32. })).p_0()
+                            .styles(|s| s.selected(|s| s.bg(t.accent).text_color(t.on_accent).border_color(t.accent)))
+                            .text_color(if selected { t.on_accent } else { t.foreground })
                             .child(glyph(tool.studio_icon()))
                             .disabled(self.busy || self.inline_text.is_some() || (self.image_trace_active() && tool != Tool::Hand))
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -723,8 +836,13 @@ impl EditorView {
                     .gap_2()
                     .flex_shrink_0()
                     .text_color(t.bright)
+                    .font_weight(FontWeight::SEMIBOLD)
                     .text_size(px(12.))
-                    .child(glyph(self.tool.studio_icon()).size(px(16.)))
+                    .child(
+                        glyph(self.tool.studio_icon())
+                            .size(px(16.))
+                            .text_color(t.accent),
+                    )
                     .child(self.tool.studio_label()),
             )
             .child(rule(cx));
@@ -883,7 +1001,7 @@ impl EditorView {
             .px_3()
             .h(px(44.))
             .flex_shrink_0()
-            .bg(t.background)
+            .bg(t.surface)
             .border_b_1()
             .border_color(t.divider())
             .child(bar)
@@ -921,28 +1039,53 @@ impl EditorView {
             .flex()
             .items_center()
             .gap_1()
-            .h(px(48.))
-            .p_2()
+            .h(px(54.))
+            .px_2()
             .flex_shrink_0()
             .border_b_1()
             .border_color(t.divider())
-            .bg(t.inset);
-        for (tab, id, label) in [
-            (InspectorTab::Layers, "inspector-tab-layers", "Layers"),
-            (InspectorTab::Develop, "inspector-tab-develop", "Develop"),
-            (InspectorTab::Selection, "inspector-tab-selection", "Select"),
-            (InspectorTab::Canvas, "inspector-tab-canvas", "Canvas"),
+            .bg(t.background);
+        for (tab, id, label, icon) in [
+            (
+                InspectorTab::Layers,
+                "inspector-tab-layers",
+                "Layers",
+                "layers",
+            ),
+            (
+                InspectorTab::Develop,
+                "inspector-tab-develop",
+                "Develop",
+                "sliders-horizontal",
+            ),
+            (
+                InspectorTab::Selection,
+                "inspector-tab-selection",
+                "Select",
+                "scan",
+            ),
+            (
+                InspectorTab::Canvas,
+                "inspector-tab-canvas",
+                "Canvas",
+                "crop",
+            ),
         ] {
             let active = self.inspector_tab == tab;
             tabs = tabs.child(
-                panel_button(id, label, ButtonVariant::Secondary, cx)
+                button(id, "", ButtonVariant::Secondary, cx)
                     .debug_selector(move || id.into())
+                    .accessibility_label(label)
                     .selected(active)
                     .flex_1()
                     .min_w_0()
-                    .h(px(32.))
-                    .px_1()
-                    .border_color(if active { t.accent } else { t.divider() })
+                    .flex_col()
+                    .gap(px(3.))
+                    .h(px(46.))
+                    .p_0()
+                    .child(glyph(icon).size(px(16.)))
+                    .child(label)
+                    .styles(|s| s.selected(|s| s.bg(t.accent.opacity(0.10)).text_color(t.accent)))
                     .text_size(px(11.))
                     .font_weight(if active {
                         FontWeight::SEMIBOLD
@@ -1018,21 +1161,18 @@ impl EditorView {
                     .h(px(if self.vector_scene_active() {
                         (count as f32 * 46. + 8.).clamp(54., 100.)
                     } else {
-                        (f32::from(window.viewport_size().height) * 0.25).clamp(112., 240.)
+                        let limit =
+                            (f32::from(window.viewport_size().height) * 0.30).clamp(132., 320.);
+                        (list.len() as f32 * 48. + 10.).clamp(60., limit)
                     }))
-                    .min_h(px(if self.vector_scene_active() {
-                        54.
-                    } else {
-                        112.
-                    }))
+                    .min_h(px(if self.vector_scene_active() { 54. } else { 60. }))
                     .flex_shrink_0()
                     .overflow_y_scroll()
                     .flex()
                     .flex_col()
                     .p_1()
-                    .rounded(px(6.))
-                    .border_1()
-                    .border_color(t.divider())
+                    .gap(px(2.))
+                    .rounded(px(5.))
                     .bg(t.inset);
                 for (layer, depth) in list {
                     layers = layers.child(self.layer_row(layer, depth, window, cx));
@@ -1061,125 +1201,92 @@ impl EditorView {
                         .flex_col()
                         .border_l_1()
                         .border_color(t.divider())
-                        .bg(t.surface)
+                        .bg(t.background)
                         .child(tabs)
                         .child(body)
                         .into_any_element();
                 }
                 let selected = self.editor.document.find_layer(&self.editor.active_layer);
                 let blend = selected.map(|l| l.blend_mode.as_str()).unwrap_or("Normal");
-                if self.trace_unavailable().is_none() {
-                    body = body.child(
-                        panel_button(
-                            "image-trace",
-                            if selected.is_some_and(|l| l.vector_scene.is_some()) {
-                                "Retrace original image"
-                            } else {
-                                "Image trace · make editable vectors"
-                            },
-                            ButtonVariant::Secondary,
-                            cx,
-                        )
-                        .debug_selector(|| "image-trace".into())
-                        .w_full()
-                        .disabled(self.studio_controls_blocked())
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.command("image-trace", window, cx)
-                        })),
+                let trace = self.trace_unavailable().is_none();
+                let mut actions = div().flex().items_center().gap_1().flex_shrink_0();
+                for (id, label, icon) in [
+                    ("duplicate", "Duplicate layers", "copy"),
+                    ("group", "Group selected layers", "folder-open"),
+                    ("add-mask", "Add layer mask", "scan"),
+                    ("lock", "Toggle layer lock", "lock-keyhole"),
+                    ("effects", "Live layer effects", "sparkles"),
+                    ("delete", "Delete selected layers", "trash-2"),
+                ] {
+                    if id == "delete" {
+                        actions = actions.child(div().flex_1());
+                    }
+                    actions = actions.child(
+                        self.studio_icon_action(id, label, icon, cx)
+                            .disabled(self.studio_action_disabled(id))
+                            .when(id == "lock", |b| {
+                                b.selected(selected.is_some_and(|l| l.locked))
+                            }),
                     );
                 }
                 body = body
                     .child(
-                        panel_header("Layers", "Arrange your artwork", "layers", cx).child(
-                            panel_button("add", "New layer", ButtonVariant::Primary, cx)
-                                .debug_selector(|| "add".into())
-                                .disabled(self.studio_controls_blocked())
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.command("add", window, cx)
-                                })),
-                        ),
-                    )
-                    .child(
-                        panel_section("Layer stack", cx)
+                        div()
+                            .debug_selector(|| "inspector-heading-Layers".into())
+                            .flex()
+                            .flex_shrink_0()
+                            .items_center()
+                            .gap_2()
+                            .py_1()
                             .child(
                                 div()
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .child(panel_note(format!("{count} total"), cx))
-                                    .child(
-                                        self.studio_icon_action(
-                                            "group",
-                                            "Group selected layers",
-                                            "folder-open",
-                                            cx,
-                                        )
-                                        .disabled(self.studio_controls_blocked()),
-                                    ),
+                                    .text_size(px(16.))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(t.bright)
+                                    .child("Layers"),
                             )
-                            .child(layers)
                             .child(
                                 div()
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .gap_2()
-                                    .child(
-                                        self.studio_icon_action(
-                                            "duplicate",
-                                            "Duplicate layers",
-                                            "copy",
-                                            cx,
-                                        )
-                                        .disabled(self.studio_controls_blocked()),
-                                    )
-                                    .child(
-                                        self.studio_icon_action(
-                                            "add-mask",
-                                            "Add layer mask",
-                                            "scan",
-                                            cx,
-                                        )
-                                        .disabled(self.studio_action_disabled("add-mask")),
-                                    )
-                                    .child(
-                                        self.studio_icon_action(
-                                            "lock",
-                                            "Toggle layer lock",
-                                            "lock-keyhole",
-                                            cx,
-                                        )
-                                        .disabled(self.studio_controls_blocked()),
-                                    )
-                                    .child(
-                                        self.studio_icon_action(
-                                            "effects",
-                                            "Live layer effects",
-                                            "sparkles",
-                                            cx,
-                                        )
-                                        .disabled(self.studio_controls_blocked()),
-                                    )
-                                    .child(div().flex_1())
-                                    .child(
-                                        self.studio_icon_action(
-                                            "delete",
-                                            "Delete selected layers",
-                                            "trash-2",
-                                            cx,
-                                        )
-                                        .disabled(self.studio_controls_blocked()),
-                                    ),
+                                    .text_size(px(11.))
+                                    .px_2()
+                                    .py(px(1.))
+                                    .bg(t.normal_fill())
+                                    .rounded(px(8.))
+                                    .text_color(t.secondary)
+                                    .child(count.to_string()),
+                            )
+                            .child(div().flex_1())
+                            .child(
+                                panel_button("add", "", ButtonVariant::Secondary, cx)
+                                    .debug_selector(|| "add".into())
+                                    .accessibility_label("New layer")
+                                    .text_color(t.accent)
+                                    .bg(t.accent.opacity(0.09))
+                                    .border_color(t.accent.opacity(0.22))
+                                    .child(glyph("plus").size(px(14.)))
+                                    .child("New layer")
+                                    .disabled(self.studio_controls_blocked())
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.command("add", window, cx)
+                                    })),
                             ),
                     )
                     .child(
-                        panel_section("Compositing", cx)
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_3()
+                            .flex_shrink_0()
                             .child(
-                                self.control("blend", format!("{blend}   ›"), cx)
+                                self.control("blend", "", cx)
+                                    .accessibility_label(format!("Blend mode: {blend}"))
                                     .disabled(self.studio_controls_blocked())
-                                    .w_full()
+                                    .flex_1()
+                                    .min_w_0()
                                     .justify_between()
-                                    .bg(t.normal_fill()),
+                                    .px_2()
+                                    .child(div().min_w_0().text_ellipsis().child(blend.to_owned()))
+                                    .child(glyph("chevron-down").size(px(14.))),
                             )
                             .child(self.numeric_row(
                                 "layer-opacity",
@@ -1190,7 +1297,33 @@ impl EditorView {
                                 cx,
                             )),
                     )
-                    .child(panel_section("Layer", cx).child(self.studio_action_grid(
+                    .child(layers)
+                    .child(actions)
+                    .child(self.document_colours(cx))
+                    .when(trace, |b| {
+                        b.child(
+                            panel_button("image-trace", "", ButtonVariant::Secondary, cx)
+                                .debug_selector(|| "image-trace".into())
+                                .accessibility_label("Image trace")
+                                .w_full()
+                                .h(px(40.))
+                                .justify_start()
+                                .gap_2()
+                                .child(glyph("pen-tool").size(px(16.)).text_color(t.accent))
+                                .child(if selected.is_some_and(|l| l.vector_scene.is_some()) {
+                                    "Retrace original image"
+                                } else {
+                                    "Trace to vector"
+                                })
+                                .child(div().flex_1())
+                                .child(glyph("chevron-right").size(px(14.)))
+                                .disabled(self.studio_controls_blocked())
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.command("image-trace", window, cx)
+                                })),
+                        )
+                    })
+                    .child(panel_section("Arrange", cx).child(self.studio_action_grid(
                         &[
                             ("rename", "Rename"),
                             ("edit-object", "Edit object"),
@@ -1250,17 +1383,11 @@ impl EditorView {
                         "sliders-horizontal",
                         cx,
                     ))
-                    .child(
-                        panel_section("Develop", cx)
-                            .child(self.studio_action_grid(
-                                &[("camera-raw", "Camera Raw"), ("filter", "Pixel filters")],
-                                cx,
-                            ))
-                            .child(panel_note(
-                                "Open a focused workspace or apply a pixel filter.",
-                                cx,
-                            )),
-                    )
+                    .child(self.studio_histogram(cx))
+                    .child(panel_section("Process", cx).child(self.studio_action_grid(
+                        &[("camera-raw", "Camera Raw"), ("filter", "Pixel filters")],
+                        cx,
+                    )))
                     .child(
                         panel_section("Editable adjustments", cx)
                             .child(self.studio_action_grid(
@@ -1424,7 +1551,7 @@ impl EditorView {
                     .child(
                         panel_section("Document", cx)
                             .child(div().text_size(px(20.)).text_color(t.bright).child(format!(
-                                "{} × {}",
+                                "{} × {} px",
                                 self.editor.document.width, self.editor.document.height
                             )))
                             .child(panel_note("Pixels · RGB / 8-bit · sRGB", cx))
@@ -1520,7 +1647,7 @@ impl EditorView {
             .overflow_hidden()
             .flex()
             .flex_col()
-            .bg(t.surface)
+            .bg(t.background)
             .border_l_1()
             .border_color(t.divider())
             .child(tabs)
@@ -1535,14 +1662,14 @@ impl EditorView {
             .debug_selector(|| "studio-footer".into())
             .flex()
             .items_center()
-            .h(px(30.))
+            .h(px(34.))
             .flex_shrink_0()
             .px_3()
             .gap_2()
-            .bg(t.surface)
+            .bg(t.background)
             .border_t_1()
             .border_color(t.divider())
-            .text_size(px(10.))
+            .text_size(px(11.))
             .child(
                 self.studio_icon_action("shortcuts", "Keyboard shortcuts", "keyboard", cx)
                     .size(px(24.)),
@@ -1591,7 +1718,7 @@ impl EditorView {
                     .flex_shrink_0()
                     .font_family(t.mono_font.clone())
                     .child(format!(
-                        "{} × {}",
+                        "{} × {} px",
                         self.editor.document.width, self.editor.document.height
                     )),
             )

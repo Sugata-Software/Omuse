@@ -370,3 +370,206 @@ fn studio_themes_preserve_geometry_pixels_and_inspector_toggle_expands_canvas(
     cx.update(|_, cx| assert!(view.read(cx).inspector_visible));
     assert!(cx.debug_bounds("inspector").is_some());
 }
+
+#[gpui_kit::test]
+fn studio_navigation_preserves_canvas_and_focus_at_header_breakpoints(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let recovery = tempfile::tempdir().unwrap();
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        let mut v = EditorView::new(None, window, cx);
+        v.recovery = Recovery::at(recovery.path().to_owned());
+        v.dialog = Dialog::None;
+        v.editor.document.name = "Sunset Lake\n".into();
+        assert_eq!(v.document_title(), "Sunset Lake");
+        v.path = Some(PathBuf::from(format!("{}.omuse", "long-title-".repeat(12))));
+        v
+    });
+    for width in [800., 959., 960., 1079., 1080., 1239., 1240., 1440.] {
+        cx.simulate_resize(size(px(width), px(800.)));
+        draw(cx);
+        let mut right = px(0.);
+        for id in [
+            "workspace-editor",
+            "workspace-create",
+            "workspace-assistant",
+            "new",
+            "open",
+            "open-recent",
+            "import",
+            "studio-document-status",
+            "command-search",
+            "undo",
+            "redo",
+            "save",
+            "save-as",
+            "export",
+            "inspector-toggle",
+        ] {
+            let bounds = cx
+                .debug_bounds(id)
+                .unwrap_or_else(|| panic!("missing {id}"));
+            assert!(
+                bounds.left() >= right && bounds.right() <= px(width),
+                "{width} {id} after {right:?} at {bounds:?}"
+            );
+            right = bounds.right();
+        }
+    }
+    click(cx, "workspace-create");
+    assert!(cx.debug_bounds("create-inspector").is_some());
+    click(cx, "inspector-toggle");
+    click(cx, "workspace-editor");
+    assert!(cx.debug_bounds("inspector").is_some());
+    cx.update(|window, cx| {
+        let v = view.read(cx);
+        assert!(v.focus.is_focused(window));
+        assert_eq!(v.inspector_tab, studio_ui::InspectorTab::Layers);
+        assert_eq!(v.editor.undo_depth(), 0);
+    });
+}
+
+#[gpui_kit::test]
+fn studio_artwork_swatch_sets_foreground_without_editing_the_source(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        let mut v = EditorView::new(None, window, cx);
+        v.dialog = Dialog::None;
+        let mut doc = studio_document();
+        doc.layers[0].image = Some(
+            image::RgbaImage::from_fn(64, 48, |x, _| {
+                if x < 32 {
+                    image::Rgba([34, 12, 78, 255])
+                } else {
+                    image::Rgba([225, 178, 20, 255])
+                }
+            })
+            .into(),
+        );
+        v.editor = Editor::new(doc);
+        v.refresh(cx);
+        v
+    });
+    cx.simulate_resize(size(px(800.), px(600.)));
+    draw(cx);
+    let original = cx.update(|_, cx| view.read(cx).pixels.clone());
+    for (id, expected) in [
+        ("sample-colour-0", [34, 12, 78, 255]),
+        ("sample-colour-1", [225, 178, 20, 255]),
+    ] {
+        assert_in_window(id, cx);
+        click(cx, id);
+        cx.update(|window, cx| {
+            let v = view.read(cx);
+            assert_eq!(v.editor.brush.color, expected);
+            assert_eq!(v.editor.undo_depth(), 0);
+            assert_eq!(v.pixels, original);
+            assert!(v.focus.is_focused(window));
+        });
+    }
+    click(cx, "palette-sugata");
+    click(cx, "sample-colour-4");
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert_eq!(
+            v.editor.brush.color,
+            omuse::create::sugata_brand_kit().colors["pink"]
+        );
+        assert_eq!(v.editor.undo_depth(), 0);
+        assert_eq!(v.pixels, original);
+    });
+    click(cx, "palette-artwork");
+    assert!(cx.debug_bounds("sample-colour-4").is_none());
+}
+
+#[gpui_kit::test]
+fn new_canvas_formats_only_edit_dimensions_until_confirmed(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let recovery = tempfile::tempdir().unwrap();
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        let mut v = EditorView::new(None, window, cx);
+        v.recovery = Recovery::at(recovery.path().to_owned());
+        v.dialog = Dialog::None;
+        v
+    });
+    cx.simulate_resize(size(px(800.), px(600.)));
+    draw(cx);
+    let original = cx.update(|_, cx| view.read(cx).editor.instance_id());
+    click(cx, "new");
+    for (id, w, h) in [
+        ("format-square", "1080", "1080"),
+        ("format-portrait", "1080", "1350"),
+        ("format-wide", "1920", "1080"),
+        ("format-story", "1080", "1920"),
+    ] {
+        assert_in_window(id, cx);
+        click(cx, id);
+        cx.update(|_, cx| {
+            let v = view.read(cx);
+            assert_eq!(v.editor.instance_id(), original);
+            assert_eq!(v.width_input.read(cx).value().as_ref(), w);
+            assert_eq!(v.height_input.read(cx).value().as_ref(), h);
+        });
+    }
+    cx.update(|window, cx| {
+        view.update(cx, |v, cx| {
+            v.width_input
+                .update(cx, |s, cx| s.set_value("8193", window, cx));
+            assert!(v.valid_dimensions(cx).is_none());
+        });
+    });
+    draw(cx);
+    click(cx, "confirm-dialog");
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert_eq!(v.dialog, Dialog::New);
+        assert_eq!(v.editor.instance_id(), original);
+    });
+    click(cx, "cancel-dialog");
+    cx.update(|_, cx| assert_eq!(view.read(cx).editor.instance_id(), original));
+    click(cx, "new");
+    click(cx, "format-story");
+    click(cx, "confirm-dialog");
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert_eq!(
+            (v.editor.document.width, v.editor.document.height),
+            (1080, 1920)
+        );
+        assert!(v.zoom * 1920. <= f32::from(v.viewport.get().size.height));
+        assert_eq!(v.dialog, Dialog::None);
+    });
+}
+
+#[gpui_kit::test]
+fn studio_gallery_filters_are_reversible_and_do_not_add_pages(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        let mut v = EditorView::new(None, window, cx);
+        v.dialog = Dialog::None;
+        // Pin a loaded thumbnail so this layout test doesn't spawn the catalogue worker.
+        v.create.template_previews.images.insert(
+            "video-title".into(),
+            render_image(&image::RgbaImage::new(16, 9)),
+        );
+        v
+    });
+    cx.simulate_resize(size(px(800.), px(600.)));
+    draw(cx);
+    click(cx, "workspace-create");
+    click(cx, "create-templates");
+    assert_in_window("design-wide", cx);
+    click(cx, "design-wide");
+    assert_in_window("create-template-video-title", cx);
+    assert_in_window("create-template-article-card", cx);
+    assert!(cx.debug_bounds("create-template-editorial-quote").is_none());
+    click(cx, "design-square");
+    assert!(cx.debug_bounds("create-template-video-title").is_none());
+    assert_in_window("create-template-editorial-quote", cx);
+    click(cx, "design-all");
+    assert_in_window("create-template-customer-voice", cx);
+    cx.update(|_, cx| {
+        let v = view.read(cx);
+        assert!(v.create.session.is_none());
+        assert_eq!(v.editor.undo_depth(), 0);
+    });
+}

@@ -1424,7 +1424,7 @@ impl EditorView {
             .overflow_hidden()
             .flex()
             .flex_col()
-            .bg(t.surface)
+            .bg(t.background)
             .border_l_1()
             .border_color(t.divider())
             .child(header)

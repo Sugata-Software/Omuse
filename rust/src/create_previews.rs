@@ -14,6 +14,16 @@ impl TemplatePreviews {
         self.loading
     }
 }
+// imageops::thumbnail alone stretches every page to the same rectangle.
+// Fit a 2x preview into the card while preserving the authored aspect ratio.
+fn template_thumbnail(pixels: image::RgbaImage) -> Option<image::RgbaImage> {
+    (pixels.width() > 0 && pixels.height() > 0).then(|| {
+        image::DynamicImage::ImageRgba8(pixels)
+            .thumbnail(288, 232)
+            .into_rgba8()
+    })
+}
+
 impl EditorView {
     pub(super) fn load_template_previews(&mut self, cx: &mut Context<Self>) {
         if self.create.template_previews.loading || !self.create.template_previews.images.is_empty()
@@ -28,9 +38,7 @@ impl EditorView {
                     .background_executor()
                     .spawn(async move {
                         let document = omuse::create::instantiate_template(id, None).ok()?;
-                        let pixels = raster::composite(&document);
-                        (pixels.width() > 0 && pixels.height() > 0)
-                            .then(|| image::imageops::thumbnail(&pixels, 288, 240))
+                        template_thumbnail(raster::composite(&document))
                     })
                     .await;
                 // Publish as each thumbnail finishes. The first card no longer
@@ -63,14 +71,15 @@ impl EditorView {
     pub(super) fn create_template_preview(&self, id: &str, cx: &App) -> AnyElement {
         let t = cx.omarchy();
         let frame = div()
-            .h(px(152.))
+            .h(px(116.))
+            .flex_shrink_0()
             .w_full()
             .overflow_hidden()
             .rounded(px(4.))
             .flex()
             .items_center()
             .justify_center()
-            .bg(t.background);
+            .bg(t.inset);
         if let Some(image) = self.create.template_previews.images.get(id) {
             frame
                 .child(
@@ -92,4 +101,14 @@ impl EditorView {
                 .into_any_element()
         }
     }
+}
+
+#[test]
+fn studio_template_previews_preserve_page_proportions() {
+    for (w, h) in [(400, 400), (320, 400), (360, 640), (640, 360)] {
+        let thumb = template_thumbnail(image::RgbaImage::new(w, h)).unwrap();
+        assert!(thumb.width() <= 288 && thumb.height() <= 232);
+        assert!((thumb.width() * h).abs_diff(thumb.height() * w) <= w.max(h));
+    }
+    assert!(template_thumbnail(image::RgbaImage::new(0, 1)).is_none());
 }

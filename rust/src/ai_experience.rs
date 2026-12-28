@@ -315,9 +315,9 @@ impl EditorView {
 
     pub(super) fn ai_task_controls(&self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let busy = self.ai_busy();
-        let mut tasks = div().flex().flex_col().gap_2();
+        let mut tasks = div().flex().flex_col().gap_1();
         for pair in AiTask::ALL.chunks(2) {
-            let mut row = div().flex().gap_2().min_w_0();
+            let mut row = div().flex().gap_1().min_w_0();
             for &task in pair {
                 let icon = match task {
                     AiTask::Design => "layers",
@@ -339,13 +339,14 @@ impl EditorView {
                     .accessibility_label(task.label())
                     .flex_1()
                     .min_w_0()
-                    .h(px(44.))
+                    .h(px(38.))
                     .px_2()
                     .gap_2()
                     .justify_start()
                     .child(
                         crate::studio_icons::glyph(icon)
-                            .size(px(14.))
+                            .text_color(cx.omarchy().accent)
+                            .size(px(15.))
                             .flex_shrink_0(),
                     )
                     .child(
@@ -379,12 +380,11 @@ impl EditorView {
             .min_w_0()
             .gap_3()
             .child(
-                panel_section("CHOOSE A TASK", cx)
+                panel_section("Choose a task", cx)
                     .child(tasks)
                     .child(label(self.ai.task.help(), cx)),
             );
-        let mut starters = panel_section("STARTING POINTS", cx)
-            .child(label("Choose a brief, then make it yours.", cx));
+        let mut starters = panel_section("Starting points", cx);
         for (index, &(name, brief)) in self.ai.task.starters().iter().enumerate() {
             starters = starters.child(
                 button(

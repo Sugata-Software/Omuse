@@ -1097,7 +1097,7 @@ impl EditorView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let t = cx.omarchy().clone();
-        let mut tabs = div().flex().flex_col().flex_shrink_0().gap_2().p_3();
+        let mut tabs = div().flex().flex_col().flex_shrink_0().gap_1().p_3();
         for row_tabs in [
             [
                 (CreateTab::Pages, "create-pages", "Pages"),
@@ -1112,8 +1112,22 @@ impl EditorView {
         ] {
             let mut row = div().flex().gap_2();
             for (tab, id, label) in row_tabs {
+                let icon = match tab {
+                    CreateTab::Pages => "layers",
+                    CreateTab::Templates => "pen-tool",
+                    CreateTab::Brand => "blend",
+                    CreateTab::Assets => "image",
+                    CreateTab::Motion => "waves",
+                    CreateTab::Export => "upload",
+                };
                 row = row.child(
-                    button(id, label, ButtonVariant::Secondary, cx)
+                    button(id, "", ButtonVariant::Secondary, cx)
+                        .accessibility_label(label)
+                        .px_1()
+                        .gap_1()
+                        .text_size(px(11.))
+                        .child(crate::studio_icons::glyph(icon).size(px(14.)))
+                        .child(label)
                         .selected(self.create.tab == tab)
                         .flex_1()
                         .min_w_0()
@@ -1380,11 +1394,11 @@ impl EditorView {
             .flex_shrink_0()
             .flex()
             .flex_col()
-            .bg(t.surface)
+            .bg(t.background)
             .border_l_1()
             .border_color(t.divider())
             .child(
-                panel_header("Create", "Pages, design and export", "sparkles", cx).child(
+                panel_header("Create", "Pages, design and export", "layers", cx).child(
                     button("create-close", "Editor", ButtonVariant::Secondary, cx).on_click(
                         cx.listener(|this, _, _, cx| {
                             this.inspector_tab = studio_ui::InspectorTab::Layers;

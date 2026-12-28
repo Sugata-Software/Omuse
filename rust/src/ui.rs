@@ -96,6 +96,10 @@ mod jpeg_preview_ui;
 #[cfg(test)]
 #[path = "startup_preparation_tests.rs"]
 mod startup_preparation_tests;
+#[path = "studio_colour.rs"]
+mod studio_colour;
+#[path = "studio_formats.rs"]
+mod studio_formats;
 #[cfg(all(test, feature = "ui-test"))]
 #[path = "studio_tests.rs"]
 mod studio_tests;
@@ -382,6 +386,7 @@ pub struct EditorView {
     tool: Tool,
     inspector_tab: studio_ui::InspectorTab,
     inspector_visible: bool,
+    sugata_swatches: bool,
     create: create_ui::CreateState,
     ai: ai_ui::AiState,
     auto_layout_draft: Option<auto_layout_ui::AutoLayoutDraft>,
@@ -877,6 +882,9 @@ impl EditorView {
             |this, _, event: &InputEvent, window, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.sync_canvas_aspect(true, window, cx);
+                    if this.dialog == Dialog::New {
+                        cx.notify();
+                    }
                 }
             },
         )
@@ -887,6 +895,9 @@ impl EditorView {
             |this, _, event: &InputEvent, window, cx| {
                 if matches!(event, InputEvent::Change) {
                     this.sync_canvas_aspect(false, window, cx);
+                    if this.dialog == Dialog::New {
+                        cx.notify();
+                    }
                 }
             },
         )
@@ -928,6 +939,7 @@ impl EditorView {
             tool: Tool::Brush,
             inspector_tab: studio_ui::InspectorTab::Layers,
             inspector_visible: true,
+            sugata_swatches: false,
             create: create_ui::CreateState::new(project, window, cx),
             ai: ai_ui::AiState::new(window, cx),
             auto_layout_draft: None,
@@ -2832,6 +2844,51 @@ impl EditorView {
                     .is_ok_and(|path| path == confirmation.path)
             })
     }
+    fn document_title(&self) -> String {
+        // Imported rasters have a display name but no editable project path.
+        let name = self
+            .path
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .map(|p| p.to_string_lossy())
+            .unwrap_or_else(|| self.editor.document.name.as_str().into());
+        let title: String = name.chars().filter(|c| !c.is_control()).take(512).collect();
+        if title.trim().is_empty() {
+            "Untitled".into()
+        } else {
+            title
+        }
+    }
+
+    const DIMENSION_ERROR: &'static str =
+        "Use 1–8192 pixels per side and at most 16,777,216 pixels total.";
+
+    fn valid_dimensions(&self, cx: &App) -> Option<(u32, u32)> {
+        let dimensions = if self.dialog == Dialog::Resize {
+            self.canvas_dimensions(cx).and_then(|(w, h)| {
+                if w.is_finite() && h.is_finite() && w.round() >= 1. && h.round() >= 1. {
+                    Some((w.round() as u32, h.round() as u32))
+                } else {
+                    None
+                }
+            })
+        } else {
+            self.width_input
+                .read(cx)
+                .value()
+                .parse::<u32>()
+                .ok()
+                .zip(self.height_input.read(cx).value().parse::<u32>().ok())
+        };
+        dimensions.filter(|(w, h)| {
+            *w > 0
+                && *h > 0
+                && *w <= 8192
+                && *h <= 8192
+                && u64::from(*w) * u64::from(*h) <= 16_777_216
+        })
+    }
+
     fn confirm_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let value = self.path_input.read(cx).value().to_string();
         let path = PathBuf::from(value.trim());
@@ -3286,34 +3343,12 @@ impl EditorView {
                 }
             }
             Dialog::New | Dialog::Resize | Dialog::ResizeImage => {
-                let dimensions = if self.dialog == Dialog::Resize {
-                    self.canvas_dimensions(cx).and_then(|(w, h)| {
-                        if w.is_finite() && h.is_finite() && w.round() >= 1. && h.round() >= 1. {
-                            Some((w.round() as u32, h.round() as u32))
-                        } else {
-                            None
-                        }
-                    })
-                } else {
-                    self.width_input
-                        .read(cx)
-                        .value()
-                        .parse::<u32>()
-                        .ok()
-                        .zip(self.height_input.read(cx).value().parse::<u32>().ok())
-                };
-                if let Some((w, h)) = dimensions.filter(|(w, h)| {
-                    *w > 0
-                        && *h > 0
-                        && *w <= 8192
-                        && *h <= 8192
-                        && u64::from(*w) * u64::from(*h) <= 16_777_216
-                }) {
+                if let Some((w, h)) = self.valid_dimensions(cx) {
                     if self.dialog == Dialog::New {
                         self.dialog_generation += 1;
                         self.install_opened_content(Document::new(w, h), None);
                         self.path = None;
-                        self.pan = (0., 0.);
+                        self.fit_canvas_view(cx);
                         self.selection_box = None;
                         self.recovery.clear();
                     } else if self.dialog == Dialog::ResizeImage {
@@ -3368,7 +3403,7 @@ impl EditorView {
                     self.dialog = Dialog::None;
                     self.changed(cx);
                 } else {
-                    self.status = "Use dimensions from 1 to 8192; at most 16 million pixels".into();
+                    self.status = Self::DIMENSION_ERROR.into();
                 }
             }
             Dialog::Filter => {
@@ -5612,9 +5647,17 @@ impl EditorView {
             .py_1()
             .min_h(px(46.))
             .border_l_2()
-            .border_color(if selected { t.accent } else { t.surface })
+            .border_color(if selected {
+                t.accent
+            } else {
+                t.foreground.opacity(0.)
+            })
             .rounded(control_radius())
-            .bg(if selected { t.selection } else { t.surface })
+            .bg(if selected {
+                t.accent.opacity(0.14)
+            } else {
+                t.foreground.opacity(0.)
+            })
             .text_color(t.foreground)
             .hover(|s| s.bg(t.hover_fill()))
             .on_mouse_down(
@@ -7186,15 +7229,17 @@ impl EditorView {
             .flex()
             .flex_col()
             .gap_3()
-            .child(
+            .child(if self.dialog == Dialog::New {
+                studio_formats::orbit_banner("New document", false)
+            } else {
                 div()
                     .pb_2()
                     .border_b_1()
                     .border_color(t.divider())
                     .text_size(px(20.))
                     .text_color(t.bright)
-                    .child(title),
-            );
+                    .child(title)
+            });
         let mut footer = None;
         if matches!(self.dialog, Dialog::ImportReport | Dialog::ExportReport) {
             let notes = if self.dialog == Dialog::ExportReport {
@@ -8535,6 +8580,9 @@ impl EditorView {
                 self.dialog,
                 Dialog::New | Dialog::Resize | Dialog::ResizeImage
             ) {
+                if self.dialog == Dialog::New {
+                    body = body.child(self.canvas_formats(cx));
+                }
                 body = body.child(
                     div()
                         .flex()
@@ -8784,7 +8832,11 @@ impl EditorView {
                             .when(self.dialog == Dialog::CameraRaw, |status| {
                                 status.h(px(48.)).overflow_y_scroll()
                             })
-                            .child(self.status.clone()),
+                            .when(self.dialog != Dialog::New, |v| v.child(self.status.clone()))
+                            .when(
+                                self.dialog == Dialog::New && self.valid_dimensions(cx).is_none(),
+                                |v| v.child(Self::DIMENSION_ERROR),
+                            ),
                     )
                     .child(
                         div()
@@ -8877,7 +8929,7 @@ impl EditorView {
                                 )),
                             )
                             .child(
-                                button(
+                                inspector_ui::panel_button(
                                     "confirm-dialog",
                                     match self.dialog {
                                         Dialog::Open => "Open",
@@ -9000,16 +9052,12 @@ impl Render for EditorView {
         let title = format!(
             "{}{} — Omuse",
             if self.has_unsaved_work() { "● " } else { "" },
-            self.path
-                .as_ref()
-                .and_then(|p| p.file_name())
-                .map(|p| p.to_string_lossy().to_string())
-                .unwrap_or_else(|| "Untitled".into())
+            self.document_title()
         );
         window.set_window_title(&title);
         let header = self.studio_header(window, cx);
         let context_bar = self.studio_context(window, cx);
-        let tools = self.studio_tools(cx);
+        let tools = self.studio_tools(window, cx);
         let camera_workspace = self.dialog == Dialog::CameraRaw;
         let inspector = if camera_workspace {
             self.dialog_view(window, cx)

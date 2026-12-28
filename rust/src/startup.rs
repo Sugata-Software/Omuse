@@ -15,9 +15,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-const PAPER: u32 = 0xf7ebd6;
-const INK: u32 = 0x2b1620;
-const SUNSET: [u32; 4] = [0xf2b33d, 0xf0885a, 0xe2622a, 0xff2e88];
+pub(crate) const PAPER: u32 = 0xf7ebd6;
+pub(crate) const INK: u32 = 0x2b1620;
+pub(crate) const SUNSET: [u32; 4] = [0xf2b33d, 0xf0885a, 0xe2622a, 0xff2e88];
 const HANDOFF: Duration = Duration::from_millis(220);
 
 #[cfg(all(test, feature = "ui-test"))]

@@ -35,7 +35,7 @@ pub(super) fn panel_button(
         .border_color(if primary {
             t.accent
         } else {
-            t.foreground.opacity(0.16)
+            t.foreground.opacity(0.10)
         })
         .when(primary, |button| button.text_color(t.on_accent))
         .hover(|s| {
@@ -167,17 +167,16 @@ pub(super) fn panel_section(title: impl Into<SharedString>, cx: &App) -> Div {
         .flex_shrink_0()
         .min_w_0()
         .gap_2()
-        .p_3()
-        .rounded(px(8.))
-        .border_1()
+        .pt_3()
+        .pb_1()
+        .border_t_1()
         .border_color(t.divider())
-        .bg(t.background)
         .child(
             div()
-                .text_size(px(10.))
+                .text_size(px(12.))
                 .line_height(px(16.))
                 .font_weight(FontWeight::SEMIBOLD)
-                .text_color(t.secondary)
+                .text_color(t.bright)
                 .child(title.into()),
         )
 }
@@ -197,7 +196,7 @@ pub(super) fn panel_header(
         .flex_shrink_0()
         .gap_2()
         .px_3()
-        .py_3()
+        .py_2()
         .border_b_1()
         .border_color(t.divider())
         .child(
