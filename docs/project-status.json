@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-27",
+  "snapshotDate": "2026-12-28",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
   "releaseState": "0.13.0-dev is a local development preview. The November editor work and Studio changes still need an optimized full run and release qualification. Omuse 0.12.0 is published and installed as normal Omuse, exact runtime 9c684cae4a4ccdb763d036b65adc440cc61419c2. Linux/Windows CI, all seven anonymous public downloads, curl pin, installed payload/preservation and native launcher checks pass. Windows Setup passes 14 native lifecycle checks and is published. Broad hardware/desktop, image quality and power-loss limits remain explicit.",
@@ -33,6 +33,12 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "Windows preview · 28 December",
+      "value": "Local 0.13.0-dev installer · Wine checks passed",
+      "detail": "The unsigned per-user wizard installs Omuse Preview alongside the released app. Its shortcuts use the portable preview profile. Installation, archive file hashes, both shortcut options, repair, downgrade refusal, editing, exports, runtime libraries, removal and preservation checks passed under Wine 11.23. Native Windows 10/11 setup and editor testing remain open. Wine cannot display the editor with the required DirectComposition and Direct Manipulation features. No publication or change to 0.12.0.",
+      "status": "experimental"
+    },
     {
       "label": "Studio preview · 27 December",
       "value": "0.13.0-dev · 112 focused tests passed on Linux",
