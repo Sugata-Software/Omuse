@@ -87,7 +87,7 @@
     }
   ],
   "adoption": {
-    "status": "Unreleased Omuse development; implementation and qualification tracked separately.",
+    "status": "Bounded contextual canvas actions, AI comparison and retained auto-layout shipped in Omuse 0.11.0. See release-0110-qualification.md; broader nesting and design systems remain planned.",
     "priorities": [
       "Contextual canvas actions using existing command admission and themed controls.",
       "Retained bounded layout for editable design content, with transactional history.",
@@ -98,7 +98,8 @@
       "Desktop overlays and Hyprland workspace mutation.",
       "Design-token and component-system interchange."
     ],
-    "comparisonDocument": "omastrator-adoption.md"
+    "comparisonDocument": "omastrator-adoption.md",
+    "currentUpstreamReuse": "Current website declares all rights reserved; independent UX inspiration only unless separate permission is established. Previously shipped Omuse canvas features were independently implemented."
   },
   "watchPolicy": {
     "scope": "Whole repository plus public website; separate proposed PRs, merged source, published packages and verified runtime.",
@@ -107,7 +108,2742 @@
       "Upstream runtime or visual quality verified",
       "Upstream and Omuse performance compared",
       "Website beta proven to match reviewed main",
-      "Omuse feature parity or current development released"
+      "Broad Omuse feature parity"
     ]
+  },
+  "lastAttempt": {
+    "checkedAtUtc": "2026-11-27T01:12:39.523846+00:00",
+    "status": "upstream-unavailable",
+    "reviewAdvanced": false,
+    "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+    "checks": [
+      {
+        "url": "https://github.com/iretonsean/Omastrator",
+        "at": "2026-11-27T01:04:05.607162+00:00",
+        "error": "HTTP Error 404: Not Found",
+        "status": 404
+      },
+      {
+        "url": "https://api.github.com/repos/iretonsean/Omastrator",
+        "at": "2026-11-27T01:03:55.687Z",
+        "transport": "GitHub connector GET",
+        "error": "Error: [{\"type\":\"text\",\"text\":\"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/repos/repos#get-a-repository\\\",\\\"status\\\":\\\"404\\\"}\"}]",
+        "status": 404
+      }
+    ],
+    "unchangedFromObservedAttempt": "2026-11-26",
+    "notificationDecision": "DONT_NOTIFY",
+    "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+    "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-27"
+  },
+  "websiteReview": {
+    "at": "2026-11-27T01:04:05.607686+00:00",
+    "url": "https://seanireton.com/omastrator",
+    "finalUrl": "https://seanireton.com/sidelab",
+    "redirectStatus": 308,
+    "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+    "productName": "Sidelab",
+    "productLabelVersion": null,
+    "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+    "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+    "releaseNotesLatestVersion": "0.3.6",
+    "downloadMetadata": [],
+    "historicalDownloadHeaderVersion": "0.3.6-1",
+    "sourceMappingVerified": false,
+    "packagesDownloaded": false,
+    "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 26 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+  },
+  "attemptHistory": [
+    {
+      "checkedAtUtc": "2026-10-14T01:10:14.275133+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-13",
+      "summary": "Fresh public page and repository API return 404. Cause unknown; no current source, branch, release, issue, PR or workflow inference is possible. Cached refs are not live evidence.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated access failure; this run notifies only new adoption findings.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-14/availability.json",
+      "gitFetchExit": 128
+    },
+    {
+      "checkedAtUtc": "2026-10-15T01:07:42.105481+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-14",
+      "summary": "Fresh public page and repository API return 404. Cause unknown; no current source, branch, release, issue, PR or workflow inference is possible. Cached refs are not live evidence.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated access failure; this run notifies only new adoption findings.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-15/availability.json",
+      "gitFetchExit": 128
+    },
+    {
+      "checkedAtUtc": "2026-10-16T01:08:50.581951+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-15",
+      "summary": "Fresh public page and repository API return 404. Cause unknown; current source/refs/releases/issues/PRs/workflows cannot be compared. Cached data is not substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Unchanged access failure; any notification concerns useful new findings elsewhere.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-16"
+    },
+    {
+      "checkedAtUtc": "2026-10-17T01:05:34.448373+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-16",
+      "summary": "Fresh public page and repository API return 404. Cause unknown; current source/refs/releases/issues/PRs/workflows cannot be compared. Cached data is not substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Unchanged access failure; any notification concerns useful new findings elsewhere.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-17"
+    },
+    {
+      "checkedAtUtc": "2026-10-19T01:09:36.303495+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-19T01:02:34.576785+00:00",
+          "status": 404,
+          "error": "HTTP Error 404: Not Found"
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-19T01:01:10.661742+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-17",
+      "summary": "Fresh public page and repository API return 404. Source/refs/releases/issues/PRs/workflows cannot be compared; cause unknown. Historical source and successful review baselines retained.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; useful new findings elsewhere are separately notified.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-19"
+    },
+    {
+      "checkedAtUtc": "2026-10-22T05:59:03.814298+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-22T05:48:37.786038+00:00",
+          "status": 404,
+          "error": "HTTP Error 404: Not Found"
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-22T05:48:37.377751+00:00",
+          "status": 404,
+          "error": "HTTP Error 404: Not Found"
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-19",
+      "summary": "Fresh public page/API still 404; source/refs/releases/issues/PRs/workflows cannot be compared. Cause unknown; no cached evidence substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Unchanged repository access failure; website version and meaningful findings are separately reported.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-22"
+    },
+    {
+      "checkedAtUtc": "2026-10-23T01:10:11.202680+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-23T01:01:38.526498+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-23T01:01:38.132796+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-22",
+      "summary": "Fresh page/API still404; current source/refs/releases/issues/PRs/workflows cannot be compared. Cause unknown; no cached substitution.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated repository access failure, no new action required.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-23"
+    },
+    {
+      "checkedAtUtc": "2026-10-24T05:58:27.987203+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-24T05:50:54.040727+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-24T05:50:53.468038+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-23",
+      "summary": "Fresh page/API still404; current source/refs/releases/issues/PRs/workflows cannot be compared. Cause unknown; no cached substitution.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated repository access failure, no new action required.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-24"
+    },
+    {
+      "checkedAtUtc": "2026-10-25T05:17:28.508444+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-25T05:08:40.455738+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-25T05:08:40.060635+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-24",
+      "summary": "Fresh public page and API still404; current source/refs/releases/issues/PRs/workflows unavailable. Cause unknown; no cached page substituted as current evidence.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-25"
+    },
+    {
+      "checkedAtUtc": "2026-10-26T01:13:13.224829+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-26T01:03:15.684619+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-26T01:03:15.232227+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-25",
+      "summary": "Fresh public page and API still404; current source/refs/releases/issues/PRs/workflows unavailable. Cause unknown; no cached page substituted as current evidence.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-26"
+    },
+    {
+      "checkedAtUtc": "2026-10-27T02:41:12.947451+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-27T02:24:59.459947+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-27T02:24:59.065746+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-26",
+      "summary": "Fresh public page and API still404; current source/refs/releases/issues/PRs/workflows unavailable. Cause unknown. Cached pages not substituted for live evidence.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-27"
+    },
+    {
+      "checkedAtUtc": "2026-10-28T01:04:58.139826+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-28T01:00:51.353102+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-28T01:00:50.959908+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-27",
+      "summary": "Fresh public page and API still404; current source/refs/releases/issues/PRs/workflows unavailable. Cause unknown. Cached pages not substituted for live evidence.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-28"
+    },
+    {
+      "checkedAtUtc": "2026-10-29T01:12:38.134694+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-29T01:02:32.564706+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-29T01:02:32.090655+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-28",
+      "summary": "Fresh public page and API still404; current source/refs/releases/issues/PRs/workflows unavailable. Cause unknown. Cached pages not substituted for live evidence.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-29"
+    },
+    {
+      "checkedAtUtc": "2026-10-30T01:09:17.102290+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-30T00:55:33.396428+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-30T00:55:32.972636+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-29",
+      "summary": "Fresh public page/API still404; source/refs/releases/issues/PRs/workflows unavailable. Cause unknown; cached pages not substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-30"
+    },
+    {
+      "checkedAtUtc": "2026-10-31T01:02:39.774347+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-10-31T00:56:32.267047+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-10-31T00:56:31.819843+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-30",
+      "summary": "Fresh public page/API still404; source/refs/releases/issues/PRs/workflows unavailable. Cause unknown; cached pages not substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-10-31"
+    },
+    {
+      "checkedAtUtc": "2026-11-01T01:09:57.915546+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-01T01:04:27.906089+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-01T01:04:27.517486+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-10-31",
+      "summary": "Fresh public page/API still404; source/refs/releases/issues/PRs/workflows unavailable. Cause unknown; cached pages not substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-01"
+    },
+    {
+      "checkedAtUtc": "2026-11-02T01:08:44.028983+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-02T01:00:31.135178+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-02T01:00:30.726973+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-01",
+      "summary": "Fresh public page/API still404; source/refs/releases/issues/PRs/workflows unavailable. Cause unknown; cached pages not substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-02"
+    },
+    {
+      "checkedAtUtc": "2026-11-03T01:14:04.822739+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-03T01:04:06.121446+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-03T01:04:05.726198+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-02",
+      "summary": "Fresh public page/API still404; source/refs/releases/issues/PRs/workflows unavailable. Cause unknown; cached pages not substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new required action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-03"
+    },
+    {
+      "checkedAtUtc": "2026-11-04T01:12:50.232939+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-04T01:00:33.480433+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-04T01:00:33.006692+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-03",
+      "summary": "Fresh source HTML/API remain404; current refs/source/collections unavailable. Cause unknown; no cached-page substitution.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged source-access failure; no new user action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-04"
+    },
+    {
+      "checkedAtUtc": "2026-11-05T01:11:41.302608+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-05T01:02:03.116036+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-05T01:02:02.604630+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-04",
+      "summary": "Fresh public source HTML/API remain404; current source/collections unavailable, cause unknown and no cached-page substitution.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new user action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-05"
+    },
+    {
+      "checkedAtUtc": "2026-11-06T13:34:32.657620+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-06T13:23:37.875622+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-06T13:23:37.389703+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-05",
+      "summary": "Fresh public source HTML/API remain404; current source/collections unavailable, cause unknown and no cached-page substitution.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new user action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-06"
+    },
+    {
+      "checkedAtUtc": "2026-11-07T01:45:57.978299+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-07T01:39:12.390616+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-07T01:39:11.993935+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-06",
+      "summary": "Fresh public source HTML/API remain404; current source/collections unavailable, cause unknown and no cached-page substitution.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new user action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-07"
+    },
+    {
+      "checkedAtUtc": "2026-11-08T01:03:28.072655+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-08T00:58:16.071514+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-08T00:58:15.661015+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-07",
+      "summary": "Fresh public source HTML/API remain404; current source/collections unavailable, cause unknown and no cached-page substitution.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new user action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-08"
+    },
+    {
+      "checkedAtUtc": "2026-11-09T01:06:29.411182+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-09T01:00:43.989842+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-09T01:00:43.531256+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-08",
+      "summary": "Fresh public source HTML/API remain404; current source/collections unavailable, cause unknown and no cached-page substitution.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged access failure; no new user action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-09"
+    },
+    {
+      "checkedAtUtc": "2026-11-10T01:06:49.648495+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-10T00:57:04.484576+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-10T00:57:04.070775+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-09",
+      "summary": "Fresh public source HTML/API still404; reason unknown, current source/collections unavailable and no cached evidence substituted.",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated unchanged failure; no new user action.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-10"
+    },
+    {
+      "checkedAtUtc": "2026-11-11T01:03:11.985373+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-11T00:57:15.825773+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-11T00:57:15.409052+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-10",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated source access failure. The product URL redirect is a separate website change.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-11"
+    },
+    {
+      "checkedAtUtc": "2026-11-12T01:13:47.132947+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-12T01:07:00.964012+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-12T01:07:00.551206+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-11",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-12"
+    },
+    {
+      "checkedAtUtc": "2026-11-13T01:11:34.487569+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-13T01:03:51.098781+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-13T01:03:50.686180+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-12",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-13"
+    },
+    {
+      "checkedAtUtc": "2026-11-14T01:07:25.365760+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-14T00:57:55.394547+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-14T00:57:54.990951+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-13",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-14"
+    },
+    {
+      "checkedAtUtc": "2026-11-15T01:12:04.256177+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-15T01:01:57.996538+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-15T01:01:57.548493+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-14",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-15"
+    },
+    {
+      "checkedAtUtc": "2026-11-16T01:09:22.988848+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-16T01:00:13.148227+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-16T01:00:12.711241+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-15",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-16"
+    },
+    {
+      "checkedAtUtc": "2026-11-17T01:11:13.877831+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-17T01:00:28.125972+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-17T01:00:27.678588+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-16",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-17"
+    },
+    {
+      "checkedAtUtc": "2026-11-18T01:08:50.036344+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-18T01:01:12.457404+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-18T01:01:12.050196+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-17",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-18"
+    },
+    {
+      "checkedAtUtc": "2026-11-19T01:09:48.339181+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-19T00:58:06.939074+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-19T00:58:06.535143+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-18",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-19"
+    },
+    {
+      "checkedAtUtc": "2026-11-20T01:10:08.835378+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-20T01:02:18.119768+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-20T01:01:59.330Z",
+          "transport": "GitHub connector GET",
+          "status": 404,
+          "error": "[{\"type\":\"text\",\"text\":\"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/repos/repos#get-a-repository\\\",\\\"status\\\":\\\"404\\\"}\"}]"
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-19",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-20"
+    },
+    {
+      "checkedAtUtc": "2026-11-21T01:11:14.876896+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-21T01:05:46.499233+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-21T01:05:41.126Z",
+          "transport": "GitHub connector GET",
+          "status": 404,
+          "error": "[{\"type\":\"text\",\"text\":\"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/repos/repos#get-a-repository\\\",\\\"status\\\":\\\"404\\\"}\"}]"
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-20",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-21"
+    },
+    {
+      "checkedAtUtc": "2026-11-22T01:09:44.404659+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-22T01:03:27.358704+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-22T01:03:23.337Z",
+          "transport": "GitHub connector GET",
+          "status": 404,
+          "error": "[{\"type\":\"text\",\"text\":\"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/repos/repos#get-a-repository\\\",\\\"status\\\":\\\"404\\\"}\"}]"
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-21",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-22"
+    },
+    {
+      "checkedAtUtc": "2026-11-23T01:05:16.300120+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-23T00:58:30.749094+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-23T00:58:26.307Z",
+          "transport": "GitHub connector GET",
+          "status": 404,
+          "error": "[{\"type\":\"text\",\"text\":\"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/repos/repos#get-a-repository\\\",\\\"status\\\":\\\"404\\\"}\"}]"
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-22",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-23"
+    },
+    {
+      "checkedAtUtc": "2026-11-24T01:19:18.483820+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-24T01:05:32.685661+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-24T01:05:27.651Z",
+          "transport": "GitHub connector GET",
+          "status": 404,
+          "error": "[{\"type\":\"text\",\"text\":\"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/repos/repos#get-a-repository\\\",\\\"status\\\":\\\"404\\\"}\"}]"
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-23",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-24"
+    },
+    {
+      "checkedAtUtc": "2026-11-25T01:11:09.746050+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-25T01:04:07.187266+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-25T01:03:56.105Z",
+          "transport": "GitHub connector GET",
+          "error": "Error: [{\"type\":\"text\",\"text\":\"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/repos/repos#get-a-repository\\\",\\\"status\\\":\\\"404\\\"}\"}]",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-24",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-25"
+    },
+    {
+      "checkedAtUtc": "2026-11-26T01:07:00.761767+00:00",
+      "status": "upstream-unavailable",
+      "reviewAdvanced": false,
+      "reviewedHeadRetained": "235f058af7b5de8ec3eb5ffc553f60c0e7f8d3a8",
+      "checks": [
+        {
+          "url": "https://github.com/iretonsean/Omastrator",
+          "at": "2026-11-26T00:58:26.285611+00:00",
+          "error": "HTTP Error 404: Not Found",
+          "status": 404
+        },
+        {
+          "url": "https://api.github.com/repos/iretonsean/Omastrator",
+          "at": "2026-11-26T00:58:17.737Z",
+          "transport": "GitHub connector GET",
+          "error": "Error: [{\"type\":\"text\",\"text\":\"GitHub API error 404: {\\\"message\\\":\\\"Not Found\\\",\\\"documentation_url\\\":\\\"https://docs.github.com/rest/repos/repos#get-a-repository\\\",\\\"status\\\":\\\"404\\\"}\"}]",
+          "status": 404
+        }
+      ],
+      "unchangedFromObservedAttempt": "2026-11-25",
+      "notificationDecision": "DONT_NOTIFY",
+      "notificationReason": "Repeated 404; no new monitor failure. Website checked independently.",
+      "evidenceLocation": "Omuse-release-evidence/upstream-watch-2026-11-26"
+    }
+  ],
+  "websiteReviewHistory": [
+    {
+      "checkedAtUtc": "2026-10-14T01:10:14.275133+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "status": 200,
+      "advertisedVersion": "0.2.3 beta 6",
+      "packageVersion": "0.2.3_beta.6-1",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "htmlSha256": "0a702237d7346936f4e47586fabfe9b02f292bc56bfdce6c71e1a07669902f35",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "comparison": "Historical reviewed website beta 1; partial live 12 October capture beta 3; live 14 October beta 6. Source repo unavailable, so no package/source equivalence established."
+    },
+    {
+      "checkedAtUtc": "2026-10-15T01:07:42.105481+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "status": 200,
+      "advertisedVersion": "0.2.4",
+      "packageVersion": "0.2.4-1",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "htmlSha256": "6860cb513eeab8546e0ba4caa3da4b9084b3a87c7dd7d35e0ad9f64b9aa214c3",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "note": "Download area and first-party release notes advertise 0.2.4; FAQ still refers to 0.2.3 beta. Public repository remains unavailable.",
+      "releasePage": {
+        "url": "https://seanireton.com/omastrator/releases",
+        "status": 200,
+        "sha256": "c72681cf909b458b61c172750f1cb7ee9f2afed6312d4ed587c1e1281c655641"
+      },
+      "licensingNotice": {
+        "url": "https://seanireton.com/omastrator/releases",
+        "releaseSection": "0.2.3 beta 6, 13 October 2026",
+        "publishedStatement": "License: all rights reserved (Omastrator is no longer MIT licensed).",
+        "reusePolicy": "Do not assume MIT permission for current code, packages or assets. Historical source rights require that exact revision and per-file licence evidence; no conclusion about retroactive rights is drawn. Continue UX research without copying unavailable source or assets."
+      }
+    },
+    {
+      "checkedAtUtc": "2026-10-16T01:08:50.581951+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "status": 200,
+      "advertisedVersion": "0.2.4",
+      "packageVersion": "0.2.4-1",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "htmlSha256": "6860cb513eeab8546e0ba4caa3da4b9084b3a87c7dd7d35e0ad9f64b9aa214c3",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "note": "Website and first-party release page byte-identical to 15 October: download 0.2.4, stale FAQ 0.2.3, current all-rights-reserved notice. No package/source mapping established.",
+      "releasePage": {
+        "url": "https://seanireton.com/omastrator/releases",
+        "status": 200,
+        "sha256": "c72681cf909b458b61c172750f1cb7ee9f2afed6312d4ed587c1e1281c655641"
+      },
+      "licensingNotice": {
+        "url": "https://seanireton.com/omastrator/releases",
+        "releaseSection": "0.2.3 beta 6, 13 October 2026",
+        "publishedStatement": "License: all rights reserved (Omastrator is no longer MIT licensed).",
+        "reusePolicy": "Do not assume MIT permission for current code, packages or assets. Historical source rights require that exact revision and per-file licence evidence; no conclusion about retroactive rights is drawn. Continue UX research without copying unavailable source or assets."
+      },
+      "unchangedFrom": "2026-10-15"
+    },
+    {
+      "checkedAtUtc": "2026-10-17T01:05:34.448373+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "status": 200,
+      "advertisedVersion": "0.2.4",
+      "packageVersion": "0.2.4-1",
+      "architectures": [
+        "x86_64",
+        "aarch64"
+      ],
+      "htmlSha256": "6860cb513eeab8546e0ba4caa3da4b9084b3a87c7dd7d35e0ad9f64b9aa214c3",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "note": "Website and first-party release page byte-identical to 16 October: download 0.2.4, stale FAQ 0.2.3, current all-rights-reserved notice. No package/source mapping established.",
+      "releasePage": {
+        "url": "https://seanireton.com/omastrator/releases",
+        "status": 200,
+        "sha256": "c72681cf909b458b61c172750f1cb7ee9f2afed6312d4ed587c1e1281c655641"
+      },
+      "licensingNotice": {
+        "url": "https://seanireton.com/omastrator/releases",
+        "releaseSection": "0.2.3 beta 6, 13 October 2026",
+        "publishedStatement": "License: all rights reserved (Omastrator is no longer MIT licensed).",
+        "reusePolicy": "Do not assume MIT permission for current code, packages or assets. Historical source rights require that exact revision and per-file licence evidence; no conclusion about retroactive rights is drawn. Continue UX research without copying unavailable source or assets."
+      },
+      "unchangedFrom": "2026-10-16"
+    },
+    {
+      "at": "2026-10-19T01:09:36.303495+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "6860cb513eeab8546e0ba4caa3da4b9084b3a87c7dd7d35e0ad9f64b9aa214c3",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "c72681cf909b458b61c172750f1cb7ee9f2afed6312d4ed587c1e1281c655641",
+      "advertisedVersion": "0.2.4",
+      "status": "Visible product and release text match17October; raw release-page HTML hash changed without visible text change.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "Current site remains all-rights-reserved; no source-reuse permission inferred."
+    },
+    {
+      "at": "2026-10-22T05:59:03.814298+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-10-22T05:56:52.856465+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:54 GMT",
+            "ETag": "\"daf9f402f8c442da484763776a747367\""
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-10-22T05:56:52.857157+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:54 GMT",
+            "ETag": "\"55567257349b8a84c1722a846511f61d\""
+          }
+        }
+      ],
+      "status": "Website and notes changed since19 October; product label lags release notes. HEAD Content-Disposition filenames match 0.3.6-1; package bytes/contents/source mapping not verified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "Release page remains all rights reserved; source reuse not authorized by website inspiration."
+    },
+    {
+      "at": "2026-10-23T01:10:11.202680+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-10-23T01:05:40.390432+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "ETag": "\"daf9f402f8c442da484763776a747367\""
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-10-23T01:05:40.391104+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "ETag": "\"55567257349b8a84c1722a846511f61d\""
+          }
+        }
+      ],
+      "status": "Normalized visible product/release text unchanged since22October. Fresh HEAD filenames remain0.3.6-1; product label0.3.2 still lags notes0.3.6. Source mapping/package contents/runtime unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "Current release page all rights reserved; website inspiration does not authorize source/assets reuse."
+    },
+    {
+      "at": "2026-10-24T05:58:27.987203+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-10-24T05:55:52.491792+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "ETag": "\"daf9f402f8c442da484763776a747367\""
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-10-24T05:55:52.492464+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "ETag": "\"55567257349b8a84c1722a846511f61d\""
+          }
+        }
+      ],
+      "status": "Normalized visible product/release text unchanged since23October. Fresh HEAD filenames remain0.3.6-1; product label0.3.2 still lags notes0.3.6. Source mapping/package contents/runtime unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "Current release page all rights reserved; website inspiration does not authorize source/assets reuse."
+    },
+    {
+      "at": "2026-10-25T05:17:28.508444+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-10-25T05:14:38.972468+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-10-25T05:14:38.973183+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT"
+          }
+        }
+      ],
+      "status": "Fresh direct product/release text unchanged from24October; linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6. Source mapping/runtime and package contents remain unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-10-26T01:13:13.224829+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-10-26T01:10:04.248144+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-10-26T01:10:04.248822+00:00",
+          "method": "HEAD",
+          "payloadDownloaded": false,
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT"
+          }
+        }
+      ],
+      "status": "Fresh direct product/release text unchanged from25October; linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6. Source mapping/runtime and package contents remain unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-10-27T02:41:12.947451+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "method": "HEAD",
+          "checkedAt": "2026-10-27T02:31:22.931957+00:00",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "419668",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Tue, 27 Oct 2026 02:31:24 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::qvgdg-1793068284075-e30657826a43",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "method": "HEAD",
+          "checkedAt": "2026-10-27T02:31:22.933033+00:00",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "419668",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Tue, 27 Oct 2026 02:31:24 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::jwq8k-1793068284110-29ece90441b2",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh product/release visible text unchanged from26October. Linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6; source mapping/runtime/package contents unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-10-28T01:04:58.139826+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "method": "HEAD",
+          "checkedAt": "2026-10-28T01:03:17.383548+00:00",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "500783",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Wed, 28 Oct 2026 01:03:18 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::xbvm5-1793149398411-0b1f3ca76de1",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "method": "HEAD",
+          "checkedAt": "2026-10-28T01:03:17.384195+00:00",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "500782",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Wed, 28 Oct 2026 01:03:18 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::sw9ww-1793149398471-f2ab9de7fcdc",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh product/release visible text unchanged from27October. Linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6; source mapping/runtime/package contents unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-10-29T01:12:38.134694+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "method": "HEAD",
+          "checkedAt": "2026-10-29T01:10:56.867355+00:00",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "587642",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Thu, 29 Oct 2026 01:10:58 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::czqm2-1793236257750-e65d014570ae",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "method": "HEAD",
+          "checkedAt": "2026-10-29T01:10:56.868007+00:00",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "587642",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Thu, 29 Oct 2026 01:10:57 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::hjblh-1793236257767-8c8bd0703556",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh product/release visible text unchanged from28October. Linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6; source mapping/runtime/package contents unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-10-30T01:09:17.102290+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "method": "HEAD",
+          "checkedAt": "2026-10-30T00:56:32.785022+00:00",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Fri, 30 Oct 2026 00:56:34 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Fri, 30 Oct 2026 00:56:34 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::4knxz-1793321794051-df2dc84d68b9",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "method": "HEAD",
+          "checkedAt": "2026-10-30T00:56:36.014032+00:00",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Fri, 30 Oct 2026 00:56:36 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Fri, 30 Oct 2026 00:56:36 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::lh56c-1793321796606-e4cf56e3ff1a",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh product/release visible text unchanged from29October. Linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6; source mapping/runtime/package contents unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-10-31T01:02:39.774347+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-10-31T01:00:22.284858+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Sat, 31 Oct 2026 01:00:23 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::8c6gg-1793408423466-56609892d303",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-10-31T01:00:24.714285+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Sat, 31 Oct 2026 01:00:25 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:25 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::b6h86-1793408425302-0043d61ffc9a",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh product/release visible text unchanged from30October. Linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6; source mapping/runtime/package contents unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-11-01T01:09:57.915546+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-01T01:04:54.725716+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "86671",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Sun, 01 Nov 2026 01:04:55 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::cqd78-1793495095799-3a2d4299a5ef",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-01T01:04:55.855524+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "86669",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Sun, 01 Nov 2026 01:04:56 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:26 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::cqd78-1793495096148-3df71dc1c0da",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh product/release visible text unchanged from31October. Linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6; source mapping/runtime/package contents unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-11-02T01:08:44.028983+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-02T01:00:49.874077+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "172826",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Mon, 02 Nov 2026 01:00:51 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::xzsfk-1793581250757-fde8f986f200",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-02T01:00:51.070797+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Mon, 02 Nov 2026 01:00:51 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Mon, 02 Nov 2026 01:00:51 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::xzsfk-1793581251407-42c022e586cf",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh product/release visible text unchanged from1November. Linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6; source mapping/runtime/package contents unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-11-03T01:14:04.822739+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-03T01:04:26.861448+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "259443",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Tue, 03 Nov 2026 01:04:28 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::s8sls-1793667868064-5e994b4ab6fa",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-03T01:04:28.121713+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Tue, 03 Nov 2026 01:04:28 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Tue, 03 Nov 2026 01:04:28 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::zzmmd-1793667868408-9acb430fcd59",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh product/release visible text unchanged from2November. Linked HEAD filenames remain0.3.6-1. Product0.3.2 differs from notes0.3.6; source mapping/runtime/package contents unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved remains; no permission to copy current source/assets."
+    },
+    {
+      "at": "2026-11-04T01:12:50.232939+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-04T01:01:47.761171+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "1105493",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Wed, 04 Nov 2026 01:01:49 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Thu, 22 Oct 2026 05:56:55 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::hxzjb-1793754108956-6894dbc4be86",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-04T01:01:49.279184+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Wed, 04 Nov 2026 01:01:49 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Wed, 04 Nov 2026 01:01:50 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::flzg4-1793754109570-c2cfc4705f7f",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh visible product/notes text and HEAD-only package filenames unchanged. Product0.3.2/notes0.3.6/download0.3.6-1 mismatch retained; source mapping, payload and runtime unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved; no source/asset copying permission established."
+    },
+    {
+      "at": "2026-11-05T01:11:41.302608+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-05T01:02:40.782258+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "432137",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Thu, 05 Nov 2026 01:02:42 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::r6qcg-1793840562222-4cb7eea5fa6f",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-05T01:02:42.580217+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Thu, 05 Nov 2026 01:02:43 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 05 Nov 2026 01:02:43 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::qhtlb-1793840563158-4b58b13f8a0a",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh visible website text/HEAD filenames unchanged; product/notes/download mismatch retained. No payload/source mapping/runtime qualification.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved; no copying permission established."
+    },
+    {
+      "at": "2026-11-06T13:34:32.657620+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-06T13:24:13.756481+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "563030",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Fri, 06 Nov 2026 13:24:15 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::7vl4n-1793971455064-375232229fdf",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-06T13:24:15.130110+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "130891",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Fri, 06 Nov 2026 13:24:15 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 05 Nov 2026 01:02:44 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::g5htg-1793971455447-ad37c3c8d796",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh visible website text/HEAD filenames unchanged; product/notes/download mismatch retained. No payload/source mapping/runtime qualification.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved; no copying permission established."
+    },
+    {
+      "at": "2026-11-07T01:45:57.978299+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-07T01:39:40.145377+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "607156",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Sat, 07 Nov 2026 01:39:41 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::57vmv-1794015580994-eacc50f6102c",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-07T01:39:41.068276+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "175017",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Sat, 07 Nov 2026 01:39:41 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 05 Nov 2026 01:02:44 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::z86t5-1794015581337-189db02d58dc",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh visible website text/HEAD filenames unchanged; product/notes/download mismatch retained. No payload/source mapping/runtime qualification.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved; no copying permission established."
+    },
+    {
+      "at": "2026-11-08T01:03:28.072655+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-08T00:58:33.198157+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "691089",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Sun, 08 Nov 2026 00:58:34 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Sat, 31 Oct 2026 01:00:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::lcrtw-1794099513992-bd06626bc7d1",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-08T00:58:34.048021+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "258950",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Sun, 08 Nov 2026 00:58:34 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 05 Nov 2026 01:02:44 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::gkrlm-1794099514355-289063082104",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh visible website text/HEAD filenames unchanged; product/notes/download mismatch retained. No payload/source mapping/runtime qualification.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved; no copying permission established."
+    },
+    {
+      "at": "2026-11-09T01:06:29.411182+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-09T01:01:02.775368+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Mon, 09 Nov 2026 01:01:04 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Mon, 09 Nov 2026 01:01:04 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::44f98-1794186063693-aebe7ad878de",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-09T01:01:05.385411+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "345501",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Mon, 09 Nov 2026 01:01:05 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Thu, 05 Nov 2026 01:02:44 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "HIT",
+            "X-Vercel-Id": "syd1::vggd8-1794186065681-8beaeb4c138e",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh visible website text/HEAD filenames unchanged; product/notes/download mismatch retained. No payload/source mapping/runtime qualification.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved; no copying permission established.",
+      "downloadHeaderComparison": {
+        "scope": "HEAD metadata comparison. ETag and size are not a verified payload hash.",
+        "rows": [
+          {
+            "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+            "previous": {
+              "content-disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+              "content-length": "15796204",
+              "etag": "\"55567257349b8a84c1722a846511f61d\"",
+              "last-modified": "Sat, 31 Oct 2026 01:00:24 GMT"
+            },
+            "current": {
+              "content-disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+              "content-length": "15796204",
+              "etag": "\"55567257349b8a84c1722a846511f61d\"",
+              "last-modified": "Mon, 09 Nov 2026 01:01:04 GMT"
+            },
+            "changedFields": [
+              "last-modified"
+            ],
+            "payloadDownloaded": false
+          },
+          {
+            "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+            "previous": {
+              "content-disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+              "content-length": "17155124",
+              "etag": "\"daf9f402f8c442da484763776a747367\"",
+              "last-modified": "Thu, 05 Nov 2026 01:02:44 GMT"
+            },
+            "current": {
+              "content-disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+              "content-length": "17155124",
+              "etag": "\"daf9f402f8c442da484763776a747367\"",
+              "last-modified": "Thu, 05 Nov 2026 01:02:44 GMT"
+            },
+            "changedFields": [],
+            "payloadDownloaded": false
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-11-10T01:06:49.648495+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "htmlSha256": "d4a2443c89723535666625b655f3489b1a66a8264543a301e58cce0c2bb53d92",
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "productLabelVersion": "0.3.2",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadHeaderVersion": "0.3.6-1",
+      "downloadMetadata": [
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+          "at": "2026-11-10T01:01:21.261368+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+            "Content-Length": "15796204",
+            "Content-Type": "application/octet-stream",
+            "Date": "Tue, 10 Nov 2026 01:01:22 GMT",
+            "Etag": "\"55567257349b8a84c1722a846511f61d\"",
+            "Last-Modified": "Tue, 10 Nov 2026 01:01:23 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::p2sj2-1794272482528-65f0d8b2c21f",
+            "Connection": "close"
+          }
+        },
+        {
+          "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+          "at": "2026-11-10T01:01:24.271100+00:00",
+          "method": "HEAD",
+          "status": 200,
+          "finalUrl": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst",
+          "headers": {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Age": "0",
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+            "Content-Length": "17155124",
+            "Content-Type": "application/octet-stream",
+            "Date": "Tue, 10 Nov 2026 01:01:24 GMT",
+            "Etag": "\"daf9f402f8c442da484763776a747367\"",
+            "Last-Modified": "Tue, 10 Nov 2026 01:01:24 GMT",
+            "Server": "Vercel",
+            "Strict-Transport-Security": "max-age=63072000",
+            "X-Robots-Tag": "noindex, nofollow",
+            "X-Vercel-Cache": "MISS",
+            "X-Vercel-Id": "syd1::nz8lb-1794272484556-47b75b1ab5c0",
+            "Connection": "close"
+          }
+        }
+      ],
+      "status": "Fresh visible website text and HEAD filenames unchanged: product0.3.2 versus notes0.3.6 and package filenames0.3.6-1; payload/source mapping and runtime unverified.",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "license": "All rights reserved; no copying permission established.",
+      "downloadHeaderComparison": {
+        "scope": "HEAD metadata comparison. ETag and size are not a verified payload hash.",
+        "rows": [
+          {
+            "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-aarch64.pkg.tar.zst",
+            "previous": {
+              "content-disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+              "content-length": "15796204",
+              "etag": "\"55567257349b8a84c1722a846511f61d\"",
+              "last-modified": "Sat, 31 Oct 2026 01:00:24 GMT"
+            },
+            "current": {
+              "content-disposition": "inline; filename=\"omastrator-beta-0.3.6-1-aarch64.pkg.tar.zst\"",
+              "content-length": "15796204",
+              "etag": "\"55567257349b8a84c1722a846511f61d\"",
+              "last-modified": "Mon, 09 Nov 2026 01:01:04 GMT"
+            },
+            "changedFields": [
+              "last-modified"
+            ],
+            "payloadDownloaded": false
+          },
+          {
+            "url": "https://get.seanireton.com/JD9p5AUdkPFoKBTjeR8MxbT6a5DRTAtd/latest-x86_64.pkg.tar.zst",
+            "previous": {
+              "content-disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+              "content-length": "17155124",
+              "etag": "\"daf9f402f8c442da484763776a747367\"",
+              "last-modified": "Thu, 05 Nov 2026 01:02:44 GMT"
+            },
+            "current": {
+              "content-disposition": "inline; filename=\"omastrator-beta-0.3.6-1-x86_64.pkg.tar.zst\"",
+              "content-length": "17155124",
+              "etag": "\"daf9f402f8c442da484763776a747367\"",
+              "last-modified": "Thu, 05 Nov 2026 01:02:44 GMT"
+            },
+            "changedFields": [],
+            "payloadDownloaded": false
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-11-11T00:57:15.863149+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "606a908082c925d0aafce07e39c603610300fb9f1c564872fb5c0911539ccd80",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Former Omastrator landing page redirects to Sidelab private-beta marketing. Old Omastrator notes remain reachable. The new landing page supplies no Omastrator package link or version mapping."
+    },
+    {
+      "at": "2026-11-12T01:07:00.987214+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "b4d865a746e0725b0ad2cb6819d53fd581dbb167685b902d6952e1af09ffefe0",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 11 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-13T01:03:51.134976+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "b4d865a746e0725b0ad2cb6819d53fd581dbb167685b902d6952e1af09ffefe0",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 12 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-14T00:57:55.439185+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "b4d865a746e0725b0ad2cb6819d53fd581dbb167685b902d6952e1af09ffefe0",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 13 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-15T01:01:58.034295+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 14 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-16T01:00:13.185565+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 15 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-17T01:00:28.154097+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 16 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-18T01:01:12.532158+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 17 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-19T00:58:06.982065+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 18 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-20T01:02:18.120303+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 19 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-21T01:05:46.499685+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 20 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-22T01:03:27.359209+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 21 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-23T00:58:30.749503+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 22 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-24T01:05:32.686466+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 22 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-25T01:04:07.187719+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 22 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    },
+    {
+      "at": "2026-11-26T00:58:26.286101+00:00",
+      "url": "https://seanireton.com/omastrator",
+      "finalUrl": "https://seanireton.com/sidelab",
+      "redirectStatus": 308,
+      "htmlSha256": "116b8ae290e036de319f5b66a22dce6028d960e14e4deb82b96570850b3c95e9",
+      "productName": "Sidelab",
+      "productLabelVersion": null,
+      "releaseNotesUrl": "https://seanireton.com/omastrator/releases",
+      "releaseNotesHtmlSha256": "8aa764db578f7a7526d32f23f1e0c066da07bce0724a47e5064ea33013ef1b62",
+      "releaseNotesLatestVersion": "0.3.6",
+      "downloadMetadata": [],
+      "historicalDownloadHeaderVersion": "0.3.6-1",
+      "sourceMappingVerified": false,
+      "packagesDownloaded": false,
+      "status": "Sidelab private-beta landing text and old Omastrator notes unchanged from 22 November. No current package link or source/version mapping. Historical package filenames were not rechecked."
+    }
+  ],
+  "lastTransportRecovery": {
+    "at": "2026-11-20T01:13:43.667367+00:00",
+    "failedAttemptEvidence": "Omuse-release-evidence/upstream-watch-2026-11-20/initial-network-failures.json",
+    "resolution": "Sandbox DNS unavailable; fresh host HTTP reads completed. Failure timestamps retained independently of successful website review.",
+    "recovered": true
   }
 }

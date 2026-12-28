@@ -1,6 +1,165 @@
 # OmaPhoto comparison and improvement plan
 
-## Current watch — 10 October 2026, upstream access unavailable
+## Fresh check — 24 November 2026
+
+Fresh HTML/API/Git, all releases/assets, open/recent issues/PRs and workflows
+remain accessible. Main `4c7d98b`, one branch/five tags and published 1.4.5 are
+unchanged. One open PR remains; PR14 stays closed unmerged. No new source gap,
+installed-app result or runtime parity established. Historical complete review
+and today's metadata/partial-source inventory retain separate identities.
+[Daily comparison](upstream-adoption-review.md#daily-review--24-november-2026).
+
+## Fresh check — 21 November 2026
+
+Main `4c7d98b`, one branch/five tags and all five release identities/meaningful
+notes/assets are unchanged at 1.4.5. Open/recent issue and PR collections,
+workflows and current source inventories were checked independently.
+[PR14](https://github.com/ZacharyZhang-NY/OmaPhoto/pull/14) closed **unmerged**;
+one open PR remains. Closure does not establish an OmaStore integration,
+installation result or feature change. No Omuse parity or source baseline was
+promoted. [Cross-source review](upstream-adoption-review.md#daily-review--21-november-2026).
+
+## 16 November 2026 watch
+
+Fresh public HTML/API/Git are accessible. Main 4c7d98b, one branch/five tags,
+all five releases and meaningful notes/asset metadata remain stable at 1.4.5.
+All open/recent issue and PR collections, workflow definitions/head run and
+current source categories were independently inventoried. No new source gap or
+runtime qualification. Corrected the dashboard's stale 29 October inaccessible
+description; earlier recovered checks remain dated below. Historical complete
+reviewed source and current metadata/partial-source observations stay separate.
+[Daily comparison](upstream-adoption-review.md#daily-review--16-november-2026) ·
+[Published release](https://github.com/ZacharyZhang-NY/OmaPhoto/releases/tag/v1.4.5)
+
+## 10 November watch
+
+Fresh source, five tags/releases and notes/assets remain unchanged at 4c7d98b /
+1.4.5. Open/recent issue and PR metadata was paginated independently. No new
+Omuse gap or runtime result; historical comparisons remain. See the [daily comparison](upstream-adoption-review.md#daily-review--10-november-2026).
+
+
+## Upstream follow-through — 9 November 2026
+
+Fresh public HTML, API and Git remain accessible. Main `4c7d98b` has zero
+new commits or paths. One branch, five tags and all public release notes and
+asset records match the prior check. AppImage and OmaStore remain open
+proposals. Historical complete source review and current metadata success
+retain separate records. [Daily comparison](upstream-adoption-review.md#daily-review--9-november-2026) ·
+[Public release](https://github.com/ZacharyZhang-NY/OmaPhoto/releases/tag/v1.4.5)
+
+## Upstream follow-through — 8 November 2026
+
+Fresh public HTML, API and Git remain accessible. Main `4c7d98b` has zero
+new commits or paths. One branch, five tags and all published release notes and
+asset records are stable. AppImage and OmaStore remain open proposals.
+The six-source review preserves the prior complete source baseline.
+[Daily comparison](upstream-adoption-review.md#daily-review--8-november-2026) · [Public release](https://github.com/ZacharyZhang-NY/OmaPhoto/releases/tag/v1.4.5)
+
+## Upstream follow-through — 7 November 2026
+
+Fresh public HTML, API and Git remain accessible. Main `4c7d98b` has zero
+new commits or paths. One branch, five tags and all published notes and asset
+lists are stable. AppImage and OmaStore remain open proposals. No new Omuse gap
+emerged. [Daily comparison](upstream-adoption-review.md#daily-review--7-november-2026) · [Public release](https://github.com/ZacharyZhang-NY/OmaPhoto/releases/tag/v1.4.5)
+
+## Upstream follow-through — 6 November 2026
+
+Fresh public HTML, API and Git remain accessible. Main `4c7d98b` has zero new
+commits or paths, one branch and five stable tag objects. All five release notes
+and asset lists are unchanged. The seven open issues and two open PRs remain in
+scope. AppImage and OmaStore are still proposals. The current collection check
+and prior complete source review have separate timestamps. [Daily comparison](upstream-adoption-review.md#daily-review--6-november-2026) ·
+[1.4.5 release](https://github.com/ZacharyZhang-NY/OmaPhoto/releases/tag/v1.4.5)
+
+## Upstream follow-through — 5 November 2026
+
+Fresh public HTML/API and Git remain accessible. Main4c7d98b unchanged, zero
+commits/paths, one head/five unchanged tags; all five release notes/assets match
+4November,1.4.5 has six assets including checksums. Full open/recent metadata,
+all release-asset pages, workflow-definition records and released-head run freshly
+captured. Outline shapes already supported in Omuse; AppImage/OmaStore PRs remain
+proposals, not new shipped behavior. Historical complete reviewed head/date
+retained; current metadata success recorded separately. No source/package/test or
+app/install/publication change. See the [daily comparison](upstream-adoption-review.md#daily-review--5-november-2026).
+
+## Upstream follow-through — 4 November 2026
+
+Public [OmaPhoto](https://github.com/ZacharyZhang-NY/OmaPhoto) HTML/API and bare Git
+access restored today after repeated404; no cause inferred. Fresh main remains
+`4c7d98b17f80c3cbaecc17ac75c27af74f2f703b`:zero commits/paths from the last complete
+source review, one head/five unchanged tag objects. All five release notes and
+assets match that successful snapshot;1.4.5 has five packages plus SHA256SUMS.
+Current root CMake/licence/README and previously relevant shape/palette blobs
+captured; all open/recent issue/PR metadata, asset pages, workflow definitions and
+released-head runs fetched live. Open OmaStore14/AppImage8 remain proposals;
+issue15's outline shapes already exist in Omuse. No new feature gap found.
+
+Historic reviewed head/date and failed-attempt history retained; fresh metadata
+recovery is recorded separately in `omaphoto-watch.json`. No tests/packages/code
+executed, application/install/dependency or publication change. Cross-source
+findings and qualification next steps are in the [daily adoption review](upstream-adoption-review.md#daily-review--4-november-2026).
+
+**3 November source check:** Fresh public repository/API still 404; current
+source/collections unavailable. Historic successful baselines retained. Repeats
+2 November; no unchanged-source claim or repeated failure alert. Other sources
+were independently checked in the
+[daily review](upstream-adoption-review.md#daily-review--3-november-2026).
+
+**2 November source check:** Fresh public repository/API still 404. Current
+source/collections unavailable; historic successful baselines retained. Repeats
+1 November, not an unchanged-source finding or a new access alert. Other sources
+were checked independently in the
+[daily review](upstream-adoption-review.md#daily-review--2-november-2026).
+
+**1 November source check:** Fresh public repository/API still 404. Current
+source/collections unavailable; historic successful metadata and reviewed head
+retained. Repeats 31 October; no unchanged-source inference or repeated alert.
+Independent checks of other sources completed in the
+[daily review](upstream-adoption-review.md#daily-review--1-november-2026).
+
+**31 October source check:** Fresh public repository/API still 404. Current
+source/collections unavailable; historic successful metadata and reviewed head
+retained. This repeats 30 October and is not an unchanged-source finding or new
+alert. Other sources were checked independently in the
+[daily review](upstream-adoption-review.md#daily-review--31-october-2026).
+
+**30 October source check:** Fresh public repository/API still 404. Current
+source/collections remain unavailable; historic successful metadata and reviewed
+head are retained. This repeats 29 October, not an unchanged-source finding or
+new access alert. Other sources were checked independently in the
+[daily review](upstream-adoption-review.md#daily-review--30-october-2026).
+
+**29 October source check:** Fresh public repository/API still 404. Current source and collections unavailable; historic reviewed head and successful metadata retained. Repeated failure since 28 October; no repeated notification or unchanged-source claim.
+
+**28 October source check:** Fresh repository page and API still 404. Current source/collections unavailable; historic reviewed head and successful baselines retained. This repeats 27 October, so no repeated access-failure alert.
+
+**27 October source check:** Fresh public page and API remain 404; current source/collections cannot be reviewed. Historical reviewed head and successful baselines are retained. This repeats 26 October and needs no repeated failure notification.
+
+**26 October source check:** fresh public page/API still return 404. Preserve the
+last successful source baseline; current source/ref/release/issue/PR/workflow
+coverage is unavailable. This repeats 25 October's access failure, not a no-change
+claim. Other sources were checked independently in the
+[current six-source review](upstream-adoption-review.md#daily-review--26-october-2026).
+
+**25 October source check:** fresh public repository page and API still return 404.
+Retain the prior successful source baseline; current commits/refs/releases/PRs/
+issues/workflows cannot be qualified. This repeats the 24 October failure and
+requires no repeat alert. Independent checks of the other five sources completed;
+see the [current adoption review](upstream-adoption-review.md#daily-review--25-october-2026).
+Omuse's 0.12 release qualification is separate from this research check.
+
+## Current watch — 24 October 2026, upstream still unavailable
+
+Fresh public-page and repository-API requests again return **404**. The cause
+remains unconfirmed. The last reviewed source/release and successful metadata
+identities below are retained; no current code or release comparison is possible.
+This repeats the observed 23 October failure and needs no repeat notification.
+The six-source [adoption review](upstream-adoption-review.md) records useful
+current findings from the accessible repositories. Independent failed-attempt
+metadata is in [the watch record](omaphoto-watch.json); current evidence is under
+`Omuse-release-evidence/upstream-watch-2026-10-24`.
+
+## Historical access check — 10 October 2026
 
 At **02:11 UTC / 10:11 Perth**, fresh unauthenticated requests to the
 [repository page](https://github.com/ZacharyZhang-NY/OmaPhoto) and
