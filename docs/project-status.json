@@ -3,7 +3,7 @@
   "snapshotDate": "2026-12-28",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "0.13.0-dev is a local development preview. The November editor work and Studio changes still need an optimized full run and release qualification. Omuse 0.12.0 is published and installed as normal Omuse, exact runtime 9c684cae4a4ccdb763d036b65adc440cc61419c2. Linux/Windows CI, all seven anonymous public downloads, curl pin, installed payload/preservation and native launcher checks pass. Windows Setup passes 14 native lifecycle checks and is published. Broad hardware/desktop, image quality and power-loss limits remain explicit.",
+  "releaseState": "Omuse 0.13.0 Studio RC1 passed engineering checks on ac24e43. Linux and Windows CI, optimized reader compatibility, local desktop checks and archive verification passed. Gallery latency, real upgrades, Windows Setup and interactive use remain for RC2. Public downloads and the normal installation stay on 0.12.0.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -33,6 +33,12 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "Studio RC1 · 28 December",
+      "value": "0.13.0 RC1 · engineering checks passed",
+      "detail": "Linux passed 1,933 tests and Windows passed 1,890 with zero failures and eight ignored per platform. The optimized compatibility run produced 154 matching exports and six safe refusals. Both candidate archives matched the manifest. Review gallery responsiveness, interactive desktop use and installer upgrades before publication. See docs/release-0130-qualification.md.",
+      "status": "locally-tested"
+    },
     {
       "label": "Windows preview · 28 December",
       "value": "Local 0.13.0-dev installer · Wine checks passed",
@@ -3366,8 +3372,8 @@
           "id": "release-url-advisory-20261123",
           "name": "Resolve url dependency advisory before next candidate",
           "status": "implemented-needs-qualification",
-          "current": "The 0.13.0-dev lockfile resolves one url 2.5.9 and one form_urlencoded 1.2.3. The cached crate checksums match the lockfile. The offline Linux dependency tree and development build passed.",
-          "boundary": "This addresses the November source-version finding in the development branch. Installed and published 0.12.0 are unchanged. Full platform, URL handling, file dialog and packaged release checks remain open. Runtime exposure was not assessed.",
+          "current": "The corrected RC1 source and both package inventories contain one url 2.5.9 and one form_urlencoded 1.2.3. Linux and Windows validation and archive smoke checks passed.",
+          "boundary": "This confirms the packaged versions for RC1. Public 0.12.0 is unchanged. Runtime exposure and a dedicated advisory regression were not assessed.",
           "evidence": [
             "docs/dependency-url-advisory-2026-11-23.md",
             "docs/upstream-adoption-review.md",
