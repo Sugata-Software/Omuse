@@ -339,7 +339,7 @@ impl EditorView {
                     .accessibility_label(task.label())
                     .flex_1()
                     .min_w_0()
-                    .h(px(38.))
+                    .h(px(44.))
                     .px_2()
                     .gap_2()
                     .justify_start()

@@ -1158,12 +1158,12 @@ impl EditorView {
                 let mut layers = div()
                     .id("layers")
                     .debug_selector(|| "layers".into())
-                    .h(px(if self.vector_scene_active() {
-                        (count as f32 * 46. + 8.).clamp(54., 100.)
+                    // Size to the actual rows, including drop targets and any
+                    // effect badges. Scroll only after reaching the panel limit.
+                    .max_h(px(if self.vector_scene_active() {
+                        100.
                     } else {
-                        let limit =
-                            (f32::from(window.viewport_size().height) * 0.30).clamp(132., 320.);
-                        (list.len() as f32 * 48. + 10.).clamp(60., limit)
+                        (f32::from(window.viewport_size().height) * 0.30).clamp(132., 320.)
                     }))
                     .min_h(px(if self.vector_scene_active() { 54. } else { 60. }))
                     .flex_shrink_0()

@@ -482,12 +482,13 @@ impl EditorView {
             return div().into_any_element();
         };
         let t = cx.omarchy().clone();
-        let mut controls = div().flex().flex_col().gap_2().text_sm();
-        let preview_height = if f32::from(window.viewport_size().height) < 720. {
-            96.
-        } else {
-            128.
-        };
+        let compact = f32::from(window.viewport_size().height) < 720.;
+        let mut controls = div()
+            .flex()
+            .flex_col()
+            .gap(px(if compact { 4. } else { 8. }))
+            .text_sm();
+        let preview_height = if compact { 96. } else { 128. };
         let source = range_image(
             "range-source-preview",
             Some(draft.source_preview.clone()),

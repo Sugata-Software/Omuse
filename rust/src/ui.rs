@@ -5942,6 +5942,7 @@ impl EditorView {
         div()
             .flex()
             .flex_col()
+            .flex_shrink_0()
             .child(
                 div()
                     .id(SharedString::from(format!("above-{above_target}")))
