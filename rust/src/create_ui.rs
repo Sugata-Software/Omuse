@@ -211,7 +211,7 @@ impl EditorView {
             .as_ref()
             .map_or(Ok(0), CreateSession::contextual_resident_bytes)?;
         bytes = bytes.saturating_add(self.create.restore.resident_context_bytes()?);
-        // Bounded catalogue/phone thumbnails and one queued thumbnail render
+        // Bounded catalogue/phone thumbnails and one queued decode
         // can coexist with inactive project/editor owners. Reserve rather than
         // interrogating or converting GPUI/GPU images during admission.
         let phone_cached = self
