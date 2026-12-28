@@ -43,21 +43,20 @@ is unsigned and experimental.
 [Create social content](docs/user-guide/create-content.md)
 
 <p align="center">
-  <a href="https://github.com/Sugata-Software/Omuse/raw/refs/heads/main/docs/media/omuse-0.7.0-studio-film.mp4">
-    <img src="docs/media/omuse-0.7.0-studio-film-poster.jpg" alt="Omuse 0.7.0 — Photos. Vectors. Possibility. Watch the two-minute studio film." width="900">
+  <a href="https://github.com/Sugata-Software/Omuse/raw/refs/heads/main/docs/media/omuse-0.13.0-studio-film.mp4">
+    <img src="docs/media/omuse-0.13.0-studio-film-poster.jpg" alt="Watch Nature Studies, the 58-second Omuse Studio 0.13.0 film" width="900">
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Sugata-Software/Omuse/raw/refs/heads/main/docs/media/omuse-0.7.0-studio-film.mp4"><strong>&#9654; Watch the two-minute Omuse 0.7.0 film</strong></a>
+  <a href="https://github.com/Sugata-Software/Omuse/raw/refs/heads/main/docs/media/omuse-0.13.0-studio-film.mp4"><strong>&#9654; Watch Omuse Studio 0.13.0 in 58 seconds</strong></a>
   &middot;
-  <a href="docs/media/omuse-0.7.0-studio-film.md">Chapters, transcript &amp; credits</a>
+  <a href="docs/media/omuse-0.13.0-studio-film.md">Chapters, transcript &amp; credits</a>
 </p>
 
-This historical **0.7.0** film shows four real photo before/after edits, vector and tracing controls,
-branded pages, native motion and content exports. The film combines actual
-application captures and Omuse-rendered artwork with editorial animation.
-Its AI segment is an offline interface tour.
+See a lake, a flower and the Aurora illustration become three editable posters
+in **Nature Studies**. The film combines Linux captures of Omuse 0.13.0 with
+native renders and animation.
 
 Omuse is a native image editor built in Rust with GPUI and designed
 to feel at home on Omarchy. It combines a compact studio interface with layered
