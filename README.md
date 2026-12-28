@@ -15,6 +15,23 @@ reviewed Linux bundles are also available. Windows remains unsigned experimental
 
 **[Install on Linux](#linux)** · **[Download for Windows](#windows-experimental)**
 
+### A first look at Omuse 0.13
+
+Pick colours straight from your artwork, browse editable templates by shape
+and move between **Edit**, **Create** and **Ask Omuse** with the same document open.
+
+[![Omuse 0.13 development preview on Linux showing the Aurora illustration and its sampled palette](docs/media/omuse-0.13-studio.png)](https://github.com/Sugata-Software/Omuse/blob/feature/0.13-studio/docs/studio-preview.md)
+
+[**Explore the Studio preview**](https://github.com/Sugata-Software/Omuse/blob/feature/0.13-studio/docs/studio-preview.md) ·
+[Preview source](https://github.com/Sugata-Software/Omuse/tree/feature/0.13-studio) ·
+[Sample artwork](docs/media/aurora.svg)
+
+**0.13.0-dev is a source preview.** The Linux and Windows downloads above
+install 0.12.0. Use copies when testing the preview. Projects that require
+format 20 cannot be reopened in 0.12.0.
+
+### Current release
+
 **0.12.0: [Precision, kept editable](https://github.com/Sugata-Software/Omuse/releases/tag/v0.12.0)**
 — retained Native16 photo development, portable colour looks, clearer save/removal
 review and direct vector controls, with experimental guided local masks.

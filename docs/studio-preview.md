@@ -1,10 +1,18 @@
 # Omuse 0.13.0 development preview
 
-The current release remains **0.12.0**. This branch includes the November editor
-work and a first pass at the Studio interface. To try it on Linux from this checkout
-with the [development prerequisites](../README.md), run
+**0.13.0-dev** brings editing, page design and the optional assistant together.
+The [published Linux and Windows downloads](https://github.com/Sugata-Software/Omuse/releases/tag/v0.12.0)
+still install 0.12.0. The Windows preview installer is a private test build.
+
+![The Linux editor showing a striped sunset and eight sampled colours](media/omuse-0.13-studio.png)
+
+## Try the preview on Linux
+
+With the [development prerequisites](../README.md) installed, run
 
 ```sh
+git clone --branch feature/0.13-studio --single-branch https://github.com/Sugata-Software/Omuse.git Omuse-preview
+cd Omuse-preview
 cargo build --locked --manifest-path rust/Cargo.toml
 ./scripts/preview-studio.sh
 ```
@@ -20,6 +28,8 @@ accessibility labels and roles, it requires [project format 20](project-format.m
 Omuse 0.12.0 cannot reopen that project. Copy the whole project directory first.
 
 ## A quick tour
+
+![New document showing Square, Portrait, Story and Widescreen presets](media/omuse-0.13-new-document.png)
 
 1. Try **Ctrl+N**. Select an illustrated canvas size, then adjust the pixel
    dimensions. Only **Create** replaces the current canvas. The illustration
@@ -37,6 +47,10 @@ Omuse 0.12.0 cannot reopen that project. Copy the whole project directory first.
    brand kit to live page objects.
 5. **Ask Omuse** keeps tasks, references and review in the editor. Check
    **Connections** for availability. Choosing a task does not send a request.
+
+Both images show the running Linux preview. The [Aurora sample](media/aurora.svg)
+is original artwork provided under the repository licence. To try the same
+palette, export the SVG as a PNG, then open it in Omuse.
 
 The illustration and palette take their cues from [Sugata Software](https://sugata.com.au/).
 They ship with the editor. The desktop theme still controls the tools and panels.
