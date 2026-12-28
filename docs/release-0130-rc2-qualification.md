@@ -1,7 +1,8 @@
-# Omuse 0.13.0 Studio RC2
+# Omuse 0.13.0 Studio qualification and publication
 
-**28 December 2026** · Candidate testing only. The public release and
-installer pin remain at [0.12.0](releases/v0.12.0.md).
+**28 December 2026** · [Public pre-release](https://github.com/Sugata-Software/Omuse/releases/tag/v0.13.0)
+from the final RC2 runtime. [Versioned notes](releases/v0.13.0.md) ·
+[Downloads](downloadable-releases.md)
 
 [Runtime source](https://github.com/Sugata-Software/Omuse/commit/67b40502da6bc222ddd1bd554ba444dd342b3daa) ·
 [Linux and Windows validation](https://github.com/Sugata-Software/Omuse/actions/runs/52247848201) ·
@@ -118,11 +119,20 @@ bytes with SHA-256
 Setup uses the normal Omuse application identity. Running it upgrades an
 existing per-user installation.
 
+## Publication
+
+[Source and notes](https://github.com/Sugata-Software/Omuse/actions/runs/52256377200) ·
+[Application archives](https://github.com/Sugata-Software/Omuse/actions/runs/52256485745) ·
+[Windows installer](https://github.com/Sugata-Software/Omuse/actions/runs/52256717381)
+
+The public tag and source installer select `67b40502da6bc222ddd1bd554ba444dd342b3daa`.
+The published notes matched the reviewed file. All seven assets were fetched
+anonymously and matched the recorded sizes and SHA-256 digests. The manifest,
+installer receipt and both checksum files matched byte for byte. Adding Setup
+preserved the original four download asset IDs.
+
 ## Release boundary
 
 Windows 10/11 user sessions, physical mixed-DPI displays, standard-user
 installation prompts and SmartScreen behavior remain unverified. The
-installer is unsigned. Keep the experimental label and distinguish the
-hosted desktop test from a hardware trial. Follow the [release policy](releases/README.md)
-for version pins, notes, publication and anonymous download checks. A runtime
-change requires fresh validation.
+installer is unsigned. Windows remains experimental. The automated tests used a hosted Windows Server 2025 desktop.

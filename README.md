@@ -15,37 +15,27 @@ reviewed Linux bundles are also available. Windows remains unsigned experimental
 
 **[Install on Linux](#linux)** · **[Download for Windows](#windows-experimental)**
 
-### A first look at Omuse 0.13
+### [Omuse 0.13.0 — Studio](https://github.com/Sugata-Software/Omuse/releases/tag/v0.13.0)
 
 Pick colours straight from your artwork, browse editable templates by shape
 and move between **Edit**, **Create** and **Ask Omuse** with the same document open.
 
-[![Omuse 0.13 development preview on Linux showing the Aurora illustration and its sampled palette](docs/media/omuse-0.13-studio.png)](https://github.com/Sugata-Software/Omuse/blob/feature/0.13-studio/docs/studio-preview.md)
+[![Omuse Studio on Linux with the Aurora illustration and its sampled palette](docs/media/omuse-0.13-studio.png)](docs/studio-preview.md)
 
-[**Explore the Studio preview**](https://github.com/Sugata-Software/Omuse/blob/feature/0.13-studio/docs/studio-preview.md) ·
-[Preview source](https://github.com/Sugata-Software/Omuse/tree/feature/0.13-studio) ·
-[Sample artwork](docs/media/aurora.svg)
+[**Take the Studio tour**](docs/studio-preview.md) ·
+[Release notes](docs/releases/v0.13.0.md) ·
+[Sample artwork](docs/media/aurora.svg) ·
+[Project overview](docs/project-guide.md)
 
-**0.13.0-dev is a source preview.** The Linux and Windows downloads above
-install 0.12.0. Use copies when testing the preview. Projects that require
-format 20 cannot be reopened in 0.12.0.
+**Before upgrading**, keep a copy of projects you may need to edit in 0.12.0.
+Edge-connected trace settings and retained SVG accessibility metadata require
+[project format 20](docs/project-format.md), which older versions cannot open.
 
-### Current release
-
-**0.12.0: [Precision, kept editable](https://github.com/Sugata-Software/Omuse/releases/tag/v0.12.0)**
-— retained Native16 photo development, portable colour looks, clearer save/removal
-review and direct vector controls, with experimental guided local masks.
-[Explore what’s new](#new-in-0120) ·
-[Follow the illustrated guide](docs/user-guide/editor-quality.md) ·
-[Browse the product overview](docs/project-guide.md).
-
-> **Tested source, reviewed packages.** Exact public runtime
-> [`9c684cae4a4ccdb763d036b65adc440cc61419c2`](https://github.com/Sugata-Software/Omuse/commit/9c684cae4a4ccdb763d036b65adc440cc61419c2)
-> passed [Linux and Windows validation](https://github.com/Sugata-Software/Omuse/actions/runs/40161067985):
-> 1,881 Linux and 1,838 Windows application cases, zero failures and eight ignored
-> on each platform. Package, native desktop, installation and public download
-> checks have separate receipts in the [0.12 release record](docs/release-0120-qualification.md).
-> Linux remains a pre-release; Windows is unsigned experimental.
+The [tested runtime](https://github.com/Sugata-Software/Omuse/commit/67b40502da6bc222ddd1bd554ba444dd342b3daa) passed
+[1,934 Linux tests and 1,891 Windows tests](https://github.com/Sugata-Software/Omuse/actions/runs/52247848201).
+See the [qualification record](docs/release-0130-rc2-qualification.md) for
+desktop checks, upgrades and limitations. Linux is a pre-release and Windows
+is unsigned and experimental.
 
 **[Read the user manual](docs/user-guide/README.md)** ·
 [Edit a photo](docs/user-guide/photo-editing.md) ·
@@ -111,19 +101,19 @@ if system packages need installing.
 Run the command as your normal desktop user; do not prefix it with `sudo`.
 The installer selects a pinned [tested source revision](docs/install.md#tested-source-channel),
 rather than automatically building every application change on `main`.
-The published installer selects the qualified **0.12.0** runtime. The normal
-Omarchy installation passed payload, prior-generation and profile-preservation
-checks; see the [release record](docs/release-0120-qualification.md).
+The installer selects the **0.13.0** runtime. An isolated upgrade from
+0.12.0, rollback and second upgrade passed the
+[project and profile checks](docs/release-0130-rc2-qualification.md).
 
 The installer script itself is downloaded from `main`.
 
 **The current installer builds from source.** Allow time for the first build
 and about 12 GB of free disk space. Later installs reuse the build cache.
 For an already-built application, use the
-[reviewed Linux archive](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-linux-x86_64.tar.gz)
-and [checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-SHA256SUMS)
+[reviewed Linux archive](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-linux-x86_64.tar.gz)
+and [checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-SHA256SUMS)
 with the [archive installation guide](docs/downloadable-releases.md).
-The **38.9 MB** archive and its published checksums are verified against the
+The **39.1 MB** archive and its published checksums are verified against the
 reviewed build. Camera RAW, subject selection and dependency notices stay together.
 The curl command uses the source-build path; you can
 [inspect it](install.sh) before running it.
@@ -143,27 +133,27 @@ and troubleshooting.
 
 ### Windows (experimental)
 
-**[Download the Windows installer](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-windows-x86_64-setup.exe)** ·
-[Installer checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-windows-x86_64-setup.exe.sha256) ·
+**[Download the Windows installer](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64-setup.exe)** ·
+[Installer checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64-setup.exe.sha256) ·
 [Setup guide](docs/windows-installer.md)
 
 For **Windows 10/11 on Intel/AMD x64**. No Rust or Visual Studio required.
 
-1. Download and run **omuse-0.12.0-windows-x86_64-setup.exe** (**20.1 MB**).
+1. Download and run **omuse-0.13.0-windows-x86_64-setup.exe** (**20.3 MB**).
 2. Follow the setup wizard; add a desktop shortcut if you want one.
 3. Open **Omuse** from the Start menu.
 
 Setup installs for your account without requesting administrator rights. To
 update, save your work, close Omuse and run the newer installer. Uninstall through
 Windows **Settings → Apps**; projects, settings and recovery files are preserved.
-The [0.12 setup workflow](https://github.com/Sugata-Software/Omuse/actions/runs/40163791906)
+The [0.13 setup workflow](https://github.com/Sugata-Software/Omuse/actions/runs/52252042838)
 passed all 14 native lifecycle checks, including fresh install, an actual
-0.11 → 0.12 upgrade, repair, downgrade refusal and uninstall with project/settings
+0.12 → 0.13 upgrade, repair, downgrade refusal and uninstall with project/settings
 preservation. [Published installer verification](docs/windows-installer.md#build-and-verification)
 records its exact payload, checksums and anonymous download readback.
 
-Prefer portable? [Download the complete ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-windows-x86_64.zip)
-([ZIP checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-SHA256SUMS)),
+Prefer portable? [Download the complete ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64.zip)
+([ZIP checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-SHA256SUMS)),
 extract it into a new folder and run **omuse.exe** with **lib**, **models** and
 **licenses** beside it. Keep the previous complete folder when updating.
 The installer wraps the same reviewed portable application. Both downloads and
@@ -181,7 +171,7 @@ Photo editing and Camera RAW are included. These features have extra requirement
 The Windows installer and ZIP are **experimental and unsigned**, so SmartScreen may show a
 warning. Live Windows AI generation/editing and clean-machine acceptance remain
 unqualified; detecting a signed-in CLI does not establish that an AI task works.
-Both 0.12.0 packages include their reviewed dependency notices. Optional
+Both 0.13.0 packages include their reviewed dependency notices. Optional
 EfficientSAM-Ti weights remain a separate explicit download.
 
 See the [Windows build notes](rust/README.md#build-on-windows-in-development) for
@@ -189,7 +179,16 @@ connection requirements and known limits.
 
 ## Highlights
 
-### New in 0.12.0
+### New in 0.13.0
+
+- Open **Create → Design** to filter 20 editable templates. Click one to add
+  a page and switch pages with **Alt+Page Up** or **Alt+Page Down**.
+- Sample a palette from your artwork, check the histogram in Develop and
+  keep the photo in view while adjusting Camera Raw settings.
+- Trace the background from the edges to preserve enclosed details. Export
+  16-bit PNG and TIFF files to a chosen RGB ICC profile.
+
+### Earlier in 0.12.0
 
 Develop photos and refine artwork while retaining the source, editable controls
 and a clear review-before-Keep workflow. These features share the native canvas,
@@ -485,7 +484,7 @@ retained Native16 path has its own recipe semantics. See
 [recipe compatibility](docs/user-guide/photo-vector-development.md#keep-a-compatible-original).
 
 Retained layout introduced in **0.11** requires document format 15.
-**0.12** adds selective retained-feature requirements:
+Omuse 0.12 and 0.13 select the document format according to retained content.
 
 | Retained content | Minimum document format |
 | --- | --- |
@@ -493,6 +492,7 @@ Retained layout introduced in **0.11** requires document format 15.
 | Embedded `.cube` colour looks | 17 |
 | Perceptual/dithered paints or inert SVG application metadata / scene 6 | 18 |
 | Native16 Camera Raw recipe nodes, including disabled/zero-opacity nodes | 19 |
+| Edge-connected trace settings or SVG accessibility labels and roles | 20 |
 
 The writer chooses the highest required version across the document. Ordinary
 retained 16-bit source images alone keep format 10; older byte-compatible recipes

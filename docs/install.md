@@ -39,15 +39,26 @@ from source**. Reviewed application archives have a separate
 
 ## Tested source channel
 
-### Current source channel — 0.12.0
+### Current source channel — 0.13.0
 
-The curl installer selects exact tested public runtime
+The installer selects [Omuse 0.13.0 Studio](https://github.com/Sugata-Software/Omuse/commit/67b40502da6bc222ddd1bd554ba444dd342b3daa).
+See the [release notes](releases/v0.13.0.md) and
+[upgrade tests](release-0130-rc2-qualification.md). The Linux archive passed
+an isolated 0.12.0 upgrade, rollback and second upgrade. Windows Setup
+passed all 14 lifecycle checks on Windows Server 2025.
+
+Keep a separate copy of the entire project directory before using features
+that require [format 20](project-format.md). Rolling back the application
+leaves existing projects in their saved format.
+
+### Historical 0.12.0 source and installed qualification
+
+The 0.12.0 installer selected tested public runtime
 [`9c684cae4a4ccdb763d036b65adc440cc61419c2`](https://github.com/Sugata-Software/Omuse/commit/9c684cae4a4ccdb763d036b65adc440cc61419c2).
 [Validation 40161067985](https://github.com/Sugata-Software/Omuse/actions/runs/40161067985)
 passed 1,881 Linux and 1,838 Windows application cases, zero failures and eight
 ignored on each platform. Optional external-file early returns and 20 dependency
-helper tests per platform are counted separately. The usual command builds this
-pinned source, rather than every ongoing change on main.
+helper tests per platform are counted separately. This pin applied to the 0.12.0 release.
 
 Both exact archives pass their package/native-runner checks. The Linux archive
 also passes 24 scripted native checks on each of Wayland and XWayland. Actual

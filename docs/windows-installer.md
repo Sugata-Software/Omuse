@@ -1,12 +1,12 @@
 # Install Omuse on Windows
 
-**[Download Omuse 0.12.0 Setup](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-windows-x86_64-setup.exe)**
-— 20.1 MB (20,057,949 bytes), Windows x64, unsigned experimental.
-[Checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-windows-x86_64-setup.exe.sha256) ·
-[Portable ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.12.0/omuse-0.12.0-windows-x86_64.zip)
+**[Download Omuse 0.13.0 Setup](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64-setup.exe)**
+— 20.3 MB (20,340,993 bytes), Windows x64, unsigned experimental.
+[Checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64-setup.exe.sha256) ·
+[Portable ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64.zip)
 
-The 0.12 setup wizard passed all 14 automated native lifecycle checks on
-25 October 2026. Windows remains unsigned experimental.
+The 0.13 setup wizard passed all 14 automated native lifecycle checks on
+28 December 2026. Windows remains unsigned experimental.
 
 ## Setup experience
 
@@ -55,45 +55,43 @@ model or connect provider accounts.
 
 ## Keep a compatible project master
 
-Omuse 0.12 can retain project features requiring document formats 16–19:
-editable vector clipping, embedded colour looks, advanced paints or SVG
-metadata, and Native16 Camera Raw recipe nodes. Omuse 0.11 and older cannot read
-those newer project formats. Keep the editable 0.12 `.omuse` master and export a
-separate raster copy (PNG/TIFF) for an older application. Save As alone does not
-remove newer retained features. Installing or uninstalling an app version does
-not convert project files.
+Keep a separate copy of the entire editable project before using
+edge-connected trace settings or retained SVG accessibility metadata. They
+require [format 20](project-format.md). Omuse 0.12.0 cannot open those
+projects. Export PNG or TIFF for an older app when it only needs the image.
+Installing or removing Omuse leaves the project format unchanged.
 
 ## Build and verification
 
-The 0.12.0 setup wraps the **exact published, reviewed Windows
+The 0.13.0 setup wraps the **exact published, reviewed Windows
 ZIP** from public source
-[`9c684cae4a4ccdb763d036b65adc440cc61419c2`](https://github.com/Sugata-Software/Omuse/commit/9c684cae4a4ccdb763d036b65adc440cc61419c2).
+[`67b40502da6bc222ddd1bd554ba444dd342b3daa`](https://github.com/Sugata-Software/Omuse/commit/67b40502da6bc222ddd1bd554ba444dd342b3daa).
 The reviewed ZIP SHA-256 is
-`c0ea2b218ab80962e219dbfdfe912bd373ccb025f562d3e3a5b41c7c4825884b`;
+`94120c441a3188692baefe4d83ffde271a36a1975264fc071c46481b54801bf0`;
 its packaged executable SHA-256 is
-`a550a1ae06596413a37db4cfd190117f20adf7d4e4cbccee3cfdf3c2fdb408f3`.
+`43846d29db35d96fb2f8e6d2184cec51172571173254f6d865dfac0c03483486`.
 The setup builder verifies that declaration before compilation. It does not
 rebuild the application or change its release tag.
 
 The Windows workflow built old/current installers and checked actual install,
-0.11 → 0.12 upgrade, same-version repair, downgrade refusal, shortcut targets,
+0.12 → 0.13 upgrade, same-version repair, downgrade refusal, shortcut targets,
 Add/Remove Programs registration, installed editing journey, DLL loading,
 uninstall and preservation of project/profile sentinels. The reviewed receipt
 binds the compiler, installer, portable archive and native smoke hashes to
 the exact packaging commit and CI run. Windows Server CI does not establish
 interactive Windows 10/11, clean standard-user, SmartScreen or live AI behavior.
 
-[Native Windows build 40163791906](https://github.com/Sugata-Software/Omuse/actions/runs/40163791906),
+[Native Windows build 52252042838](https://github.com/Sugata-Software/Omuse/actions/runs/52252042838),
 attempt 1, passed all 14 lifecycle checks. The
-[reviewed receipt](releases/installers/v0.12.0.json) binds the 20,057,949-byte
-`omuse-0.12.0-windows-x86_64-setup.exe`, SHA-256
-`1e88601c148b0fd94fc7a832e7bbb62a91e7c16e6796c7efc3dc7b2c1112e990`,
+[reviewed receipt](releases/installers/v0.13.0.json) binds the 20,340,993-byte
+`omuse-0.13.0-windows-x86_64-setup.exe`, SHA-256
+`91e89e84e57db834cf6b146f07e53f178cacc767ada205f7f3870cfa52b7d6c6`,
 to the exact portable payload, pinned Inno Setup 6.7.1 compiler and native smoke
-receipt. [Publication 40163989927](https://github.com/Sugata-Software/Omuse/actions/runs/40163989927)
+receipt. [Publication 52256717381](https://github.com/Sugata-Software/Omuse/actions/runs/52256717381)
 succeeded. Anonymous downloads of all seven release files matched their reviewed
 sizes and SHA-256 hashes; setup receipt and checksum bytes matched exactly.
 The runtime tag, numbered notes and original archive assets remain unchanged.
-The prior 0.11 release and all its asset identities are preserved.
+See the [previous installer receipt](releases/installers/v0.12.0.json) for 0.12.0.
 
 Publication is a separate, explicit step after reviewing the generated receipt
 under `docs/releases/installers/vX.Y.Z.json`. It adds the installer, its receipt
@@ -103,7 +101,7 @@ notes, tag or other assets.
 Local packaging on Windows with Inno Setup 6 and Python:
 
 ```powershell
-./scripts/package-windows-installer.ps1 -Version 0.12.0 -Output candidate
+./scripts/package-windows-installer.ps1 -Version 0.13.0 -Output candidate
 ```
 
 The builder downloads only the declared portable release; `-Archive PATH` uses

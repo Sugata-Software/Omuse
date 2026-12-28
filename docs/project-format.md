@@ -4,15 +4,14 @@ Every new editable project uses **`.omuse`**, including single canvases and
 multi-page Create collections. Both are directory packages: copy or back up the
 whole directory. Readers identify the contents, not just the filename suffix.
 
-| Package | Manifest | Published 0.12.0 write version |
+| Package | Manifest | Published 0.13.0 write version |
 | --- | --- | --- |
-| Single canvas | `manifest.json`, `com.compositor.project` | 10–19, according to retained features |
+| Single canvas | `manifest.json`, `com.compositor.project` | 10–20, according to retained features |
 | Create collection | `project.json`, `com.omuse.create-project` | 2 |
 
-The writer selects a version for the retained content below. Versions 16–19
-are supported by published 0.12.0. Version 20 is new development work and needs
-the newer reader. Published 0.11.0 wrote versions 10–15. Keep originals before
-using unreleased features; `.omuse` remains the editable master.
+Version 20 requires Omuse 0.13.0 or later. Omuse 0.12.0 reads versions
+10–19 and 0.11.0 reads versions 10–15. Keep a copy before using newer
+features if you need to return to an earlier version.
 
 | Document version | Required retained content |
 | --- | --- |
@@ -20,7 +19,7 @@ using unreleased features; `.omuse` remains the editable master.
 | 17 | Embedded `.cube` colour-look tables |
 | 18 | Perceptual/dithered gradient semantics or inert SVG application metadata / scene 6 |
 | 19 | `Native16V1` Camera Raw recipe nodes, including disabled or zero-opacity nodes |
-| 20 · development | Edge-connected retained trace settings, or retained SVG `aria-label` / `role` attributes |
+| 20 | Edge-connected retained trace settings, or retained SVG `aria-label` / `role` attributes |
 
 The writer selects the highest required version across all layers, including
 nested groups and collection pages. A 0.12.0 reader reports `Unsupported project version 20`;

@@ -11,7 +11,22 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
-## Published 0.12.0
+## Published 0.13.0 — Studio
+
+[Omuse 0.13.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.13.0) ships
+[the tested Studio runtime](https://github.com/Sugata-Software/Omuse/commit/67b40502da6bc222ddd1bd554ba444dd342b3daa).
+
+- [Linux x86_64 archive, 39.1 MB](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-linux-x86_64.tar.gz)
+- [Windows x64 Setup, 20.3 MB](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64-setup.exe) · [Setup checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64-setup.exe.sha256) · [Build receipt](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-installer.json)
+- [Windows x64 portable ZIP, 27.4 MB](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64.zip)
+- [Archive checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-SHA256SUMS) · [Download manifest](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-downloads.json)
+
+Both platforms are pre-release. Windows remains unsigned and experimental.
+See [Linux installation](install.md), [Windows Setup](windows-installer.md)
+and the [qualification record](release-0130-rc2-qualification.md).
+Keep a copy of projects before using features that require format 20.
+
+## Published 0.12.0 — historical
 
 [Omuse 0.12](https://github.com/Sugata-Software/Omuse/releases/tag/v0.12.0) uses
 exact runtime [`9c684cae4a4ccdb763d036b65adc440cc61419c2`](https://github.com/Sugata-Software/Omuse/commit/9c684cae4a4ccdb763d036b65adc440cc61419c2).
