@@ -201,8 +201,9 @@ impl EditorView {
                         .text_ellipsis()
                         .child(format!("{} × {}", template.width, template.height)),
                 )
-                .on_click(cx.listener(move |this, _, _, cx| {
+                .on_click(cx.listener(move |this, _, window, cx| {
                     let result = this.add_template_page(template_id, cx);
+                    this.focus.focus(window, cx);
                     this.create_error(result, cx);
                 }));
                 row = row.child(gpui_omarchy::with_tooltip(

@@ -573,3 +573,37 @@ fn studio_gallery_filters_are_reversible_and_do_not_add_pages(cx: &mut TestAppCo
         assert_eq!(v.editor.undo_depth(), 0);
     });
 }
+
+#[gpui_kit::test]
+fn studio_template_click_restores_page_shortcuts(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    cx.update(bind_keys);
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        let mut v = EditorView::new(None, window, cx);
+        v.dialog = Dialog::None;
+        v.create.template_previews.images.insert(
+            "editorial-quote".into(),
+            render_image(&image::RgbaImage::new(16, 16)),
+        );
+        v
+    });
+    cx.simulate_resize(size(px(800.), px(600.)));
+    draw(cx);
+    click(cx, "workspace-create");
+    click(cx, "create-templates");
+    click(cx, "create-template-editorial-quote");
+    let active = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| {
+            let v = view.read(cx);
+            assert!(v.focus.is_focused(window));
+            let project = &v.create.session.as_ref().unwrap().project;
+            assert_eq!(project.page_ids().len(), 2);
+            project.active_page_id().to_string()
+        })
+    };
+    let added = active(cx);
+    cx.simulate_keystrokes("alt-pageup");
+    assert_ne!(active(cx), added);
+    cx.simulate_keystrokes("alt-pagedown");
+    assert_eq!(active(cx), added);
+}
