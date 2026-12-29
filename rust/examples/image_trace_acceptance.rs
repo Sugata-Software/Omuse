@@ -42,6 +42,7 @@ fn options(mode: TraceMode) -> TraceOptions {
         smoothing: 0.6,
         corner_preservation: 0.5,
         speckle_area: 4,
+        clean_scan: false,
         omit_white: true,
         omit_background: false,
         removal_scope: Default::default(),
