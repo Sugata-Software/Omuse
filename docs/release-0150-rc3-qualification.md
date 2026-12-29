@@ -1,8 +1,16 @@
-# Omuse 0.15.0 RC3 qualification
+# Omuse 0.15.0 qualification
 
-**29 December 2026** · Candidate for a numbered pre-release. Windows x64
-remains experimental and unsigned. This report covers the reviewed builds
-before publication.
+**29 December 2026** · [Omuse 0.15.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.15.0)
+was published as a pre-release. Windows x64 remains experimental and unsigned.
+
+## Publication
+
+The [source publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52512360230)
+tagged the tested RC3 runtime. The [archive publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52512521161)
+and [Setup publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52512736140)
+attached seven files. Public downloads matched the reviewed files byte for
+byte. The [Sugata Tape Edition](https://sugata.com.au/#omuse) links to the
+verified Linux archive, Windows Setup and portable ZIP.
 
 ## Source and checks
 

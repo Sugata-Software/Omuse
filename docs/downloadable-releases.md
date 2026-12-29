@@ -11,7 +11,7 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
-## Reviewed 0.15.0 — Photo, Vector and Create
+## Published 0.15.0 — Photo, Vector and Create
 
 [Release notes](releases/v0.15.0.md) · [Archive manifest](releases/downloads/v0.15.0.json) ·
 [Windows Setup receipt](releases/installers/v0.15.0.json) · [Qualification](release-0150-rc3-qualification.md)
