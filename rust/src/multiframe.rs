@@ -563,7 +563,66 @@ pub fn focus_stack(frames: &[FocusFrame], options: MultiImageOptions) -> Result<
     })
 }
 
+/// Estimate the bracket in relative EV from median linear-light luminance.
+/// Use the middle exposure as a reference irrespective of filename order.
+pub fn estimate_stops(
+    frames: &[TiledRgba16],
+    cancel: Option<&CancellationToken>,
+) -> Result<Vec<f32>> {
+    ensure!(
+        (2..=MAX_MULTI_IMAGE_FRAMES).contains(&frames.len()),
+        "Choose at least two bracketed images"
+    );
+    let mut stops = vec![];
+    for frame in frames {
+        let mut samples = vec![];
+        let (w, h) = frame.dimensions();
+        let stride = w.max(h).div_ceil(256).max(1) as usize;
+        for y in (0..h).step_by(stride) {
+            check_cancel(cancel)?;
+            for x in (0..w).step_by(stride) {
+                let [r, g, b, a] = frame.get_pixel(x, y).0;
+                if a < 32768 {
+                    continue;
+                }
+                let [r, g, b] = crate::precision::convert_rgb(
+                    [r, g, b].map(|c| c as f32 / 65535.),
+                    frame.working_space(),
+                    WorkingSpace::LinearSrgb,
+                );
+                samples.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
+            }
+        }
+        ensure!(!samples.is_empty(), "No opaque samples for HDR estimation");
+        let mid = samples.len() / 2;
+        let median = *samples.select_nth_unstable_by(mid, f32::total_cmp).1;
+        ensure!(
+            (0.0001..0.995).contains(&median),
+            "Clipped HDR bracket. Enter exposure stops manually."
+        );
+        stops.push(median.log2());
+    }
+    let mut sorted = stops.clone();
+    sorted.sort_by(f32::total_cmp);
+    let base = (sorted[(sorted.len() - 1) / 2] + sorted[sorted.len() / 2]) * 0.5;
+    Ok(stops.into_iter().map(|ev| ev - base).collect())
+}
+
 pub fn panorama(frames: &[TiledRgba16], options: MultiImageOptions) -> Result<MultiImageResult> {
+    stitch(frames, options, false)
+}
+/// Register consecutive frames so the full sweep can exceed one search radius.
+pub fn panorama_sequence(
+    frames: &[TiledRgba16],
+    options: MultiImageOptions,
+) -> Result<MultiImageResult> {
+    stitch(frames, options, true)
+}
+fn stitch(
+    frames: &[TiledRgba16],
+    options: MultiImageOptions,
+    sequential: bool,
+) -> Result<MultiImageResult> {
     ensure!(!frames.is_empty(), "panorama needs at least one frame");
     ensure!(
         frames.len() <= MAX_MULTI_IMAGE_FRAMES,
@@ -607,8 +666,12 @@ pub fn panorama(frames: &[TiledRgba16], options: MultiImageOptions) -> Result<Mu
         score: 1.,
         overlap: u64::from(width) * u64::from(height),
     }];
-    for frame in frames.iter().skip(1) {
-        alignments.push(align_translation(&frames[0], frame, options.clone())?);
+    for (i, frame) in frames.iter().enumerate().skip(1) {
+        let anchor = if sequential { i - 1 } else { 0 };
+        let mut shift = align_translation(&frames[anchor], frame, options.clone())?;
+        shift.dx += alignments[anchor].dx;
+        shift.dy += alignments[anchor].dy;
+        alignments.push(shift);
     }
     let min_x = alignments.iter().map(|a| a.dx).min().unwrap_or(0).min(0);
     let min_y = alignments.iter().map(|a| a.dy).min().unwrap_or(0).min(0);
@@ -920,4 +983,45 @@ mod tests {
         );
         assert!(error.is_err());
     }
+}
+#[test]
+fn auto_hdr_bracket_and_sequential_panorama() {
+    let frames: Vec<_> = (0..3)
+        .map(|n| {
+            let mut image = TiledRgba16::new(40, 24, WorkingSpace::LinearSrgb).unwrap();
+            for y in 0..24 {
+                for x in 0..40 {
+                    let v =
+                        (((x + 4 * n) * 51 + y * 17 + (x + 4 * n) * y * 3) % 5100 + 2000) as u16;
+                    image.set_pixel(x, y, Rgba16([v, v, v, 65535])).unwrap();
+                }
+            }
+            image
+        })
+        .collect();
+    let merged = panorama_sequence(
+        &frames,
+        MultiImageOptions {
+            max_shift: 5,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(merged.image.dimensions(), (48, 24));
+    let mut bracket = vec![frames[0].clone(); 3];
+    for (i, frame) in bracket.iter_mut().enumerate() {
+        for y in 0..24 {
+            for x in 0..40 {
+                let v = frame.get_pixel(x, y).0[0] << i;
+                frame.set_pixel(x, y, Rgba16([v, v, v, 65535])).unwrap();
+            }
+        }
+    }
+    let ev = estimate_stops(&bracket, None).unwrap();
+    for (actual, expected) in ev.iter().zip([-1., 0., 1.]) {
+        assert!((actual - expected).abs() < 0.001)
+    }
+    let token = CancellationToken::new();
+    token.cancel();
+    assert!(estimate_stops(&bracket, Some(&token)).is_err());
 }

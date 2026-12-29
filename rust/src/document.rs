@@ -1509,7 +1509,7 @@ where
     validate_guides(&Value::Object(manifest.clone()), write_version)?;
     let data = serde_json::to_vec_pretty(&manifest)?;
     ensure!(data.len() as u64 <= MAX_MANIFEST, "Manifest too large");
-    write_package(path, &data, &flat, before_publish, metadata_template)
+    write_package(doc, path, &data, &flat, before_publish, metadata_template)
 }
 
 struct Staging(PathBuf, bool, Option<PathBuf>);
@@ -1522,6 +1522,7 @@ impl Drop for Staging {
 }
 
 fn write_package<F>(
+    doc: &Document,
     path: &Path,
     manifest: &[u8],
     layers: &[(&Layer, Option<&str>)],
@@ -1618,6 +1619,20 @@ where
                 .save_with_format(&file, ImageFormat::Png)?;
             crate::durable_fs::sync_path(file)?;
         }
+    }
+    // Optional navigation artwork is outside the editable layer manifest.
+    // Bound the extra composite and avoid upscaling small documents.
+    if u64::from(doc.width) * u64::from(doc.height) <= 16_000_000 {
+        let pixels = crate::raster::composite(doc);
+        let scale = (192. / doc.width.max(doc.height) as f64).min(1.);
+        let thumbnail = image::imageops::thumbnail(
+            &pixels,
+            (doc.width as f64 * scale).round().max(1.) as u32,
+            (doc.height as f64 * scale).round().max(1.) as u32,
+        );
+        let path = stage.0.join("thumbnail.png");
+        thumbnail.save_with_format(&path, ImageFormat::Png)?;
+        crate::durable_fs::sync_path(&path)?;
     }
     let mut file = OpenOptions::new()
         .write(true)

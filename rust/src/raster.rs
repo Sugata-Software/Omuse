@@ -522,6 +522,78 @@ pub fn encode_jpeg(doc: &Document, options: ExportOptions) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// A bare value is quality. A k suffix sets a hard cap in KiB.
+pub fn jpeg_request(text: &str) -> Option<(u8, Option<usize>)> {
+    let text = text.trim().to_ascii_lowercase();
+    if let Some(k) = text.strip_suffix("kib").or_else(|| text.strip_suffix('k')) {
+        let n = k.trim().parse::<usize>().ok()?.checked_mul(1024)?;
+        return (n > 0).then_some((100, Some(n)));
+    }
+    let q = text.parse::<u8>().ok()?;
+    (1..=100).contains(&q).then_some((q, None))
+}
+fn fit_jpeg(
+    image: &DynamicImage,
+    mut options: ExportOptions,
+    resolution: f64,
+    limit: usize,
+    check: impl Fn() -> Result<()>,
+) -> Result<(Vec<u8>, u8)> {
+    // Quantization can produce non-monotone file sizes. Search down from
+    // quality 100 so even a tight target always gets the best fitting file.
+    let mut bytes = Vec::new();
+    for q in (1..=100).rev() {
+        check()?;
+        bytes.clear();
+        options.jpeg_quality = q;
+        write_jpeg(image, &mut bytes, options, resolution)?;
+        if bytes.len() <= limit {
+            return Ok((bytes, q));
+        }
+    }
+    bail!("JPEG cannot fit this size even at quality 1. Increase the target or resize the image.")
+}
+pub fn preview_jpeg_target(
+    doc: &Document,
+    options: ExportOptions,
+    limit: usize,
+    cancel: &ExportCancellation,
+) -> Result<(Vec<u8>, u8)> {
+    anyhow::ensure!(
+        u64::from(doc.width) * u64::from(doc.height) <= MAX_JPEG_PREVIEW_PIXELS,
+        "Target size is limited to 16 MP"
+    );
+    cancel.check_active()?;
+    validate_export(doc, options)?;
+    fit_jpeg(
+        &export_image(doc, ImageFormat::Jpeg, options),
+        options,
+        export_resolution(doc),
+        limit,
+        || cancel.check_active(),
+    )
+}
+pub fn export_jpeg_target(
+    doc: &Document,
+    path: &Path,
+    options: ExportOptions,
+    limit: usize,
+    cancel: &ExportCancellation,
+) -> Result<()> {
+    anyhow::ensure!(
+        ImageFormat::from_path(path)? == ImageFormat::Jpeg
+            && u64::from(doc.width) * u64::from(doc.height) <= MAX_JPEG_PREVIEW_PIXELS,
+        "Choose a JPEG up to 16 MP for target size"
+    );
+    export_with_options_checked_with_publish(
+        doc,
+        path,
+        options,
+        Some(limit),
+        || cancel.check_active(),
+        |temp, path| cancel.publish(temp, path),
+    )
+}
 pub fn export_with_options(doc: &Document, path: &Path, options: ExportOptions) -> Result<()> {
     export_with_options_checked(doc, path, options, || Ok(()))
 }
@@ -601,6 +673,7 @@ pub fn export_with_options_cancellable(
         doc,
         path,
         options,
+        None,
         || cancel.check_active(),
         |temp, path| cancel.publish(temp, path),
     )
@@ -612,7 +685,7 @@ fn export_with_options_checked(
     options: ExportOptions,
     check: impl Fn() -> Result<()>,
 ) -> Result<()> {
-    export_with_options_checked_with_publish(doc, path, options, check, |temp, path| {
+    export_with_options_checked_with_publish(doc, path, options, None, check, |temp, path| {
         std::fs::rename(temp, path).context("Publishing exported image")
     })
 }
@@ -621,6 +694,7 @@ fn export_with_options_checked_with_publish(
     doc: &Document,
     path: &Path,
     options: ExportOptions,
+    target: Option<usize>,
     check: impl Fn() -> Result<()>,
     publish: impl FnOnce(&Path, &Path) -> Result<()>,
 ) -> Result<()> {
@@ -668,7 +742,12 @@ fn export_with_options_checked_with_publish(
                 writer.write_image_data(rgba.as_raw())?;
             }
             ImageFormat::Jpeg => {
-                write_jpeg(&image, &mut output, options, resolution)?;
+                if let Some(limit) = target {
+                    let (bytes, _) = fit_jpeg(&image, options, resolution, limit, &check)?;
+                    std::io::Write::write_all(&mut output, &bytes)?;
+                } else {
+                    write_jpeg(&image, &mut output, options, resolution)?;
+                }
             }
             ImageFormat::WebP => {
                 let mut encoder = WebPEncoder::new_lossless(&mut output);
@@ -2382,4 +2461,33 @@ mod quality_export_tests {
                 > 100
         );
     }
+}
+#[test]
+fn smart_jpeg_target_exact_best_quality_and_no_partial_output() {
+    assert_eq!(jpeg_request("250k"), Some((100, Some(256000))));
+    assert_eq!(jpeg_request("89"), Some((89, None)));
+    assert!(jpeg_request("0k").is_none());
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.jpg");
+    let mut doc = Document::new(48, 48);
+    doc.layers[0].image = Some(
+        RgbaImage::from_fn(48, 48, |x, y| {
+            image::Rgba([(x * 33 + y) as u8, (x * y) as u8, (y * 29) as u8, 245])
+        })
+        .into(),
+    );
+    let mut options = ExportOptions {
+        jpeg_quality: 91,
+        matte: [20, 150, 50],
+    };
+    let limit = encode_jpeg(&doc, options).unwrap().len();
+    let (bytes, q) = preview_jpeg_target(&doc, options, limit, &Default::default()).unwrap();
+    assert!(q >= 91 && bytes.len() <= limit);
+    for quality in q + 1..=100 {
+        options.jpeg_quality = quality;
+        assert!(encode_jpeg(&doc, options).unwrap().len() > limit)
+    }
+    export_jpeg_target(&doc, &path, options, limit, &Default::default()).unwrap();
+    assert!(export_jpeg_target(&doc, &path, options, 1, &Default::default()).is_err());
+    assert_eq!(std::fs::read(path).unwrap(), bytes);
 }

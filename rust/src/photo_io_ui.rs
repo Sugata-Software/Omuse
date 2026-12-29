@@ -306,6 +306,13 @@ impl EditorView {
         let Some(cancel) = self.begin_photo_io(cx) else {
             return;
         };
+        let target = if self.dialog == Dialog::Export
+            && image::ImageFormat::from_path(&path).ok() == Some(image::ImageFormat::Jpeg)
+        {
+            raster::jpeg_request(&self.detail_inputs[0].read(cx).value()).and_then(|r| r.1)
+        } else {
+            None
+        };
         let export_cancel = Arc::new(raster::ExportCancellation::new());
         self.photo_io.as_mut().unwrap().export = Some(export_cancel.clone());
         let identity = (
@@ -319,12 +326,16 @@ impl EditorView {
             let result = cx
                 .background_executor()
                 .spawn(async move {
-                    raster::export_with_options_cancellable(
-                        &document,
-                        &path,
-                        options,
-                        &export_cancel,
-                    )
+                    if let Some(limit) = target {
+                        raster::export_jpeg_target(&document, &path, options, limit, &export_cancel)
+                    } else {
+                        raster::export_with_options_cancellable(
+                            &document,
+                            &path,
+                            options,
+                            &export_cancel,
+                        )
+                    }
                     .map(|()| path)
                     .map_err(|error| format!("{error:#}"))
                 })

@@ -4,6 +4,9 @@ use super::*;
 use anyhow::{Context as _, Result, ensure};
 use omuse::camera_raw::Settings;
 use std::sync::atomic::{AtomicBool, Ordering};
+#[path = "camera_clip_inspection.rs"]
+mod inspection;
+pub(super) use inspection::Limit;
 #[path = "camera_xmp_ui.rs"]
 mod xmp;
 
@@ -36,6 +39,7 @@ struct Request {
     xmp_provenance: Option<omuse::xmp_preset::SavedProvenance>,
     selection: Option<Selection>,
     document: Document,
+    inspect: Option<Limit>,
     clip_shadows: bool,
     clip_highlights: bool,
     cancel: Arc<AtomicBool>,
@@ -50,6 +54,7 @@ pub(super) struct CameraPreviewState {
     display_scale: f32,
     cache: Option<Arc<omuse::camera_raw::preview::DraftSource>>,
     draft_visible: bool,
+    inspection: Option<inspection::Inspection>,
     xmp: xmp::XmpImportState,
     pub(super) native_sample: Option<Arc<omuse::precision::TiledImage16>>,
 }
@@ -62,6 +67,7 @@ impl Drop for CameraPreviewState {
 }
 
 enum Output {
+    Inspection(DisplaySurface),
     NativeDraft {
         pixels: image::RgbaImage,
     },
@@ -81,6 +87,23 @@ enum Output {
         sampled: Option<image::RgbaImage>,
     },
     Apply(image::RgbaImage),
+}
+
+impl Request {
+    // Both precision paths inspect the final display composite, before any
+    // persistent warnings. Never feed the channel mask back into the recipe.
+    fn composite_preview(
+        &self,
+        document: &Document,
+        normal: impl FnOnce(image::RgbaImage) -> Output,
+    ) -> Result<Output> {
+        let pixels = raster::composite(document);
+        ensure!(!self.cancel.load(Ordering::Relaxed), "Camera Raw cancelled");
+        Ok(match self.inspect {
+            Some(limit) => Output::Inspection(limit.inspect(pixels)),
+            None => normal(pixels),
+        })
+    }
 }
 
 fn unlocked(layers: &[Layer], id: &str, parent_locked: bool) -> bool {
@@ -177,6 +200,7 @@ impl EditorView {
     }
 
     pub(super) fn cancel_camera_raw(&mut self) {
+        self.camera_preview.inspection = None;
         self.camera_preview.xmp = Default::default();
         if let Some(request) = &self.camera_preview.active {
             request.cancel.store(true, Ordering::Relaxed);
@@ -307,6 +331,17 @@ impl EditorView {
         preview: bool,
         cx: &mut Context<Self>,
     ) {
+        self.end_clip_inspection(cx);
+        self.request_camera_raw(settings, preview, None, cx);
+    }
+
+    fn request_camera_raw(
+        &mut self,
+        settings: Settings,
+        preview: bool,
+        inspect: Option<Limit>,
+        cx: &mut Context<Self>,
+    ) {
         if self.camera_preview.xmp.promotion.is_some() {
             self.status = "Finish or cancel photo promotion before Preview or Apply".into();
             cx.notify();
@@ -394,10 +429,14 @@ impl EditorView {
             }
             None
         };
-        self.camera_preview.native_sample = None;
-        self.camera_scopes_generation = self.camera_scopes_generation.wrapping_add(1);
+        if inspect.is_none() {
+            self.camera_preview.native_sample = None;
+            self.camera_scopes_generation = self.camera_scopes_generation.wrapping_add(1);
+        }
         self.camera_preview.next_id = self.camera_preview.next_id.wrapping_add(1);
-        let sampling = preview.then(|| self.camera_sample_stage()).flatten();
+        let sampling = (preview && inspect.is_none())
+            .then(|| self.camera_sample_stage())
+            .flatten();
         let draft_size = (preview
             && native.is_none()
             && omuse::camera_raw::preview::supported(
@@ -466,12 +505,15 @@ impl EditorView {
             xmp_provenance,
             selection: self.editor.selection.clone(),
             document: self.editor.document.clone(),
-            clip_shadows: self.camera_clip_shadows,
-            clip_highlights: self.camera_clip_highlights,
+            inspect,
+            clip_shadows: inspect.is_none() && self.camera_clip_shadows,
+            clip_highlights: inspect.is_none() && self.camera_clip_highlights,
             cancel: Arc::new(AtomicBool::new(false)),
         });
         self.busy = true;
-        self.status = if preview {
+        self.status = if inspect.is_some() {
+            "Checking sRGB channels…"
+        } else if preview {
             "Developing preview…"
         } else {
             "Applying Camera Raw…"
@@ -516,12 +558,8 @@ impl EditorView {
                     document.height = size.1;
                     document.layers[0].advanced = None;
                     document.layers[0].image = Some(pixels.into());
-                    let pixels = raster::composite(&document);
-                    ensure!(
-                        !worker.cancel.load(Ordering::Relaxed),
-                        "Camera Raw cancelled"
-                    );
-                    return Ok(Output::NativeDraft { pixels });
+                    return worker
+                        .composite_preview(&document, |pixels| Output::NativeDraft { pixels });
                 }
                 let visualize =
                     worker.preview && worker.settings.mixer.points.iter().any(|p| p.visualize);
@@ -604,15 +642,12 @@ impl EditorView {
                             serde_json::to_value(blend)?;
                     }
                 }
-                let pixels = raster::composite(&editor.document);
-                ensure!(
-                    !worker.cancel.load(Ordering::Relaxed),
-                    "Camera Raw cancelled"
-                );
-                return Ok(Output::NativePreview {
-                    pixels,
-                    scopes,
-                    sampled,
+                return worker.composite_preview(&editor.document, |pixels| {
+                    Output::NativePreview {
+                        pixels,
+                        scopes,
+                        sampled,
+                    }
                 });
             }
             if let Some(size) = worker.draft_size {
@@ -644,12 +679,8 @@ impl EditorView {
                     !worker.cancel.load(Ordering::Relaxed),
                     "Camera Raw cancelled"
                 );
-                let pixels = raster::composite(&document);
-                ensure!(
-                    !worker.cancel.load(Ordering::Relaxed),
-                    "Camera Raw cancelled"
-                );
-                return Ok(Output::Draft { pixels, cache });
+                return worker
+                    .composite_preview(&document, |pixels| Output::Draft { pixels, cache });
             }
             let (image, sampled) = if let Some(stage) = worker.sampling {
                 let (image, sampled) = omuse::camera_raw::apply_with_sample(
@@ -707,12 +738,7 @@ impl EditorView {
                 !worker.cancel.load(Ordering::Relaxed),
                 "Camera Raw cancelled"
             );
-            let pixels = raster::composite(&editor.document);
-            ensure!(
-                !worker.cancel.load(Ordering::Relaxed),
-                "Camera Raw cancelled"
-            );
-            Ok::<_, anyhow::Error>(Output::Preview {
+            worker.composite_preview(&editor.document, |pixels| Output::Preview {
                 pixels,
                 scopes,
                 sampled,
@@ -753,6 +779,9 @@ impl EditorView {
             }
             return;
         }
+        if request.inspect.is_some() && request.cancel.load(Ordering::Relaxed) {
+            return;
+        }
         // An old worker must not alter a new dialog's display, busy state or status.
         if self.dialog != Dialog::CameraRaw || self.dialog_generation != request.key.dialog {
             return;
@@ -765,6 +794,28 @@ impl EditorView {
             return;
         }
         match result {
+            Ok(Output::Inspection(surface)) => {
+                let Some(hold) = self.camera_preview.inspection.as_mut() else {
+                    return;
+                };
+                hold.surface = Some(surface);
+                self.status = if request.inspect == Some(Limit::Shadows) {
+                    "sRGB shadows · RGB channels at 0"
+                } else {
+                    "sRGB highlights · RGB channels at 255"
+                }
+                .into();
+                if request.draft_size.is_some() {
+                    self.busy = true;
+                    self.launch_camera_request(
+                        Arc::new(Request {
+                            draft_size: None,
+                            ..request.as_ref().clone()
+                        }),
+                        cx,
+                    );
+                }
+            }
             Ok(Output::NativeDraft { pixels }) => {
                 self.display.replace(&pixels);
                 self.camera_preview.draft_visible = true;
@@ -930,6 +981,9 @@ impl EditorView {
                 }
             },
             Err(error) => {
+                if request.inspect.is_some() {
+                    self.end_clip_inspection(cx);
+                }
                 if self.camera_preview.draft_visible {
                     self.camera_preview.draft_visible = false;
                     self.refresh(cx);

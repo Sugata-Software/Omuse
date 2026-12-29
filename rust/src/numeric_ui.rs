@@ -500,6 +500,47 @@ mod tests {
     }
 
     #[gpui_kit::test]
+    fn camera_light_scrub_checks_clipping_and_snaps_only_on_coarse_drags(cx: &mut TestAppContext) {
+        cx.update(crate::init_test_theme);
+        let temp = tempfile::tempdir().unwrap();
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            fixture(window, cx, Recovery::at(temp.path().to_owned()))
+        });
+        let (index, spec) = view.update_in(cx, |v, window, cx| {
+            v.open_camera_raw(window, cx);
+            let fields = crate::camera_controls::fields(&v.camera_draft, 0);
+            let (i, field) = fields
+                .iter()
+                .enumerate()
+                .find(|(_, f)| f.path == "/exposure")
+                .unwrap();
+            let spec = EditorView::camera_numeric_spec(field).unwrap();
+            v.detail_inputs[i].update(cx, |input, cx| input.set_value("0.25", window, cx));
+            v.begin_numeric_scrub(Target::Detail(i), spec, 100., window, cx);
+            let mut drag = motion(96., true, false);
+            drag.modifiers.alt = true;
+            v.numeric_moved(&drag, window, cx);
+            assert_eq!(v.detail_inputs[i].read(cx).value().as_ref(), "0");
+            (i, spec)
+        });
+        cx.run_until_parked();
+        view.update_in(cx, |v, window, cx| {
+            assert!(v.clip_display().is_some(), "{}", v.status);
+            v.cancel_numeric_scrub(window, cx);
+            assert!(!v.inspecting_clips());
+            assert_eq!(v.detail_inputs[index].read(cx).value().as_ref(), "0.25");
+            v.begin_numeric_scrub(Target::Detail(index), spec, 100., window, cx);
+            v.numeric_moved(&motion(60., true, true), window, cx);
+            assert_eq!(v.detail_inputs[index].read(cx).value().as_ref(), "0.05");
+            v.finish_numeric_scrub(cx);
+            v.begin_numeric_scrub(Target::Detail(index), spec, 100., window, cx);
+            v.numeric_moved(&motion(97., true, true), window, cx);
+            assert_eq!(v.detail_inputs[index].read(cx).value().as_ref(), "0.035");
+            assert_eq!(v.editor.undo_depth(), 0);
+        });
+    }
+
+    #[gpui_kit::test]
     fn camera_numeric_cancel_and_section_change_preserve_the_correct_fields(
         cx: &mut TestAppContext,
     ) {
@@ -653,6 +694,7 @@ struct Scrub {
     last_x: f32,
     moved: bool,
     track_width: Option<f32>,
+    clip_limit: Option<camera_preview_ui::Limit>,
 }
 
 impl Scrub {
@@ -671,7 +713,13 @@ impl Scrub {
         self.raw = (self.raw + f64::from(x - self.last_x) * units_per_pixel * factor)
             .clamp(self.spec.min, self.spec.max);
         self.last_x = x;
-        let next = self.spec.bound(self.raw);
+        // Keep the unrounded accumulator moving through zero. A precise
+        // drag or a small edit starting near neutral must remain possible.
+        let snap = self.clip_limit.is_some()
+            && !fine
+            && self.original.abs() > 2. * self.spec.step
+            && self.raw.abs() <= 1.5 * self.spec.step;
+        let next = if snap { 0. } else { self.spec.bound(self.raw) };
         let changed = self.value != next;
         self.value = next;
         changed
@@ -870,7 +918,7 @@ impl EditorView {
     }
 
     fn numeric_allowed(&self, target: Target) -> bool {
-        if self.busy
+        if (self.busy && !(self.inspecting_clips() && matches!(target, Target::Detail(_))))
             || self.crop.is_some()
             || self.inline_text.is_some()
             || self.vector_scene_active()
@@ -1253,7 +1301,17 @@ impl EditorView {
         } else {
             None
         };
+        let clip_limit = if let Target::Detail(index) = target
+            && self.dialog == Dialog::CameraRaw
+        {
+            crate::camera_controls::fields(&self.camera_draft, self.camera_section)
+                .get(index)
+                .and_then(|field| camera_preview_ui::Limit::for_path(&field.path))
+        } else {
+            None
+        };
         self.numeric.borrow_mut().scrub = Some(Scrub {
+            clip_limit,
             target,
             spec,
             guard: self.numeric_guard(),
@@ -1342,7 +1400,17 @@ impl EditorView {
                 _ => self.set_numeric_tool(target, scrub.value),
             }
         }
+        let limit = scrub.clip_limit;
         self.numeric.borrow_mut().scrub = Some(scrub);
+        if let Some(limit) = limit {
+            if event.modifiers.alt {
+                if changed || !self.inspecting_clips() {
+                    self.inspect_clips(limit, false, cx);
+                }
+            } else {
+                self.end_clip_drag(cx);
+            }
+        }
         if changed && target == Target::LayerOpacity {
             self.refresh(cx);
         } else if changed {
@@ -1367,6 +1435,7 @@ impl EditorView {
         let Some(scrub) = self.numeric.borrow_mut().scrub.take() else {
             return false;
         };
+        self.end_clip_drag(cx);
         if scrub.guard == self.numeric_guard()
             && self.numeric_allowed(scrub.target)
             && scrub.target == Target::LayerOpacity
@@ -1391,6 +1460,7 @@ impl EditorView {
         let Some(scrub) = self.numeric.borrow_mut().scrub.take() else {
             return false;
         };
+        self.end_clip_drag(cx);
         if scrub.guard == self.numeric_guard() {
             if let (Target::Detail(index), Some(original)) = (scrub.target, scrub.original_text) {
                 self.detail_inputs[index]

@@ -1067,3 +1067,41 @@ fn nested_isolation_double_click_selection_escape_and_undo_restore_scope(cx: &mu
         );
     });
 }
+
+#[gpui_kit::test]
+fn grid_repeat_spacing_changes_undo_and_cancel_without_touching_originals(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    let before = snapshot(&view, cx);
+    let depth = view.update(cx, |v, _| v.editor.undo_depth());
+    for (columns, spacing) in [(3, 9), (2, 14)] {
+        view.update_in(cx, |v, window, cx| {
+            for (index, value) in [(20, columns), (21, 1), (22, spacing)] {
+                v.detail_inputs[index].update(cx, |field, cx| {
+                    field.set_value(value.to_string(), window, cx)
+                });
+            }
+            v.command("vector-repeat-grid", window, cx);
+        });
+        cx.run_until_parked();
+        draw(cx);
+        let preview = snapshot(&view, cx);
+        assert_eq!(&preview.objects[..3], &before.objects);
+        assert_eq!(preview.objects.len(), columns + 2);
+        for (i, copy) in preview.objects[3..].iter().enumerate() {
+            assert_eq!(
+                copy.path.bounds().unwrap().0.x - before.objects[0].path.bounds().unwrap().0.x,
+                ((i + 1) * spacing) as f32
+            );
+        }
+        if columns == 3 {
+            cx.simulate_keystrokes("ctrl-z");
+            assert_eq!(snapshot(&view, cx), before);
+        }
+    }
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    view.update(cx, |v, _| {
+        assert!(!v.vector_scene_active());
+        assert_eq!(v.editor.undo_depth(), depth);
+    });
+}

@@ -139,7 +139,11 @@ fn parse(data: &[u8], name: &str) -> Result<Document> {
         depth == 8,
         "unsupported Photoshop depth {depth}: use 8-bit layered RGB or a 16-bit RGB merged composite"
     );
-    ensure!(c.u16()? == 3, "only RGB Photoshop documents are supported");
+    let color_mode = c.u16()?;
+    ensure!(
+        color_mode == 3,
+        "unsupported Photoshop colour mode {color_mode}: convert a copy to RGB before opening it"
+    );
     let color_len = usize::try_from(c.u32()?)?;
     c.skip(color_len)?;
     let resources_end = section_end(&mut c)?;

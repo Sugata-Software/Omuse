@@ -1901,6 +1901,15 @@ where
             Some(&page_path(&destination, &page.id, old_layout)),
         )
         .with_context(|| format!("Cannot save page {}", page.name))?;
+        if page.id == project.active_page_id {
+            let thumbnail =
+                page_path(&stage.0, &page.id, DocumentPackageLayout::Omuse).join("thumbnail.png");
+            if thumbnail.is_file() {
+                let cover = stage.0.join("thumbnail.png");
+                std::fs::copy(thumbnail, &cover)?;
+                crate::durable_fs::sync_path(cover)?;
+            }
+        }
     }
     for component in &project.components {
         save_stored_document(

@@ -18,7 +18,7 @@ pub struct Field {
     pub label: String,
     pub value: Value,
 }
-fn label(key: &str) -> String {
+pub(crate) fn label(key: &str) -> String {
     let mut out = String::new();
     for (i, c) in key.chars().enumerate() {
         if c.is_uppercase() && i > 0 {

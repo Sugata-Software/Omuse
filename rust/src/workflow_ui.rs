@@ -120,7 +120,7 @@ impl EditorView {
             WorkflowKind::Raw => &["0", "5000", "0", "1"],
             WorkflowKind::Colour => &["", "", "1", "0"],
             WorkflowKind::Automation => &["", "png"],
-            WorkflowKind::Merge => &["0,0", "64"],
+            WorkflowKind::Merge => &["auto", "64"],
             _ => &[],
         };
         for (input, value) in self.detail_inputs.iter().zip(defaults) {
@@ -536,7 +536,7 @@ impl EditorView {
             .flex_col()
             .gap_2()
             .text_sm();
-        body=body.child(match kind {WorkflowKind::Source=>"Embed or refresh a linked file. Refresh Same Source updates every layer sharing the source identity atomically.",WorkflowKind::Raw=>"Redevelops the embedded RAW original; external files are not substituted.",WorkflowKind::Colour=>"Working-space conversion keeps appearance. ICC proofing affects display only.",WorkflowKind::Automation=>"Recipes create new results and batch never overwrites inputs or existing outputs.",WorkflowKind::Merge=>"Sorted folder inputs; registration is translation-only and bounded."});
+        body=body.child(match kind {WorkflowKind::Source=>"Embed or refresh a linked file. Refresh Same Source updates every layer sharing the source identity atomically.",WorkflowKind::Raw=>"Redevelops the embedded RAW original; external files are not substituted.",WorkflowKind::Colour=>"Working-space conversion keeps appearance. ICC proofing affects display only.",WorkflowKind::Automation=>"Recipes create new results and batch never overwrites inputs or existing outputs.",WorkflowKind::Merge=>"Use equal-sized frames in filename order. Panorama aligns adjacent views by translation. HDR estimates stops from brightness or accepts a list."});
         if !matches!(kind, WorkflowKind::Raw | WorkflowKind::Colour) {
             body = body.child(
                 input("workflow-path", &self.path_input, window, cx)
@@ -779,10 +779,7 @@ impl EditorView {
                         self,
                         window,
                         cx,
-                        &[
-                            "Exposure stops, comma-separated (HDR)",
-                            "Alignment shift limit",
-                        ],
+                        &["HDR stops · auto or -2,0,2", "Alignment shift limit"],
                     ))
                     .child(actions(
                         self,
@@ -1036,7 +1033,15 @@ fn merge_folder(
     for entry in std::fs::read_dir(folder)? {
         anyhow::ensure!(!cancel.load(Ordering::Relaxed), "Merge cancelled");
         let entry = entry?;
-        if entry.file_type()?.is_file() {
+        if entry.file_type()?.is_file()
+            && !entry.file_name().to_string_lossy().starts_with('.')
+            && !entry.path().extension().is_some_and(|e| {
+                matches!(
+                    e.to_string_lossy().to_ascii_lowercase().as_str(),
+                    "xmp" | "txt" | "json" | "ini" | "db"
+                )
+            })
+        {
             paths.push(entry.path());
             anyhow::ensure!(paths.len() <= 64, "Merge accepts at most 64 images");
         }
@@ -1077,15 +1082,19 @@ fn merge_folder(
             "Focus stack",
         ),
         Action::Panorama => (
-            omuse::multiframe::panorama(&images, options)?.image,
+            omuse::multiframe::panorama_sequence(&images, options)?.image,
             "Panorama",
         ),
         Action::Hdr => {
-            let values = exposures
-                .to_string_lossy()
-                .split(',')
-                .map(|v| v.trim().parse::<f32>())
-                .collect::<Result<Vec<_>, _>>()?;
+            let values = if exposures.as_os_str().eq_ignore_ascii_case("auto") {
+                omuse::multiframe::estimate_stops(&images, options.cancellation.as_ref())?
+            } else {
+                exposures
+                    .to_string_lossy()
+                    .split(',')
+                    .map(|v| v.trim().parse::<f32>())
+                    .collect::<Result<Vec<_>, _>>()?
+            };
             anyhow::ensure!(
                 values.len() == images.len(),
                 "Provide one exposure stop per HDR image"
@@ -1129,7 +1138,7 @@ fn parse_max_shift(value: &str) -> anyhow::Result<i32> {
 fn expanded_canvas(current: (u32, u32), required: (u32, u32)) -> (u32, u32) {
     (current.0.max(required.0), current.1.max(required.1))
 }
-fn layer_from_pixels(name: &str, pixels: image::RgbaImage) -> anyhow::Result<Layer> {
+pub(super) fn layer_from_pixels(name: &str, pixels: image::RgbaImage) -> anyhow::Result<Layer> {
     let state = LayerState::from_image(&pixels, name)?;
     let mut layer = Layer::paint(name, pixels.width(), pixels.height());
     layer.image = Some(pixels.into());

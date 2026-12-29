@@ -278,3 +278,81 @@ fn native_sampler_cache_is_released_on_cancel_even_while_canvas_remains_alive(
         "The canvas must hold only a weak reference after Cancel"
     );
 }
+
+#[gpui_kit::test]
+fn camera_clipping_hold_restores_native_display_scopes_and_warnings(cx: &mut TestAppContext) {
+    let (view, cx, _temp) = setup(cx);
+    view.update(cx, |v, cx| {
+        v.camera_clip_highlights = true;
+        v.start_camera_raw(Settings::for_native_edit(), true, cx);
+    });
+    cx.run_until_parked();
+    let (display, scopes, base) = view.update(cx, |v, _| {
+        (
+            v.display.snapshot(),
+            v.camera_scopes.clone().unwrap(),
+            v.camera_draft.clone(),
+        )
+    });
+    for key in ["f8", "shift-f8"] {
+        let keystroke = gpui_kit::Keystroke::parse(key).unwrap();
+        cx.simulate_event(KeyDownEvent {
+            keystroke: keystroke.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        cx.run_until_parked();
+        view.update(cx, |v, _| {
+            assert!(v.clip_display().is_some(), "{}", v.status);
+            assert!(
+                v.status
+                    .contains(if key == "f8" { "highlights" } else { "shadows" })
+            );
+            assert!(Arc::ptr_eq(&scopes, v.camera_scopes.as_ref().unwrap()));
+        });
+        if key == "f8" {
+            cx.simulate_event(gpui_kit::KeyUpEvent { keystroke });
+        } else {
+            cx.simulate_keystrokes("escape");
+        }
+        cx.run_until_parked();
+        view.update(cx, |v, _| {
+            assert_eq!(v.dialog, Dialog::CameraRaw);
+            assert!(!v.inspecting_clips() && !v.busy);
+            assert!(Arc::ptr_eq(&display, &v.display.snapshot()));
+            assert!(v.camera_clip_highlights && !v.camera_clip_shadows);
+            assert_eq!(v.camera_draft, base);
+            assert_eq!(v.editor.undo_depth(), 0);
+        });
+    }
+    view.update(cx, |v, cx| {
+        v.inspect_clips(Limit::Highlights, true, cx);
+        v.release_clip_key(cx);
+    });
+    cx.run_until_parked();
+    view.update(cx, |v, _| {
+        assert!(!v.inspecting_clips() && !v.busy);
+        assert!(Arc::ptr_eq(&display, &v.display.snapshot()));
+    });
+}
+
+#[gpui_kit::test]
+fn camera_clipping_lost_focus_releases_a_held_key(cx: &mut TestAppContext) {
+    let (view, cx, _temp) = setup(cx);
+    cx.update(|window, _| window.activate_window());
+    cx.run_until_parked();
+    cx.simulate_event(KeyDownEvent {
+        keystroke: gpui_kit::Keystroke::parse("f8").unwrap(),
+        is_held: false,
+        prefer_character_input: false,
+    });
+    cx.run_until_parked();
+    view.update(cx, |v, _| assert!(v.inspecting_clips(), "{}", v.status));
+    cx.deactivate_window();
+    cx.run_until_parked();
+    view.update(cx, |v, _| {
+        assert!(!v.inspecting_clips() && !v.busy);
+        assert_eq!(v.dialog, Dialog::CameraRaw);
+        assert_eq!(v.editor.undo_depth(), 0);
+    });
+}

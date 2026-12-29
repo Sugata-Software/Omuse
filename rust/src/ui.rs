@@ -91,6 +91,8 @@ mod selection_outline_ui;
 #[path = "svg_import_ui.rs"]
 mod svg_import_ui;
 use selection_outline_ui::SelectionContourCache;
+#[path = "document_tabs.rs"]
+mod document_tabs;
 #[path = "jpeg_preview_ui.rs"]
 mod jpeg_preview_ui;
 #[cfg(test)]
@@ -100,6 +102,8 @@ mod startup_preparation_tests;
 mod studio_colour;
 #[path = "studio_formats.rs"]
 mod studio_formats;
+#[path = "studio_lab.rs"]
+mod studio_lab;
 #[cfg(all(test, feature = "ui-test"))]
 #[path = "studio_tests.rs"]
 mod studio_tests;
@@ -360,6 +364,8 @@ impl CanvasTextures {
 }
 
 pub struct EditorView {
+    tab_host: Option<gpui_kit::WeakEntity<crate::startup::StartupView>>,
+    tab_active: bool,
     editor: Editor,
     path: Option<PathBuf>,
     display: DisplaySurface,
@@ -450,7 +456,11 @@ pub struct EditorView {
     // file operation, whose completion is guarded by `dialog_generation`.
     jpeg_preview_generation: u64,
     jpeg_preview_task: Option<u64>,
+    jpeg_cancel: raster::ExportCancellation,
     lasso: Vec<(f32, f32)>,
+    magnetic_lasso: bool,
+    lab: studio_lab::Lab,
+    lasso_pointer: Option<((f32, f32), bool)>,
     pointer_path_error: Option<&'static str>,
     pan_pointer: Option<Point<Pixels>>,
     middle_pan_pointer: Option<Point<Pixels>>,
@@ -598,11 +608,13 @@ impl EditorView {
     pub fn new(path: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let prepared = PreparedEditor::load(path, &std::sync::atomic::AtomicBool::new(false))
             .expect("uncancelled preparation");
-        Self::from_prepared(prepared, window, cx)
+        Self::from_prepared(prepared, None, true, window, cx)
     }
 
     pub(crate) fn from_prepared(
         prepared: PreparedEditor,
+        tab_host: Option<gpui_kit::WeakEntity<crate::startup::StartupView>>,
+        discover_recovery: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -663,7 +675,18 @@ impl EditorView {
         })
         .detach();
         let view = cx.entity().downgrade();
+        let owner = tab_host.clone();
         window.on_window_should_close(cx, move |window, cx| {
+            let view = owner
+                .as_ref()
+                .and_then(|host| host.upgrade())
+                .and_then(|host| {
+                    host.read(cx)
+                        .editor
+                        .as_ref()
+                        .map(|editor| editor.downgrade())
+                })
+                .unwrap_or_else(|| view.clone());
             view.update(cx, |this, cx| {
                 if this.vector_before_request(Pending::Quit, window, cx) {
                     return false;
@@ -703,15 +726,25 @@ impl EditorView {
                     false
                 } else {
                     this.recovery.clear();
-                    true
+                    !this.close_tab(window, cx)
                 }
             })
             .unwrap_or(true)
         });
         let weak = cx.entity().downgrade();
         let editor_window = window.window_handle();
+        cx.observe_window_activation(window, |this, window, cx| {
+            if !window.is_window_active() && this.inspecting_clips() {
+                this.cancel_numeric_scrub(window, cx);
+                this.end_clip_inspection(cx);
+            }
+        })
+        .detach();
         cx.intercept_keystrokes(move |event, window, cx| {
             let _ = weak.update(cx, |this, cx| {
+                if !this.tab_active || window.window_handle() != editor_window {
+                    return;
+                }
                 // Bound input actions run before raw key capture. Intercept
                 // Escape here so a focused numeric/text field cannot consume
                 // cancellation of this editor window's pending image work.
@@ -731,6 +764,15 @@ impl EditorView {
                     this.focus.focus(window, cx);
                     cx.stop_propagation();
                     cx.notify();
+                    return;
+                }
+                if window.window_handle() == editor_window
+                    && this.inspecting_clips()
+                    && event.keystroke.key == "escape"
+                {
+                    this.cancel_numeric_scrub(window, cx);
+                    this.end_clip_inspection(cx);
+                    cx.stop_propagation();
                     return;
                 }
                 if this.camera_xmp_key(&event.keystroke, window, cx)
@@ -806,7 +848,7 @@ impl EditorView {
         })
         .detach();
         let recovery = Recovery::new();
-        let recover = recovery.available();
+        let recover = discover_recovery && recovery.available().is_some();
         let mut editor = Editor::new(doc);
         editor.brush.color = [122, 162, 247, 255];
         let camera_curve = cx.new(|_| {
@@ -923,6 +965,8 @@ impl EditorView {
         cx.observe(&detail_inputs[9], |_, _, cx| cx.notify())
             .detach();
         let mut view = Self {
+            tab_host,
+            tab_active: true,
             editor,
             path: valid_path,
             display,
@@ -953,7 +997,7 @@ impl EditorView {
             drag_start: None,
             selection_box: None,
             status,
-            dialog: if recover.is_some() {
+            dialog: if recover {
                 Dialog::Recover
             } else {
                 Dialog::None
@@ -1009,7 +1053,11 @@ impl EditorView {
             jpeg_inspection: jpeg_preview_ui::JpegInspection::default(),
             jpeg_preview_generation: 0,
             jpeg_preview_task: None,
+            jpeg_cancel: Default::default(),
             lasso: Vec::new(),
+            magnetic_lasso: false,
+            lab: Default::default(),
+            lasso_pointer: None,
             pointer_path_error: None,
             pan_pointer: None,
             middle_pan_pointer: None,
@@ -1101,6 +1149,9 @@ impl EditorView {
         }
         view.start_external_watch(window, cx);
         cx.on_release(|view, cx| {
+            view.clear_lab(cx);
+            view.jpeg_cancel.cancel();
+            view.clear_recent_previews(cx);
             view.clear_image_trace(cx);
             view.clear_range(cx);
             view.clear_vector(cx);
@@ -1799,7 +1850,8 @@ impl EditorView {
         match self.tool {
             Tool::Lasso | Tool::SpotHeal | Tool::BlurBrush | Tool::Smudge | Tool::Liquify => {
                 self.lasso.clear();
-                self.capture_pointer_point((x, y));
+                self.lasso_pointer = None;
+                self.capture_tool_point((x, y), event.modifiers.control);
             }
             Tool::Brush | Tool::Pencil | Tool::Eraser => {
                 let tool = match self.tool {
@@ -2100,7 +2152,7 @@ impl EditorView {
         }
         match self.tool {
             Tool::Lasso | Tool::SpotHeal | Tool::BlurBrush | Tool::Smudge | Tool::Liquify => {
-                self.capture_pointer_point((x, y));
+                self.capture_tool_point((x, y), event.modifiers.control);
                 self.selection_box = Some((
                     start.0.min(x),
                     start.1.min(y),
@@ -2196,7 +2248,7 @@ impl EditorView {
             Tool::Lasso | Tool::SpotHeal | Tool::BlurBrush | Tool::Smudge | Tool::Liquify
         ) || (self.paint_mask && matches!(self.tool, Tool::Clone | Tool::Heal))
         {
-            self.capture_pointer_point((x, y));
+            self.capture_tool_point((x, y), event.modifiers.control);
             if let Some(error) = self.pointer_path_error.take() {
                 self.status = error.into();
                 self.selection_box = self
@@ -2279,8 +2331,9 @@ impl EditorView {
             }
 
             Tool::Lasso => {
-                self.editor.select_polygon(&self.lasso);
-                if let Some(incoming) = self.editor.selection.clone() {
+                if self.editor.select_polygon(&self.lasso)
+                    && let Some(incoming) = self.editor.selection.clone()
+                {
                     self.editor.selection = Some(omuse::selection_tools::combine(
                         self.selection_before_gesture.as_ref(),
                         &incoming,
@@ -2566,7 +2619,9 @@ impl EditorView {
             }
             Pending::Quit => {
                 self.recovery.clear();
-                window.remove_window();
+                if !self.close_tab(window, cx) {
+                    window.remove_window();
+                }
             }
         }
         cx.notify();
@@ -3294,12 +3349,20 @@ impl EditorView {
                 let values = if is_jpeg {
                     let values: Option<Vec<u8>> = self.detail_inputs[..4]
                         .iter()
-                        .map(|input| input.read(cx).value().parse().ok())
+                        .enumerate()
+                        .map(|(i, input)| {
+                            if i == 0 {
+                                raster::jpeg_request(&input.read(cx).value()).map(|r| r.0)
+                            } else {
+                                input.read(cx).value().parse().ok()
+                            }
+                        })
                         .collect();
                     let Some(values) = values.filter(|values| (1..=100).contains(&values[0]))
                     else {
                         self.status =
-                            "JPEG quality must be 1–100 and matte RGB must be 0–255".into();
+                            "Use quality 1–100 or a target such as 250k (KiB) and matte RGB 0–255"
+                                .into();
                         cx.notify();
                         return;
                     };
@@ -5018,7 +5081,7 @@ impl EditorView {
             });
         }
     }
-    fn read_camera_form(&mut self, cx: &Context<Self>) -> anyhow::Result<()> {
+    fn camera_form_value(&self, cx: &Context<Self>) -> anyhow::Result<serde_json::Value> {
         let mut next = self.camera_draft.clone();
         let curve_section = crate::camera_controls::SECTIONS
             .get(self.camera_section)
@@ -5036,7 +5099,10 @@ impl EditorView {
             }
             crate::camera_controls::store(&mut next, f, &self.detail_inputs[i].read(cx).value())?;
         }
-        self.camera_draft = next;
+        Ok(next)
+    }
+    fn read_camera_form(&mut self, cx: &Context<Self>) -> anyhow::Result<()> {
+        self.camera_draft = self.camera_form_value(cx)?;
         Ok(())
     }
     fn edit_camera_array(&mut self, add: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -6099,6 +6165,7 @@ impl EditorView {
         cx.notify();
     }
     fn invalidate_jpeg_preview(&mut self) {
+        self.jpeg_cancel.cancel();
         if self.jpeg_preview.is_some() || self.jpeg_preview_task.is_some() {
             self.jpeg_preview = None;
             self.jpeg_preview_generation = self.jpeg_preview_generation.wrapping_add(1);
@@ -6123,10 +6190,18 @@ impl EditorView {
         }
         let values: Option<Vec<u8>> = self.detail_inputs[..4]
             .iter()
-            .map(|input| input.read(cx).value().parse().ok())
+            .enumerate()
+            .map(|(i, input)| {
+                if i == 0 {
+                    raster::jpeg_request(&input.read(cx).value()).map(|r| r.0)
+                } else {
+                    input.read(cx).value().parse().ok()
+                }
+            })
             .collect();
         let Some(values) = values.filter(|values| (1..=100).contains(&values[0])) else {
-            self.status = "JPEG quality must be 1–100 and matte RGB must be 0–255".into();
+            self.status =
+                "Use quality 1–100 or a target such as 250k (KiB) and matte RGB 0–255".into();
             cx.notify();
             return;
         };
@@ -6151,11 +6226,21 @@ impl EditorView {
             jpeg_quality: values[0],
             matte: [values[1], values[2], values[3]],
         };
+        let limit = raster::jpeg_request(&self.detail_inputs[0].read(cx).value()).and_then(|r| r.1);
+        self.jpeg_cancel = Default::default();
+        let cancel = self.jpeg_cancel.clone();
         let task = cx.background_executor().spawn(async move {
-            let encoded = raster::encode_jpeg(&document, options)?;
+            let (encoded, quality) = if let Some(limit) = limit {
+                raster::preview_jpeg_target(&document, options, limit, &cancel)?
+            } else {
+                (
+                    raster::encode_jpeg(&document, options)?,
+                    options.jpeg_quality,
+                )
+            };
             let decoded =
                 image::load_from_memory_with_format(&encoded, image::ImageFormat::Jpeg)?.to_rgba8();
-            anyhow::Ok((decoded, encoded.len()))
+            anyhow::Ok((decoded, encoded.len(), quality))
         });
         cx.spawn(async move |view, cx| {
             let result = task.await;
@@ -6172,11 +6257,12 @@ impl EditorView {
                     return;
                 }
                 match result {
-                    Ok((decoded, bytes)) => {
+                    Ok((decoded, bytes, quality)) => {
                         let dimensions = decoded.dimensions();
                         this.jpeg_preview =
                             Some((render_image(&decoded), bytes, dimensions.0, dimensions.1));
-                        this.status = format!("JPEG preview encoded: {bytes} bytes");
+                        this.status =
+                            format!("JPEG preview encoded: {bytes} bytes · quality {quality}");
                     }
                     Err(error) => this.status = format!("JPEG preview failed: {error:#}"),
                 }
@@ -6275,8 +6361,53 @@ impl EditorView {
             cx.notify();
         }
     }
+    fn capture_tool_point(&mut self, point: (f32, f32), manual: bool) {
+        if self.tool != Tool::Lasso || !self.magnetic_lasso {
+            self.capture_pointer_point(point);
+            return;
+        }
+        let Some((start, bypassed)) = self.lasso_pointer.replace((point, manual)) else {
+            self.capture_pointer_point(point);
+            return;
+        };
+        if start == point || self.pointer_path_error.is_some() {
+            return;
+        }
+        let delta = (point.0 - start.0, point.1 - start.1);
+        if manual || !delta.0.is_finite() || !delta.1.is_finite() {
+            self.capture_pointer_point(point);
+            return;
+        }
+        // Wait for direction before aligning the initial anchor. Never relocate
+        // a manually placed anchor when Ctrl is released.
+        if self.lasso.len() == 1 && !bypassed {
+            self.lasso[0] =
+                omuse::magnetic_lasso::snap(&self.pixels, start, delta, self.zoom, None);
+        }
+        let steps = (delta.0.hypot(delta.1) / 2.).ceil().clamp(1., 24.) as usize;
+        for i in 1..=steps {
+            let t = i as f32 / steps as f32;
+            let sample = (start.0 + delta.0 * t, start.1 + delta.1 * t);
+            let next = omuse::magnetic_lasso::snap(
+                &self.pixels,
+                sample,
+                delta,
+                self.zoom,
+                self.lasso.last().copied(),
+            );
+            self.capture_pointer_point(next);
+        }
+    }
+
     fn capture_pointer_point(&mut self, point: (f32, f32)) {
         if self.pointer_path_error.is_none() {
+            if self.tool == Tool::Lasso
+                && self.lasso.len() >= 65_536
+                && self.lasso.last() != Some(&point)
+            {
+                self.pointer_path_error = Some("Lasso cancelled. Try a shorter path.");
+                return;
+            }
             if let Err(error) = pointer_path::append(&mut self.lasso, point) {
                 self.pointer_path_error = Some(error);
                 self.status = error.into();
@@ -6636,6 +6767,7 @@ impl EditorView {
         let display = self
             .image_trace_display()
             .or_else(|| self.vector_canvas_display())
+            .or_else(|| self.clip_display())
             .unwrap_or(&self.display);
         let document_width = self.editor.document.width;
         let document_height = self.editor.document.height;
@@ -6743,6 +6875,16 @@ impl EditorView {
         let shape_line_width = self.shape_line_width;
         let selection_contour = self.contour_for_canvas(cx);
         let interaction_dragging = self.drag_start.is_some();
+        let lasso_path = (interaction_dragging && active_tool == Tool::Lasso).then(|| {
+            let step = self.lasso.len().div_ceil(4096).max(1);
+            let mut path: Vec<_> = self.lasso.iter().step_by(step).copied().collect();
+            if let Some(&end) = self.lasso.last()
+                && path.last() != Some(&end)
+            {
+                path.push(end);
+            }
+            path
+        });
         let selection_ant_phase = self.selection_ant_phase as u32;
         let transform = if !self.image_trace_active()
             && !self.vector_scene_active()
@@ -7109,7 +7251,34 @@ impl EditorView {
                         if let Some(overlay) = vector_overlay {
                             overlay.paint(rect, bounds, window);
                         }
-                        if interaction_dragging && let Some((x, y, sw, sh)) = selection {
+                        if let Some(points) = lasso_path {
+                            let screen = |(x, y): (f32, f32)| {
+                                point(rect.origin.x + px(x * zoom), rect.origin.y + px(y * zoom))
+                            };
+                            if let Some((&first, rest)) = points.split_first()
+                                && !rest.is_empty()
+                            {
+                                window.with_content_mask(
+                                    Some(gpui_kit::ContentMask { bounds: clipped }),
+                                    |window| {
+                                        for width in [3., 1.5] {
+                                            let mut path = gpui_kit::PathBuilder::stroke(px(width));
+                                            path.move_to(screen(first));
+                                            for &p in rest {
+                                                path.line_to(screen(p));
+                                            }
+                                            if let Ok(path) = path.build() {
+                                                if width == 3. {
+                                                    window.paint_path(path, rgb(0x161616));
+                                                } else {
+                                                    window.paint_path(path, accent);
+                                                }
+                                            }
+                                        }
+                                    },
+                                );
+                            }
+                        } else if interaction_dragging && let Some((x, y, sw, sh)) = selection {
                             let sel = Bounds::new(
                                 point(rect.origin.x + px(x * zoom), rect.origin.y + px(y * zoom)),
                                 size(px(sw * zoom), px(sh * zoom)),
@@ -7155,6 +7324,24 @@ impl EditorView {
         if self.dialog == Dialog::CommandSearch {
             return self.command_search_view(window, cx);
         }
+        // Build large workspaces before the generic dialog. In debug builds
+        // their layout temporaries otherwise share one deep thread stack.
+        let workspace = match self.dialog {
+            Dialog::Pro => Some(self.pro_controls(window, cx)),
+            Dialog::Finishing => Some(self.finishing_controls(window, cx)),
+            Dialog::Workflow => Some(self.workflow_controls(window, cx)),
+            Dialog::VectorPath => Some(self.render_vector(window, cx).into_any_element()),
+            Dialog::RangeMask => Some(self.range_controls(window, cx)),
+            _ => None,
+        };
+        self.dialog_body(workspace, window, cx)
+    }
+    fn dialog_body(
+        &mut self,
+        workspace: Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         if self.dialog == Dialog::Text {
             self.ensure_font_names(cx);
         }
@@ -7570,6 +7757,10 @@ impl EditorView {
                             ),
                     );
                 }
+                if self.camera_section == 0 {
+                    body = body.child(inspector_ui::panel_note(
+                        "Hold F8 for highlights or Shift+F8 for shadows. Alt-drag a light label to check clipping. Lit channels show sRGB limits. Shift bypasses zero snap.", cx));
+                }
                 for (i, f) in
                     crate::camera_controls::fields(&self.camera_draft, self.camera_section)
                         .iter()
@@ -7643,16 +7834,8 @@ impl EditorView {
                 }
                 body = body.child(self.camera_xmp_controls(window, cx));
                 body=body.child("Preview keeps the original intact. Apply commits one undo step; Cancel restores the original view.");
-            } else if self.dialog == Dialog::Pro {
-                body = body.child(self.pro_controls(window, cx));
-            } else if self.dialog == Dialog::Finishing {
-                body = body.child(self.finishing_controls(window, cx));
-            } else if self.dialog == Dialog::Workflow {
-                body = body.child(self.workflow_controls(window, cx));
-            } else if self.dialog == Dialog::VectorPath {
-                body = body.child(self.render_vector(window, cx));
-            } else if self.dialog == Dialog::RangeMask {
-                body = body.child(self.range_controls(window, cx));
+            } else if let Some(workspace) = workspace {
+                body = body.child(workspace);
             } else if self.dialog == Dialog::SubjectRefine {
                 for (i, label) in [
                     "Edge refinement (0–100 px)",
@@ -9030,6 +9213,7 @@ impl EditorView {
 
 impl Render for EditorView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.discard_obsolete_lab(cx);
         self.validate_guided_mask_context(window, cx);
         self.validate_image_trace(cx);
         self.validate_vector_canvas(cx);
@@ -9179,6 +9363,24 @@ impl Render for EditorView {
                 }
             }))
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                let modifiers = event.keystroke.modifiers;
+                if this.dialog == Dialog::CameraRaw
+                    && event.keystroke.key == "f8"
+                    && !modifiers.control
+                    && !modifiers.alt
+                    && !modifiers.platform
+                {
+                    if !event.is_held {
+                        let limit = if modifiers.shift {
+                            camera_preview_ui::Limit::Shadows
+                        } else {
+                            camera_preview_ui::Limit::Highlights
+                        };
+                        this.inspect_clips(limit, true, cx);
+                    }
+                    cx.stop_propagation();
+                    return;
+                }
                 if !event.keystroke.modifiers.control
                     && !event.keystroke.modifiers.alt
                     && !event.keystroke.modifiers.platform
@@ -9320,6 +9522,13 @@ impl Render for EditorView {
                         }
                         this.editor.cancel_stroke();
                         this.editor.cancel_clone_stroke();
+                        if this.tool == Tool::Lasso && this.drag_start.take().is_some() {
+                            this.lasso.clear();
+                            this.selection_before_gesture = None;
+                            this.status = "Lasso cancelled".into();
+                            cx.notify();
+                            return;
+                        }
                         let cancelled_drag = this.transform_drag.is_some();
                         this.drag_start = None;
                         this.transform_drag = None;
@@ -9364,12 +9573,16 @@ impl Render for EditorView {
                     _ => {}
                 }
             }))
-            .on_key_up(cx.listener(|this, event: &gpui_kit::KeyUpEvent, _, _| {
+            .on_key_up(cx.listener(|this, event: &gpui_kit::KeyUpEvent, _, cx| {
+                if event.keystroke.key == "f8" {
+                    this.release_clip_key(cx);
+                }
                 if event.keystroke.key == "space" {
                     this.space_down = false;
                 }
             }))
             .child(header)
+            .children(self.tab_strip(cx))
             .child(context_bar)
             .child(self.external_banner(cx))
             .child(

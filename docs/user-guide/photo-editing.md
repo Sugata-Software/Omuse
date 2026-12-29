@@ -70,6 +70,22 @@ fonts, scripts and animations are not fetched or executed. Embed bitmap images
 as data or export a self-contained SVG first. Unsupported links or excessive
 complexity produce an import error instead of silently omitting artwork.
 
+## Follow an edge with the Lasso
+
+**0.14.0-dev · Experimental.** Press **L**. The Lasso starts in freehand
+mode. Click **Magnetic off** in the tool strip to turn edge following on.
+Drag near the outline you want to keep. The live line shows where the
+selection will land. Release to close it back to your starting point.
+
+- Hold **Ctrl** during part of the drag to trace that section yourself.
+  This helps where two edges run close together. Release Ctrl to resume.
+- Start with **Shift** to add to your selection or **Alt** to subtract.
+  **Escape** discards the current stroke. **Ctrl+Z** undoes a completed one.
+- Omuse checks nearby colour and opacity changes in the visible artwork.
+  It searches up to seven screen pixels away, capped at twelve image pixels.
+  It follows your pointer when the edge is unclear. Zoom in for fine detail
+  and check the result around hair, grain and overlapping contours.
+
 ## Crop and resize
 
 **Crop:** press **C** to preview a crop. An existing pixel selection supplies
@@ -247,6 +263,27 @@ keep the highlights gentle, and reduce the saturation a little.” Review the
 proposed changes and Before/After, then **Keep result**. This task creates native
 editable adjustment layers. It affects the whole active layer, not a selected
 patch, and currently controls exposure, brightness, contrast and saturation.
+
+### Check individual channels in Camera Raw
+
+**0.14.0-dev.** Open **Camera Raw** with **Ctrl+Shift+A**. Hold **F8** to
+see highlights at 255 or **Shift+F8** to see shadows at 0. The check uses
+the 8-bit sRGB preview of the composite, including when the source retains
+16-bit data. It cannot tell you how much detail remains in a sensor file.
+
+Black means no channel has reached that limit. Red, green and blue mark
+individual channels. Yellow means red and green have both reached the
+limit. White means all three have. Transparency is preserved.
+
+In **Light & color**, hold **Alt** while dragging **Exposure**, **Highlights**
+or **Whites** for the highlight check. **Shadows** and **Blacks** check the
+shadow limit. Release the mouse to retain the number and return to the
+previous view. Choose **Preview** to see the edited photo. **Escape** during
+a drag restores the starting number. Leaving the window also ends inspection.
+The check leaves the histogram, warning toggles and exported pixels alone.
+
+When dragging those labels back toward zero, hold **Shift** to bypass the
+neutral snap and use smaller steps. Typed values and arrow keys stay exact.
 
 ## Remove distractions
 

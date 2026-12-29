@@ -63,7 +63,8 @@ pub(crate) struct StartupView {
     path: Option<PathBuf>,
     initial_file: bool,
     caption: String,
-    editor: Option<Entity<EditorView>>,
+    pub(crate) editor: Option<Entity<EditorView>>,
+    pub(crate) tabs: Vec<Entity<EditorView>>,
     artwork: Option<Artwork>,
     cancelled: Arc<AtomicBool>,
     load_task: Option<Task<()>>,
@@ -110,6 +111,7 @@ impl StartupView {
             initial_file,
             caption,
             editor: None,
+            tabs: Vec::new(),
             artwork: Some(Artwork::new(cx)),
             cancelled,
             load_task: None,
@@ -206,14 +208,16 @@ impl StartupView {
             return;
         }
         self.record("prepared", cx);
+        let host = cx.entity().downgrade();
         self.editor = Some(cx.new(|cx| {
-            let mut editor = EditorView::from_prepared(prepared, window, cx);
+            let mut editor = EditorView::from_prepared(prepared, Some(host), true, window, cx);
             editor.queue_initial_view(self.initial_file, window, cx);
             if let Some(dir) = self.native_journey.clone() {
                 editor.start_native_journey(dir, window, cx);
             }
             editor
         }));
+        self.tabs.push(self.editor.as_ref().unwrap().clone());
         self.phase = Phase::Handoff;
         self.record("editor-ready", cx);
         if self.reduced_motion(cx) {

@@ -5,6 +5,9 @@ use anyhow::{Result, ensure};
 use gpui_kit::Focusable;
 use omuse::xmp_preset::{MappingReport, PresetPlan, SourceKind, TargetIdentity};
 
+#[path = "camera_xmp_summary.rs"]
+mod summary;
+
 #[derive(Clone)]
 struct Admission {
     id: u64,
@@ -16,7 +19,20 @@ struct Admission {
 struct Review {
     admission: Admission,
     plan: PresetPlan,
+    summary: summary::Summary,
 }
+
+impl Review {
+    fn new(admission: Admission, plan: PresetPlan) -> Self {
+        let summary = summary::Summary::new(&admission.base, &plan);
+        Self {
+            admission,
+            plan,
+            summary,
+        }
+    }
+}
+
 #[derive(Clone)]
 struct Accepted {
     key: SourceKey,
@@ -136,7 +152,7 @@ impl EditorView {
             self.camera_preview.xmp.active = None;
             self.camera_preview.xmp.pending_key = None;
             self.camera_preview.xmp.review = None;
-            self.camera_preview.xmp.message = Some("Camera source or draft changed while importing; import again. Current edits retained.".into());
+            self.camera_preview.xmp.message = Some("Camera source or draft changed. Import again to refresh the review. Current edits retained.".into());
             cx.notify();
         }
     }
@@ -283,27 +299,46 @@ impl EditorView {
         cx.spawn_in(window, async move |view, cx| {
             let result = task.await;
             let _ = view.update_in(cx, |this, _, cx| {
-                if !this.camera_xmp_current(&admission, cx) { this.camera_xmp_drop_stale_form(&admission, cx); return; }
+                if !this.camera_xmp_current(&admission, cx) {
+                    this.camera_xmp_drop_stale_form(&admission, cx);
+                    return;
+                }
+                let state = &mut this.camera_preview.xmp;
                 match result {
-                    Ok(plan) => { this.camera_preview.xmp.message = Some(if plan.mapped_count() == 0 { "No supported settings in this preset. Review refused fields; nothing can be applied.".into() } else { format!("{} approximate native settings ready for review", plan.mapped_count()) }); this.camera_preview.xmp.review = Some(Review { admission, plan }); }
-                    Err(error) => { this.camera_preview.xmp.active = None; this.camera_preview.xmp.review = None; this.camera_preview.xmp.message = Some(format!("Preset not imported: {error}. Current settings and pixels are unchanged.")); }
+                    Ok(plan) => {
+                        state.message = None;
+                        state.review = Some(Review::new(admission, plan));
+                    }
+                    Err(error) => {
+                        state.active = None;
+                        state.pending_key = None;
+                        state.review = None;
+                        state.message = Some(format!(
+                            "Preset not imported: {error}. Current settings and pixels are unchanged."
+                        ));
+                    }
                 }
                 cx.notify();
             });
         }).detach();
         cx.notify();
     }
-    fn camera_xmp_use(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
+    fn current_xmp_review(&mut self, cx: &mut Context<Self>) -> Result<Review> {
         let review = self
             .camera_preview
             .xmp
             .review
             .clone()
             .context("Import a preset for review first")?;
-        ensure!(
-            self.camera_xmp_current(&review.admission, cx),
-            "Source or draft changed; import again"
-        );
+        if !self.camera_xmp_current(&review.admission, cx) {
+            self.camera_xmp_drop_stale_form(&review.admission, cx);
+            anyhow::bail!("Source or draft changed; import again");
+        }
+        Ok(review)
+    }
+
+    fn camera_xmp_use(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
+        let review = self.current_xmp_review(cx)?;
         let base: Settings = serde_json::from_value(self.camera_draft.clone())?;
         let target = self.camera_xmp_target(&base)?;
         ensure!(
@@ -340,16 +375,7 @@ impl EditorView {
         Ok(())
     }
     fn camera_xmp_promote(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Result<()> {
-        let review = self
-            .camera_preview
-            .xmp
-            .review
-            .clone()
-            .context("Import a preset for review first")?;
-        ensure!(
-            self.camera_xmp_current(&review.admission, cx),
-            "Source or draft changed; import again"
-        );
+        let review = self.current_xmp_review(cx)?;
         ensure!(
             self.camera_preview.xmp.promotion.is_none(),
             "Photo promotion is already preparing"
@@ -411,7 +437,7 @@ impl EditorView {
                     this.cancel_camera_raw();this.changed(cx);this.open_camera_raw(window,cx);
                     let admission=this.camera_xmp_admit(cx)?;
                     let plan=review.plan.for_promoted_target(admission.target.clone())?;
-                    this.camera_preview.xmp.review=Some(Review{admission,plan});
+                    this.camera_preview.xmp.review=Some(Review::new(admission, plan));
                     this.camera_preview.xmp.message=Some("Original photo promoted unchanged in one Undo step. A fresh Native16 report is ready; Use supported settings separately. Pending byte-draft adjustments were not applied.".into());
                     Ok(())
                 })();
@@ -511,6 +537,7 @@ impl EditorView {
             body = body.child(panel_note(message.clone(), cx));
         }
         if let Some(review) = &state.review {
+            body = body.child(review.summary.render(cx));
             let mut rows = div()
                 .id("camera-xmp-report")
                 .max_h(px(240.))

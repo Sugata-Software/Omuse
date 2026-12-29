@@ -42,6 +42,7 @@ pub mod photo_scopes;
 pub mod retouch_brush;
 pub mod spot_heal;
 
+pub mod magnetic_lasso;
 pub mod mask_inspection;
 pub mod matte;
 

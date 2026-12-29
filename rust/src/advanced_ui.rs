@@ -69,6 +69,7 @@ pub(super) struct ProDraft {
     reference_dimensions: (u32, u32),
     reference_note: String,
     look: Option<Arc<omuse::look_lut::CubeLut>>,
+    gallery: Vec<(Arc<omuse::look_lut::CubeLut>, Arc<RenderImage>)>,
     look_note: String,
     reference_path_open: bool,
     preserve_lightness: bool,
@@ -292,6 +293,9 @@ impl EditorView {
         if let Some(mut draft) = self.pro_draft.take() {
             draft.cancel.store(true, Ordering::Relaxed);
             cx.drop_image(draft.source.clone(), None);
+            for (_, image) in draft.gallery.drain(..) {
+                cx.drop_image(image, None);
+            }
             if let Some(p) = draft.preview.take() {
                 cx.drop_image(p, None);
             }
@@ -382,7 +386,8 @@ impl EditorView {
                 reference_dimensions: (1, 1),
                 reference_note: "Choose a reference image to borrow its colour palette".into(),
                 look: None,
-                look_note: "Import a .cube look to preview its colours on this image.".into(),
+                gallery: Vec::new(),
+                look_note: "Choose a look or import a .cube file. Tiles show 100% strength.".into(),
                 reference_path_open: false,
                 preserve_lightness: true,
                 bounds: Rc::new(Cell::new(Bounds::default())),
@@ -593,7 +598,7 @@ impl EditorView {
                 preserve_lightness: d.preserve_lightness,
             }),
             16 => {
-                let table = d.look.as_ref().context("Import a .cube look first")?;
+                let table = d.look.as_ref().context("Select or import a look first")?;
                 let mut settings = omuse::look_lut::Settings::new(table.as_ref().clone());
                 settings.amount = n(0)? / 100.;
                 settings.validate()?;
@@ -669,6 +674,29 @@ impl EditorView {
         }
         if let Some(d) = self.pro_draft.as_mut() {
             d.effect = kind;
+            if kind == 16 && d.gallery.is_empty() {
+                let source = d.placement.image.as_deref().unwrap_or(&self.pixels);
+                let scale = 112. / source.width().max(source.height()) as f64;
+                let thumb = image::imageops::resize(
+                    source,
+                    (source.width() as f64 * scale).round().max(1.) as u32,
+                    (source.height() as f64 * scale).round().max(1.) as u32,
+                    image::imageops::FilterType::Nearest,
+                );
+                d.gallery = omuse::look_lut::studio_looks()
+                    .into_iter()
+                    .map(|table| {
+                        let settings = omuse::look_lut::Settings::new(table);
+                        let mut photo = thumb.clone();
+                        for p in photo.pixels_mut() {
+                            let grade =
+                                settings.sample([p[0], p[1], p[2]].map(|c| c as f32 / 255.));
+                            p.0[..3].copy_from_slice(&grade.map(|c| (c * 255.).round() as u8));
+                        }
+                        (Arc::new(settings.table), render_image(&photo))
+                    })
+                    .collect();
+            }
         }
         for (i, (_, value)) in effect_fields(kind).iter().enumerate() {
             self.detail_inputs[i].update(cx, |s, cx| s.set_value(*value, window, cx));
@@ -754,6 +782,82 @@ impl EditorView {
         cx.notify();
     }
 
+    fn look_gallery(&self, cx: &mut Context<Self>) -> gpui_kit::Div {
+        let mut row = div().flex().flex_wrap().gap_2();
+        let Some(d) = &self.pro_draft else { return row };
+        for (i, (table, img)) in d.gallery.iter().enumerate() {
+            let table = table.clone();
+            let active = d.look.as_ref().is_some_and(|t| Arc::ptr_eq(t, &table));
+            row = row.child(
+                div()
+                    .id(("look-tile", i))
+                    .debug_selector(move || format!("look-tile-{i}"))
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .p_1()
+                    .rounded(control_radius())
+                    .border_1()
+                    .border_color(if active {
+                        cx.omarchy().foreground
+                    } else {
+                        cx.omarchy().border
+                    })
+                    .cursor_pointer()
+                    .text_xs()
+                    .child(
+                        gpui_kit::img(img.clone())
+                            .w(px(88.))
+                            .h(px(60.))
+                            .object_fit(gpui_kit::ObjectFit::Contain),
+                    )
+                    .child(table.title.clone())
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if !this.busy
+                            && let Some(d) = this.pro_draft.as_mut()
+                        {
+                            d.look = Some(table.clone());
+                            d.look_note = format!("{} · set Amount and add to stack", table.title);
+                            cx.notify()
+                        }
+                    })),
+            );
+        }
+        row
+    }
+    fn save_look(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let settings = match self.pro_operation(cx) {
+            Ok(AdvancedOperation::Filter(Filter::CubeLook(settings))) => settings,
+            Err(e) => {
+                self.status = e.to_string();
+                cx.notify();
+                return;
+            }
+            _ => return,
+        };
+        let directory = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("."));
+        let prompt = cx.prompt_for_new_path(&directory, Some("Omuse look.cube"));
+        cx.spawn_in(window, async move |view, cx| {
+            let Ok(Ok(Some(mut path))) = prompt.await else {
+                return;
+            };
+            path.set_extension("cube");
+            let result = cx
+                .background_executor()
+                .spawn(async move { settings.export_cube(&path).map(|_| path) })
+                .await;
+            let _ = view.update_in(cx, |this, _, cx| {
+                this.status = match result {
+                    Ok(p) => format!("Exported colour look · {}", p.display()),
+                    Err(e) => format!("Look export failed · {e:#}"),
+                };
+                cx.notify()
+            });
+        })
+        .detach();
+    }
     fn pro_browse_look(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.busy {
             return;
@@ -2286,7 +2390,10 @@ impl EditorView {
                     .as_ref()
                     .map(|d| d.look_note.clone())
                     .unwrap_or_default();
-                body = body.child(div().text_sm().child(note))
+                body = body.child(self.look_gallery(cx)).child(div().text_sm().child(note))
+                    .child(button("pro-export-look","Export look + amount as .cube…",ButtonVariant::Outline,cx)
+                        .disabled(self.busy||self.pro_draft.as_ref().is_none_or(|d|d.look.is_none()))
+                        .on_click(cx.listener(|this,_,window,cx|this.save_look(window,cx))))
                     .child(div().text_sm().text_color(cx.omarchy().foreground)
                         .child("Colour space: sRGB · Amount 0–200% · Output clips to the look range. Imported tables stay embedded in the editable project."))
                     .child(button("pro-import-look", "Import .cube look…", ButtonVariant::Secondary, cx)
@@ -2900,3 +3007,32 @@ mod target_colour_ui_tests {
 #[cfg(all(test, feature = "ui-test"))]
 #[path = "advanced_tests.rs"]
 mod tests;
+#[cfg(all(test, feature = "ui-test"))]
+#[gpui_kit::test]
+fn look_gallery_shows_six_treatments_without_editing_the_source(cx: &mut gpui_kit::TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let (view, cx) = cx.add_window_view(|window, cx| EditorView::new(None, window, cx));
+    cx.update(|w, cx| {
+        view.update(cx, |v, cx| {
+            v.dialog = Dialog::None;
+            let mut photo = Document::new(32, 24);
+            photo.layers[0].image =
+                Some(image::RgbaImage::from_pixel(32, 24, image::Rgba([50, 95, 216, 255])).into());
+            v.editor = Editor::new(photo);
+            let revision = v.editor.revision();
+            v.open_pro(Kind::Stack, w, cx);
+            v.pro_choose_effect(16, w, cx);
+            let draft = v.pro_draft.as_mut().unwrap();
+            assert_eq!(draft.gallery.len(), 6);
+            draft.look = Some(draft.gallery[4].0.clone());
+            let AdvancedOperation::Filter(Filter::CubeLook(settings)) =
+                v.pro_operation(cx).unwrap()
+            else {
+                panic!()
+            };
+            assert_eq!(settings.table.title, "Silver");
+            assert_eq!(revision, v.editor.revision());
+        })
+    });
+    cx.update(|w, cx| w.draw(cx).clear(cx));
+}

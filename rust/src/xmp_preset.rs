@@ -251,6 +251,11 @@ impl PresetPlan {
     pub fn mapped_count(&self) -> usize {
         self.changes.len()
     }
+    /// Validated native slider targets for a read-only comparison with the draft.
+    /// Applying them still requires the target checks in `reviewed_settings`.
+    pub fn mapped_values(&self) -> impl Iterator<Item = (&'static str, f32)> + '_ {
+        self.changes.iter().map(|(&key, &value)| (key, value))
+    }
     /// Rebuild an inert review after an explicit target promotion. The original
     /// bounded packet is held only in memory and never used as a saved renderer.
     pub fn for_promoted_target(&self, target: TargetIdentity) -> Result<Self> {

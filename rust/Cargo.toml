@@ -1,6 +1,6 @@
 [package]
 name = "omuse"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2024"
 license = "MIT"
 
@@ -8,6 +8,7 @@ license = "MIT"
 ui-test = ["gpui-kit/test-support"]
 
 [dependencies]
+tempfile = "3"
 gpui-kit = { version = "=0.6.6", default-features = false, features = ["assets"] }
 gpui-omarchy = { git = "https://github.com/huacnlee/gpui-omarchy", rev = "3625c6cb5f02ec38a970939e52cfdb0c374c7791" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "tiff", "gif", "bmp"] }
@@ -39,8 +40,6 @@ windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Secu
 [target.'cfg(windows)'.build-dependencies]
 embed-resource = "=3.0.11"
 
-[dev-dependencies]
-tempfile = "3"
 
 [profile.release]
 debug = false

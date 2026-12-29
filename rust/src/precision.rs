@@ -927,7 +927,7 @@ fn encode_rgb(rgb: [f32; 3], space: WorkingSpace) -> [f32; 3] {
         WorkingSpace::Srgb | WorkingSpace::DisplayP3 => rgb.map(transfer_from_linear),
     }
 }
-fn convert_rgb(rgb: [f32; 3], from: WorkingSpace, to: WorkingSpace) -> [f32; 3] {
+pub(crate) fn convert_rgb(rgb: [f32; 3], from: WorkingSpace, to: WorkingSpace) -> [f32; 3] {
     if from == to {
         return rgb;
     }

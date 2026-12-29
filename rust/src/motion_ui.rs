@@ -532,6 +532,7 @@ impl EditorView {
                     ),
             )
             .child(motion_note("Subtitles — SRT or WebVTT (MP4)", cx))
+            .child(self.lab_panel(true,cx))
             .child(
                 div()
                     .flex()
@@ -1240,7 +1241,7 @@ impl EditorView {
         self.create.motion.hydrated = Some(identity);
     }
 
-    fn motion_media_from_controls(&self, cx: &App) -> anyhow::Result<MotionMedia> {
+    pub(super) fn motion_media_from_controls(&self, cx: &App) -> anyhow::Result<MotionMedia> {
         let audio_path = motion_input_value(&self.create.motion.audio_path, cx);
         let clip_path = motion_input_value(&self.create.motion.clip_path, cx);
         let audio = if audio_path.is_empty() {

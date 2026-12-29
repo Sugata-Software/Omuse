@@ -948,12 +948,50 @@ impl EditorView {
             self.tool,
             Tool::Rectangle | Tool::Ellipse | Tool::Lasso | Tool::Wand | Tool::Object
         ) {
+            if self.tool == Tool::Lasso {
+                let magnetic = self.magnetic_lasso;
+                bar = bar.child(
+                    panel_button(
+                        "magnetic-lasso",
+                        if magnetic {
+                            "Magnetic on"
+                        } else {
+                            "Magnetic off"
+                        },
+                        if magnetic {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Outline
+                        },
+                        cx,
+                    )
+                    .debug_selector(|| "magnetic-lasso".into())
+                    .disabled(self.drag_start.is_some())
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.magnetic_lasso = !this.magnetic_lasso;
+                        this.status = if this.magnetic_lasso {
+                            "Magnetic lasso · Hold Ctrl to draw freehand"
+                        } else {
+                            "Freehand lasso"
+                        }
+                        .into();
+                        cx.notify();
+                    })),
+                );
+            }
             bar = bar
                 .child(
                     self.control("deselect", "Deselect", cx)
                         .debug_selector(|| "context-deselect".into()),
                 )
-                .child(context_hint("Shift adds · Alt subtracts", cx));
+                .child(context_hint(
+                    if self.tool == Tool::Lasso && self.magnetic_lasso {
+                        "Ctrl freehand · Shift adds · Alt subtracts"
+                    } else {
+                        "Shift adds · Alt subtracts"
+                    },
+                    cx,
+                ));
         } else if self.tool == Tool::Text {
             bar = bar
                 .child(
@@ -1388,6 +1426,24 @@ impl EditorView {
                         &[("camera-raw", "Camera Raw"), ("filter", "Pixel filters")],
                         cx,
                     )))
+                    .child(
+                        button(
+                            "studio-looks",
+                            "Browse colour looks…",
+                            ButtonVariant::Secondary,
+                            cx,
+                        )
+                        .debug_selector(|| "studio-looks".into())
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            if !this.busy {
+                                this.command("filter-stack", window, cx);
+                                if this.pro_draft.is_some() {
+                                    this.pro_choose_effect(16, window, cx);
+                                }
+                            }
+                        })),
+                    )
+                    .child(self.lab_panel(false, cx))
                     .child(
                         panel_section("Editable adjustments", cx)
                             .child(self.studio_action_grid(

@@ -262,9 +262,26 @@ fn malformed_unsupported_cancelled_and_stale_imports_never_replace_the_draft_or_
         assert_eq!(view.camera_draft, original.0);
         assert_eq!(view.editor.undo_depth(), 0);
     });
+    let empty = temp.path().join("empty.xmp");
+    std::fs::write(&empty, br#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description/></rdf:RDF>"#).unwrap();
+    load(&view, cx, empty);
+    view.update(cx, |view, _| {
+        assert!(view.camera_preview.xmp.review.is_none());
+        assert!(
+            view.camera_preview
+                .xmp
+                .message
+                .as_ref()
+                .unwrap()
+                .contains("no settings")
+        );
+        assert_eq!(view.camera_draft, original.0);
+    });
     let unsupported = temp.path().join("unsupported.xmp");
     std::fs::write(&unsupported,br#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:c="http://ns.adobe.com/camera-raw-settings/1.0/" c:Temperature="6500"/></rdf:RDF>"#).unwrap();
     load(&view, cx, unsupported);
+    reveal(cx, "camera-xmp-summary");
+    assert!(cx.debug_bounds("camera-xmp-bar-0").is_none());
     view.update_in(cx, |view, window, cx| {
         assert_eq!(
             view.camera_preview
@@ -466,4 +483,37 @@ fn cancelled_or_replaced_background_promotion_cannot_commit_late(cx: &mut TestAp
         assert!(view.camera_preview.xmp.promotion.is_none());
         assert!(view.camera_preview.xmp.active.is_none());
     });
+}
+
+#[gpui_kit::test]
+fn preset_summary_fits_three_signed_bars_and_drops_a_stale_review(cx: &mut TestAppContext) {
+    let (view, cx) = setup(cx, true);
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("four.xmp");
+    std::fs::write(&path, br#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:c="http://ns.adobe.com/camera-raw-settings/1.0/" c:Exposure2012="-5" c:Contrast2012="80" c:VignetteAmount="50" c:Shadows2012="5"/></rdf:RDF>"#).unwrap();
+    load(&view, cx, path);
+    reveal(cx, "camera-xmp-summary");
+    let viewport = cx.debug_bounds("dialog-body").unwrap();
+    let card = cx.debug_bounds("camera-xmp-summary").unwrap();
+    assert!(card.origin.x >= viewport.origin.x && card.origin.y >= viewport.origin.y);
+    assert!(card.bottom_right().x <= viewport.bottom_right().x);
+    assert!(card.bottom_right().y <= viewport.bottom_right().y);
+    let left = cx.debug_bounds("camera-xmp-bar-0").unwrap();
+    let right = cx.debug_bounds("camera-xmp-bar-1").unwrap();
+    let third = cx.debug_bounds("camera-xmp-bar-2").unwrap();
+    assert!(left.size.width > right.size.width && right.size.width > third.size.width);
+    assert!(third.size.width > px(0.));
+    assert!((left.bottom_right().x - card.center().x).abs() <= px(1.));
+    assert!((right.origin.x - card.center().x).abs() <= px(1.));
+    assert!(cx.debug_bounds("camera-xmp-bar-3").is_none());
+    view.update_in(cx, |view, window, cx| {
+        let before = view.camera_draft.clone();
+        view.editor = Editor::new(Document::new(12, 8));
+        assert!(view.camera_xmp_use(window, cx).is_err());
+        assert!(view.camera_preview.xmp.review.is_none());
+        assert_eq!(view.camera_draft, before);
+        assert_eq!(view.editor.undo_depth(), 0);
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("camera-xmp-summary").is_none());
 }

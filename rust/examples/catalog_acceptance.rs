@@ -207,6 +207,10 @@ fn main() -> Result<()> {
                 social_preview::SafeAreaPreset::CanvasMargin,
                 &mut findings,
             )?;
+            ensure!(
+                findings.is_empty(),
+                "Default template {name} has preflight warnings: {findings:?}"
+            );
             evidence.push(json!({"template":template.id,"variant":variant,"dimensions":[width,height],"nativeTextAndPixelsPreserved":true,"preflight":findings}));
         }
     }

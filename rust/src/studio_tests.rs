@@ -206,6 +206,14 @@ fn studio_inspector_tabs_keep_representative_actions_reachable(cx: &mut TestAppC
     cx.update(|_, cx| assert_eq!(view.read(cx).dialog, Dialog::None));
     draw(cx);
 
+    assert_in_window("studio-looks", cx);
+    click(cx, "studio-looks");
+    cx.update(|_, cx| assert_eq!(view.read(cx).dialog, Dialog::Pro));
+    assert!(cx.debug_bounds("look-tile-0").is_some());
+    cx.simulate_keystrokes("escape");
+    cx.update(|_, cx| assert_eq!(view.read(cx).dialog, Dialog::None));
+    draw(cx);
+
     click(cx, "inspector-tab-selection");
     cx.update(|window, cx| assert!(view.read(cx).focus.is_focused(window)));
     cx.update(|_, cx| {
@@ -606,4 +614,81 @@ fn studio_template_click_restores_page_shortcuts(cx: &mut TestAppContext) {
     assert_ne!(active(cx), added);
     cx.simulate_keystrokes("alt-pagedown");
     assert_eq!(active(cx), added);
+}
+
+#[gpui_kit::test]
+fn magnetic_lasso_snaps_bypasses_and_preserves_selection_on_escape(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let recovery = tempfile::tempdir().unwrap();
+    let (view, cx) = cx.add_window_view(|window, cx| {
+        let mut view = EditorView::new(None, window, cx);
+        view.recovery = Recovery::at(recovery.path().to_owned());
+        view.dialog = Dialog::None;
+        let mut doc = studio_document();
+        doc.layers[0].image = Some(
+            image::RgbaImage::from_fn(64, 48, |x, _| {
+                let v = if x < 32 { 200 } else { 220 };
+                image::Rgba([v, v, v, 255])
+            })
+            .into(),
+        );
+        view.editor = Editor::new(doc);
+        view.refresh(cx);
+        view
+    });
+    cx.simulate_resize(size(px(800.), px(600.)));
+    draw(cx);
+    click(cx, Tool::Lasso.studio_id());
+    assert_in_window("magnetic-lasso", cx);
+    click(cx, "magnetic-lasso");
+    view.update(cx, |v, cx| {
+        assert!(v.magnetic_lasso);
+        v.zoom = 2.;
+        v.pan = (0., 0.);
+        v.editor.select_rectangle(1., 1., 4., 4.);
+        cx.notify();
+    });
+    draw(cx);
+    let center = cx.debug_bounds("artwork").unwrap().center();
+    let at = |x: f32, y: f32| center + point(px((x - 32.) * 2.), px((y - 24.) * 2.));
+    let left = MouseButton::Left;
+    let plain = Modifiers::default();
+    let ctrl = Modifiers {
+        control: true,
+        ..plain
+    };
+    cx.simulate_mouse_down(at(30., 8.), left, plain);
+    cx.simulate_mouse_move(at(30., 24.), Some(left), plain);
+    view.update(cx, |v, _| assert_eq!(v.lasso.last(), Some(&(32., 24.))));
+    cx.simulate_mouse_move(at(30., 28.), Some(left), ctrl);
+    view.update(cx, |v, _| assert_eq!(v.lasso.last(), Some(&(30., 28.))));
+    cx.simulate_keystrokes("escape");
+    cx.simulate_mouse_up(at(30., 28.), left, plain);
+    view.update(cx, |v, _| {
+        assert!(v.drag_start.is_none());
+        assert!(v.editor.selection.as_ref().unwrap().contains(2, 2));
+        assert_eq!(v.editor.undo_depth(), 0);
+    });
+    for (add, subtract) in [(true, false), (false, true)] {
+        let modifiers = Modifiers {
+            shift: add,
+            alt: subtract,
+            ..plain
+        };
+        cx.simulate_mouse_down(at(30., 8.), left, modifiers);
+        for p in [at(30., 38.), at(10., 38.), at(10., 8.)] {
+            cx.simulate_mouse_move(p, Some(left), modifiers);
+        }
+        cx.simulate_mouse_up(at(10., 8.), left, modifiers);
+        view.update(cx, |v, _| {
+            let selection = v.editor.selection.as_ref().unwrap();
+            assert!(selection.contains(2, 2));
+            assert_eq!(selection.contains(31, 22), add);
+            assert!(!selection.contains(32, 22));
+        });
+    }
+    view.update(cx, |v, _| {
+        assert!(v.editor.undo());
+        assert!(v.editor.selection.as_ref().unwrap().contains(31, 22));
+    });
 }

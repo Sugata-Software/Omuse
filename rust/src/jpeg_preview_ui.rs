@@ -103,7 +103,7 @@ impl EditorView {
                     .flex()
                     .items_center()
                     .gap_3()
-                    .child(field(0, "Quality · 1–100", window, cx))
+                    .child(field(0, "Quality or 250k", window, cx))
                     .child(field(4, "DPI", window, cx))
                     .child(
                         inspector_ui::panel_button(
@@ -515,4 +515,43 @@ mod tests {
         });
         assert!(!destination.exists());
     }
+}
+
+#[cfg(all(test, feature = "ui-test"))]
+#[gpui_kit::test]
+fn studio_jpeg_target_round_trips_through_export_controls(cx: &mut gpui_kit::TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let dir = tempfile::tempdir().unwrap();
+    let destination = dir.path().join("bounded.jpg");
+    let (view, cx) = cx.add_window_view(|w, cx| {
+        let mut view = EditorView::new(None, w, cx);
+        view.dialog = Dialog::None;
+        let mut doc = Document::new(64, 48);
+        doc.layers[0].image = Some(
+            image::RgbaImage::from_fn(64, 48, |x, y| {
+                image::Rgba([(x * y) as u8, (y * 33) as u8, x as u8, 255])
+            })
+            .into(),
+        );
+        view.editor = Editor::new(doc);
+        view.save_dialog(true, w, cx);
+        view.path_input.update(cx, |field, cx| {
+            field.set_value(destination.to_string_lossy().to_string(), w, cx)
+        });
+        view.detail_inputs[0].update(cx, |field, cx| field.set_value("4k", w, cx));
+        view
+    });
+    cx.run_until_parked();
+    view.update(cx, |v, cx| v.start_jpeg_preview(cx));
+    cx.run_until_parked();
+    let bytes = cx.update(|w, cx| {
+        view.update(cx, |v, cx| {
+            let byte_count = v.jpeg_preview.as_ref().expect("JPEG preview").1;
+            assert!(byte_count <= 4096);
+            v.confirm_dialog(w, cx);
+            byte_count
+        })
+    });
+    cx.run_until_parked();
+    assert_eq!(std::fs::metadata(destination).unwrap().len(), bytes as u64);
 }

@@ -388,10 +388,11 @@ fn all_three_merge_actions_import_pixels_and_commit_one_undo(cx: &mut TestAppCon
     for name in ["a.png", "b.png"] {
         pixels.save(folder.join(name)).unwrap();
     }
+    std::fs::write(folder.join("a.xmp"), "sidecar").unwrap();
     for action in ["workflow-focus", "workflow-hdr", "workflow-panorama"] {
         open_workflow(&view, cx, WorkflowKind::Merge);
         view.update(cx, |v, cx| {
-            assert_eq!(v.detail_inputs[0].read(cx).value().as_ref(), "0,0");
+            assert_eq!(v.detail_inputs[0].read(cx).value().as_ref(), "auto");
             assert_eq!(v.detail_inputs[1].read(cx).value().as_ref(), "64");
         });
         set_path(&view, cx, &folder);

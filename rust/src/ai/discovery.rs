@@ -553,6 +553,65 @@ fn create_private_probe_dir(path: &Path) -> Result<(), AiError> {
     Ok(())
 }
 
+/// Arch installs shell launchers even for native binaries. Never evaluate a
+/// launcher or extract a command from its contents. Recognize only the fixed
+/// paths for these two packages and still run the regular identity probes.
+#[cfg(target_os = "linux")]
+fn arch_runtime(candidate: &Path, name: &str) -> Option<PathBuf> {
+    let native = match name {
+        "codex" => "/usr/lib/openai-codex/bin/codex",
+        "claude" => "/usr/lib/claude-code/claude",
+        _ => return None,
+    };
+    let system = Path::new("/usr/bin").join(name);
+    if candidate != system && candidate != Path::new("/bin").join(name) {
+        let home = PathBuf::from(env::var_os("HOME")?);
+        let state = home.join(".local/state");
+        let dispatcher = state.join("omarchy/agent-accounts/bin").join(name);
+        if candidate != dispatcher {
+            return None;
+        }
+        // Omarchy can switch accounts. Never silently use the primary
+        // account when a dispatcher may have selected a different one.
+        let registry = format!("omarchy/agents/accounts/{name}.json");
+        let custom_state = env::var_os("XDG_STATE_HOME").map(PathBuf::from);
+        let pin = format!("OMARCHY_AGENT_{}_HOME", name.to_ascii_uppercase());
+        if state.join(&registry).try_exists().ok()?
+            || custom_state
+                .as_ref()
+                .is_some_and(|dir| dir.join(&registry).try_exists().unwrap_or(true))
+            || env::var_os(pin).is_some_and(|value| !value.is_empty())
+            || !matches_launcher(
+                candidate,
+                &format!("#!/bin/bash\nexec omarchy-agent-account-exec {name} \"$@\"\n"),
+            )
+        {
+            return None;
+        }
+    }
+    let expected = match name {
+        "codex" => {
+            "#!/bin/sh\nexec /usr/lib/openai-codex/bin/codex -c check_for_update_on_startup=false \"$@\"\n"
+        }
+        "claude" => {
+            "#!/bin/bash\nexport DISABLE_UPDATES=1\nexport DISABLE_INSTALLATION_CHECKS=1\nexec /usr/lib/claude-code/claude \"$@\"\n"
+        }
+        _ => return None,
+    };
+    (matches_launcher(&system, expected) && Path::new(native).is_file())
+        .then(|| PathBuf::from(native))
+}
+
+#[cfg(target_os = "linux")]
+fn matches_launcher(path: &Path, expected: &str) -> bool {
+    let Ok(metadata) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    metadata.is_file()
+        && metadata.len() == expected.len() as u64
+        && fs::read(path).is_ok_and(|bytes| bytes == expected.as_bytes())
+}
+
 fn find_on_path(name: &str) -> Option<PathBuf> {
     let path = env::var_os("PATH")?;
     env::split_paths(&path).find_map(|directory| {
@@ -567,7 +626,14 @@ fn find_on_path(name: &str) -> Option<PathBuf> {
         #[cfg(not(windows))]
         {
             let candidate = directory.join(name);
-            candidate.is_file().then_some(candidate)
+            if !candidate.is_file() {
+                return None;
+            }
+            #[cfg(target_os = "linux")]
+            if let Some(native) = arch_runtime(&candidate, name) {
+                return Some(native);
+            }
+            Some(candidate)
         }
     })
 }
@@ -638,6 +704,23 @@ mod tests {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, contents).unwrap();
         fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn arch_launcher_match_requires_an_exact_regular_file_in_the_expected_location() {
+        let root = tempfile::tempdir().unwrap();
+        let launcher = root.path().join("codex");
+        let expected = "#!/bin/bash\nexec omarchy-agent-account-exec codex \"$@\"\n";
+        write_executable_fixture(&launcher, expected.as_bytes());
+        assert!(matches_launcher(&launcher, expected));
+        assert!(arch_runtime(&launcher, "codex").is_none());
+        let link = root.path().join("alias");
+        symlink(&launcher, &link).unwrap();
+        assert!(!matches_launcher(&link, expected));
+        fs::write(&launcher, expected.replace("exec", "evil")).unwrap();
+        assert!(!matches_launcher(&launcher, expected));
+        assert!(arch_runtime(Path::new("/usr/bin/grok"), "grok").is_none());
     }
 
     #[test]

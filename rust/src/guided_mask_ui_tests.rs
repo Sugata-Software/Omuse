@@ -590,3 +590,57 @@ fn inspector_mouse_up_out_does_not_invalidate_a_current_guided_review(cx: &mut T
         assert!(v.editor.document.layers[0].mask.is_some());
     });
 }
+
+#[gpui_kit::test]
+fn studio_edge_pass_returns_to_brush_and_resets_to_prediction(cx: &mut TestAppContext) {
+    let (view, cx, _temp) = setup(cx);
+    view.update(cx, seed_review);
+    settle_preview(cx);
+    for preset in [super::EdgePreset::Hair, super::EdgePreset::Clothing] {
+        let before = view.update(cx, |v, cx| {
+            let mask = v
+                .guided_mask
+                .draft
+                .as_ref()
+                .unwrap()
+                .review
+                .mask()
+                .unwrap()
+                .clone();
+            v.prepare_guided_alternative(0, false, Some(preset), cx);
+            mask
+        });
+        settle_preview(cx);
+        view.update(cx, |v, cx| {
+            let draft = v.guided_mask.draft.as_mut().unwrap();
+            assert!(draft.review.manually_refined, "{}", draft.message);
+            draft.review.dab(32., 48., true).unwrap();
+            assert_eq!(draft.review.mask().unwrap().get_pixel(32, 48)[0], 0);
+            v.prepare_guided_alternative(0, true, None, cx);
+        });
+        settle_preview(cx);
+        view.update(cx, |v, _| {
+            let d = v.guided_mask.draft.as_ref().unwrap();
+            assert!(!d.review.manually_refined);
+            assert_eq!(d.review.mask().unwrap(), &before);
+            assert_eq!(v.editor.undo_depth(), 0);
+        });
+    }
+}
+
+#[test]
+fn small_portrait_refinement_keeps_the_subject_interior_and_background_solid() {
+    let guide = image::RgbaImage::from_pixel(500, 500, image::Rgba([140, 130, 90, 255]));
+    let mask = image::GrayImage::from_fn(500, 500, |x, _| {
+        image::Luma([if (200..300).contains(&x) { 255 } else { 0 }])
+    });
+    for preset in [super::EdgePreset::Hair, super::EdgePreset::Clothing] {
+        let refined = omuse::matte::refine(&mask, &guide, preset.settings(500, 500)).unwrap();
+        assert_ne!(refined, mask);
+        for x in 0u32..500 {
+            if x.abs_diff(200u32) > 12 && x.abs_diff(300u32) > 12 {
+                assert_eq!(refined.get_pixel(x, 250), mask.get_pixel(x, 250));
+            }
+        }
+    }
+}

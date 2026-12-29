@@ -99,8 +99,19 @@ Keep an original project before using the new retained editing features.
 
 Open **Camera Raw**, then **Import XMP preset…** and choose a local file. Review
 which fields can be approximated by native controls and which are unsupported.
-**Use supported settings** changes the draft; Preview and Apply follow the normal reversible
-workflow. The accepted mapping report stays with the kept recipe.
+
+**In 0.14.0-dev**, the summary compares the preset with your draft at the
+moment you imported it. Up to three changes appear in order of how far each
+would move its slider across the full range. Bars extend left for decreases
+and right for increases. If Exposure starts at +1 EV and the preset sets it
+to +0.5 EV, the summary shows **−0.5 EV**. The report below still lists every
+field. Skipped settings stay untouched. Identity details such as the preset
+name do not count as skipped edits.
+
+Choose **Use supported settings** to load the supported values into the draft.
+Preview the result, then choose **Apply** to keep it as one undoable edit.
+The accepted mapping report stays with the kept recipe. If you change the
+draft or switch photos during review, import the preset again.
 
 Ordinary paint layers need **Promote to editable photo** first. This
 keeps the source and existing appearance recipe; it does not reinterpret older

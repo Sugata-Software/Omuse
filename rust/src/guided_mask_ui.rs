@@ -14,6 +14,29 @@ use omuse::{
 #[path = "guided_mask_ui_tests.rs"]
 mod tests;
 
+#[derive(Clone, Copy)]
+enum EdgePreset {
+    Hair,
+    Clothing,
+}
+
+impl EdgePreset {
+    fn settings(self, width: u32, height: u32) -> omuse::matte::Settings {
+        // The guided filter takes a pixel radius, not a percentage. Its two
+        // box passes can change pixels up to twice that far from an edge.
+        let short = width.min(height) as f32;
+        let (refine, contrast) = match self {
+            Self::Hair => ((short * 0.012).clamp(1., 24.), 5.),
+            Self::Clothing => ((short * 0.006).clamp(1., 12.), 24.),
+        };
+        omuse::matte::Settings {
+            refine,
+            contrast,
+            shift: 0.,
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct GuidedMaskUi {
     draft: Option<Draft>,
@@ -644,6 +667,7 @@ impl EditorView {
         &mut self,
         index: usize,
         reset_manual: bool,
+        edges: Option<EdgePreset>,
         cx: &mut Context<Self>,
     ) {
         if self.guided_mask_has_work() || !self.guided_mask_context_valid() {
@@ -657,6 +681,8 @@ impl EditorView {
             return;
         };
         let mask = alt.mask.clone();
+        let guide = d.review.pixels.clone();
+        let selected = d.review.mask_arc().ok();
         let (w, h) = (d.review.source.width, d.review.source.height);
         let visual = (d.review.generation, d.review.visual_revision);
         self.invalidate_guided_mask_preview();
@@ -665,9 +691,18 @@ impl EditorView {
         self.guided_mask.captured_preview_bytes = self.editor.mask_review_memory_bytes();
         let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.guided_mask.preview_cancel = Some(cancel.clone());
-        let task = cx
-            .background_executor()
-            .spawn(async move { guided_mask::prepare_source_mask(&mask, w, h, &cancel) });
+        let task = cx.background_executor().spawn(async move {
+            if let (Some(preset), Some(selected)) = (edges, selected) {
+                return omuse::matte::refine_cancellable(
+                    &selected,
+                    &guide,
+                    preset.settings(w, h),
+                    &cancel,
+                )
+                .map(Arc::new);
+            }
+            guided_mask::prepare_source_mask(&mask, w, h, &cancel)
+        });
         cx.spawn(async move |view, cx| {
             let result = task.await;
             let _ =
@@ -691,7 +726,9 @@ impl EditorView {
                     }
                     let d = this.guided_mask.draft.as_mut().unwrap();
                     match result.and_then(|mask| {
-                        if reset_manual {
+                        if edges.is_some() {
+                            d.review.apply_edge_pass(mask)
+                        } else if reset_manual {
                             d.review.reset_manual(mask)
                         } else {
                             d.review.select_prepared_alternative(index, mask)
@@ -1259,7 +1296,7 @@ impl EditorView {
                     .selected(d.review.selected_alternative == index)
                     .disabled(self.guided_mask_has_work() || d.review.manually_refined)
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.prepare_guided_alternative(index, false, cx)
+                        this.prepare_guided_alternative(index, false, None, cx)
                     })),
                 ),
             );
@@ -1300,7 +1337,13 @@ impl EditorView {
                     .child(button("guided-brush-32","32 px",ButtonVariant::Secondary,cx).disabled(d.gesture.is_some()).on_click(cx.listener(|this,_,_,cx|this.set_guided_brush_diameter(32.,cx))))
                     .child(button("guided-brush-larger","+",ButtonVariant::Secondary,cx).disabled(d.gesture.is_some()).on_click(cx.listener(|this,_,_,cx|{this.guided_mask_brush_command("brush-larger",cx);}))))
                 .child(panel_note("Compare the options on your photo. Use Brush remove to tidy the selection manually. This local tool is experimental.",cx))
-                .child(button("guided-reset-manual","Reset manual refinements",ButtonVariant::Secondary,cx).disabled(working||!d.review.manually_refined).on_click(cx.listener(|this,_,_,cx|{if let Some(d)=this.guided_mask.draft.as_mut(){let index=d.review.selected_alternative;let _=d;this.prepare_guided_alternative(index,true,cx);return;}this.paint_guided_mask(cx);})))
+                .child(panel_note("Refine first, then paint corrections. Reset restores the original prediction.",cx))
+                .child(div().flex().flex_wrap().gap_1().children([("guided-hair","Fine hair",EdgePreset::Hair),("guided-fabric","Clothing",EdgePreset::Clothing)].into_iter().map(|(id,label,preset)|{
+                    let index=d.review.selected_alternative;
+                    button(id,label,ButtonVariant::Secondary,cx).disabled(working||d.review.manually_refined||d.review.mask().is_err())
+                    .on_click(cx.listener(move|this,_,_,cx|this.prepare_guided_alternative(index,false,Some(preset),cx)))
+                })))
+                .child(button("guided-reset-manual","Reset manual refinements",ButtonVariant::Secondary,cx).disabled(working||!d.review.manually_refined).on_click(cx.listener(|this,_,_,cx|{if let Some(d)=this.guided_mask.draft.as_mut(){let index=d.review.selected_alternative;let _=d;this.prepare_guided_alternative(index,true,None,cx);return;}this.paint_guided_mask(cx);})))
                 .child(button("guided-original",if d.original{"Show mask preview"}else{"Show original"},ButtonVariant::Secondary,cx).disabled(self.guided_mask.preview_working).on_click(cx.listener(|this,_,_,cx|{if let Some(d)=this.guided_mask.draft.as_mut(){d.original=!d.original;}this.paint_guided_mask(cx);})))
                 .child(panel_note("Brush size · 1–256 source pixels · [ and ] adjust diameter. Review adds an editable layer mask, preserving original pixels and earlier mask coverage.",cx))))
             .child(div().p_3().border_t_1().border_color(t.divider()).flex().gap_2()

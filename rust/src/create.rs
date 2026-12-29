@@ -698,7 +698,7 @@ pub fn instantiate_template(template_id: &str, brand: Option<&BrandKit>) -> Resu
                 &mut document,
                 "Eyebrow",
                 eyebrow,
-                (0.08, 0.08, 0.7, 0.07),
+                (0.08, 0.07, 0.7, 0.07),
                 28.0,
                 paper,
                 "label_on_dark",
@@ -742,7 +742,7 @@ pub fn instantiate_template(template_id: &str, brand: Option<&BrandKit>) -> Resu
                 &mut document,
                 "Issue",
                 eyebrow,
-                (0.08, 0.08, 0.72, 0.08),
+                (0.08, 0.08, 0.54, 0.08),
                 30.0,
                 accent,
                 "label",
@@ -764,7 +764,7 @@ pub fn instantiate_template(template_id: &str, brand: Option<&BrandKit>) -> Resu
                 &mut document,
                 "Headline",
                 title,
-                (0.08, 0.29, 0.61, 0.31),
+                (0.08, 0.29, 0.54, 0.31),
                 72.0,
                 dark,
                 "heading",
@@ -809,7 +809,7 @@ pub fn instantiate_template(template_id: &str, brand: Option<&BrandKit>) -> Resu
                 // A two-line Sugata heading needs 136 px before the live
                 // text inset. Its upper placement also keeps the scaled
                 // wide layout clear of the comparison frames.
-                (0.07, 0.03, 0.84, 0.145),
+                (0.07, 0.052, 0.84, 0.145),
                 52.0,
                 dark,
                 "heading",
@@ -886,7 +886,7 @@ pub fn instantiate_template(template_id: &str, brand: Option<&BrandKit>) -> Resu
                 // The Sugata body token is 28 px / 36 px leading. Reserve
                 // three full lines so the default article summary remains
                 // complete before and after a layout adaptation.
-                (0.63, 0.73, 0.3, 0.22),
+                (0.63, 0.73, 0.3, 0.21),
                 24.0,
                 paper,
                 "body_on_dark",

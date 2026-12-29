@@ -33,6 +33,8 @@ original remain separate layers. Some repaired texture mismatch remains;
 inspect the result before keeping it. NASA / Eileen Collins, public domain.
 [Capture details and credit](../releases/images/v0.9.0/README.md).*
 
+[Try the 0.14 development tools](studio-014.md) covers looks, local AI, tabs, subtitles and merging.
+
 ## Your first edit
 
 1. Launch **Omuse**. Press **Ctrl+O** and open a photo.

@@ -446,3 +446,115 @@ fn triple(words: &[&str]) -> Result<[f32; 3]> {
         number_value(words[2])?,
     ])
 }
+
+/// Small creative tables in encoded sRGB. The same tables drive gallery
+/// thumbnails, editable recipe nodes and portable exports.
+pub fn studio_looks() -> Vec<CubeLut> {
+    [
+        "Cinema",
+        "Portrait",
+        "Landscape",
+        "Amber",
+        "Silver",
+        "Faded",
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, name)| {
+        let values = grid(17)
+            .map(|[r, g, b]| {
+                let y = 0.213 * r + 0.715 * g + 0.072 * b;
+                let grade = match index {
+                    0 => [
+                        1.14 * r - 0.08 + 0.05 * y,
+                        1.04 * g + 0.015,
+                        0.86 * b + 0.11 - 0.06 * y,
+                    ],
+                    1 => [
+                        0.86 * r + 0.12 * y + 0.054,
+                        0.86 * g + 0.11 * y + 0.032,
+                        0.83 * b + 0.12 * y + 0.024,
+                    ],
+                    2 => [
+                        1.22 * r - 0.16 * y - 0.034,
+                        1.28 * g - 0.18 * y - 0.032,
+                        1.25 * b - 0.16 * y - 0.042,
+                    ],
+                    3 => [1.08 * r + 0.045, g + 0.01, 0.83 * b + 0.014],
+                    4 => [1.16 * y - 0.08; 3],
+                    _ => [
+                        0.74 * r + 0.1 * y + 0.11,
+                        0.72 * g + 0.1 * y + 0.10,
+                        0.74 * b + 0.08 * y + 0.13,
+                    ],
+                };
+                grade.map(|c| c.clamp(0., 1.))
+            })
+            .collect();
+        CubeLut {
+            version: 1,
+            title: name.into(),
+            encoding: Default::default(),
+            domain_min: [0.; 3],
+            domain_max: [1.; 3],
+            cube_domain_min: [0.; 3],
+            cube_domain_max: [1.; 3],
+            shaper: vec![],
+            cube_size: 17,
+            values,
+        }
+    })
+    .collect()
+}
+
+fn grid(n: usize) -> impl Iterator<Item = [f32; 3]> {
+    (0..n * n * n).map(move |i| [i % n, i / n % n, i / n / n].map(|v| v as f32 / (n - 1) as f32))
+}
+impl Settings {
+    pub fn export_cube(&self, path: &Path) -> Result<()> {
+        use std::io::Write;
+        self.validate()?;
+        ensure!(
+            path.extension()
+                .is_some_and(|v| v.eq_ignore_ascii_case("cube")),
+            "Choose a .cube destination"
+        );
+        let mut file = tempfile::NamedTempFile::new_in(
+            path.parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new(".")),
+        )?;
+        {
+            let mut out = std::io::BufWriter::new(file.as_file_mut());
+            writeln!(
+                out,
+                "TITLE \"Omuse colour look\"\n# Encoded sRGB, amount baked in\nLUT_3D_SIZE 33"
+            )?;
+            for input in grid(33) {
+                let [r, g, b] = self.sample(input);
+                writeln!(out, "{r:.7} {g:.7} {b:.7}")?;
+            }
+            out.flush()?;
+        }
+        file.persist_noclobber(path)
+            .context("Choose a new .cube file")?;
+        Ok(())
+    }
+}
+#[test]
+fn studio_looks_bake_amount_round_trip_without_overwrite() {
+    let dir = tempfile::tempdir().unwrap();
+    for table in studio_looks() {
+        let path = dir.path().join(format!("{}.cube", table.title));
+        let mut settings = Settings::new(table);
+        settings.amount = 0.7;
+        settings.export_cube(&path).unwrap();
+        let read = Settings::new(import(&path).unwrap());
+        for p in [[0.32, 0.71, 0.1], [0.9, 0.2, 0.5]] {
+            for (a, b) in read.sample(p).into_iter().zip(settings.sample(p)) {
+                assert!((a - b).abs() < 0.001)
+            }
+        }
+        assert!(settings.export_cube(&path).is_err());
+    }
+}

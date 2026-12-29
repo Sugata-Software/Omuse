@@ -759,6 +759,49 @@ mod tests {
     }
 
     #[test]
+    fn save_clear_and_restart_leave_an_unrelated_session_directory_intact() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let sibling = root.join(format!("session-{}.omuse", uuid::Uuid::new_v4()));
+        fs::create_dir_all(sibling.join("assets")).unwrap();
+        let note = sibling.join("notes.txt");
+        fs::write(&note, b"older note").unwrap();
+        fs::write(sibling.join("assets/original.bin"), [0, 1, 255]).unwrap();
+
+        let recovery = Recovery::at(root.to_owned());
+        assert!(recovery.available().is_none());
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        recovery.shared.lock().pause_next_save = Some(barrier.clone());
+        recovery.schedule(&Document::new(8, 8), true);
+        barrier.wait();
+        // An unrelated app replaces its own file while our snapshot is in flight.
+        let replacement = root.join("replacement.txt");
+        let replaced =
+            fs::write(&replacement, b"newer note").and_then(|_| fs::rename(&replacement, &note));
+        barrier.wait();
+        replaced.unwrap();
+
+        let check_sibling = || {
+            assert_eq!(fs::read_dir(&sibling).unwrap().count(), 2);
+            assert_eq!(fs::read_dir(sibling.join("assets")).unwrap().count(), 1);
+            assert_eq!(fs::read(&note).unwrap(), b"newer note");
+            assert_eq!(
+                fs::read(sibling.join("assets/original.bin")).unwrap(),
+                [0, 1, 255]
+            );
+        };
+        wait_until(|| recovery.path.join("manifest.json").is_file());
+        check_sibling();
+        recovery.clear();
+        assert!(!recovery.path.exists());
+        check_sibling();
+        drop(recovery);
+        let restarted = Recovery::at(root.to_owned());
+        assert!(restarted.available().is_none());
+        check_sibling();
+    }
+
+    #[test]
     fn bounded_pending_snapshot_and_clear_cannot_resurrect_discarded_work() {
         let temp = tempfile::tempdir().unwrap();
         let recovery = Recovery::at(temp.path().to_owned());
@@ -1075,6 +1118,11 @@ mod create_recovery_tests {
     #[test]
     fn failed_recovery_publication_and_rollback_preserve_both_complete_snapshots() {
         let temp = tempfile::tempdir().unwrap();
+        let sibling = temp
+            .path()
+            .join(format!("session-{}.omuse", uuid::Uuid::new_v4()));
+        fs::create_dir(&sibling).unwrap();
+        fs::write(sibling.join("original"), b"unrelated data").unwrap();
         let recovery = Recovery::at(temp.path().to_owned());
         recovery.schedule(&Document::new(8, 8), true);
         let path = recovery.wait_idle_for_test(Duration::from_secs(5)).unwrap();
@@ -1114,6 +1162,11 @@ mod create_recovery_tests {
         drop(fault);
         drop(recovery);
         assert!(previous.is_dir() && staged.is_dir());
+        assert_eq!(fs::read_dir(&sibling).unwrap().count(), 1);
+        assert_eq!(
+            fs::read(sibling.join("original")).unwrap(),
+            b"unrelated data"
+        );
     }
 
     #[test]

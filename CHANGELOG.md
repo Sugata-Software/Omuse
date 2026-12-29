@@ -6,6 +6,45 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+- Keep the default text boxes clear of neighbouring text and inside the
+  canvas margin on all 80 template variants.
+- Detect the native Codex and Claude Code programs behind the standard Arch
+  launchers and the default Omarchy account shortcuts. Custom account
+  dispatchers still require explicit setup.
+- Set up the optional local Studio models from Git Bash on Windows x64.
+
+- Keep automatic subtitles aligned when a video has a delayed audio track or
+  a gap in its audio timestamps.
+- Scale Guided Mask edge refinement to small photos and reduce noise and
+  brightness shifts in local restoration and enlargement.
+- Show how to prepare an RGB copy when a Photoshop file uses an unsupported
+  8-bit colour mode.
+
+- [Browse six grades on your photo](docs/user-guide/studio-014.md), export a
+  selected look with Amount as a portable `.cube`, and target an exact JPEG
+  size limit with entries such as `250k`.
+- Open recent projects in tabs with independent undo histories. Newly saved
+  projects up to 16 MP include thumbnail previews.
+- Refine hair and clothing edges before manual mask corrections. Optionally
+  match local colour, lighting and grain when keeping an AI removal.
+- Try local restoration, 2× enlargement, depth maps, directional relighting
+  and editable speech transcription with the optional Linux Studio models.
+- Panorama now aligns adjacent frames. HDR merge estimates relative stops
+  automatically and still accepts manual exposure brackets.
+
+- [Magnetic Lasso](docs/user-guide/photo-editing.md#follow-an-edge-with-the-lasso)
+  follows nearby edges as you draw. Press **L** and switch on **Magnetic**.
+  Hold **Ctrl** for a freehand section. Both modes show the live outline.
+- [Inspect clipping in Camera Raw](docs/user-guide/photo-editing.md#check-individual-channels-in-camera-raw)
+  with **F8**, **Shift+F8** or **Alt** while dragging a light control.
+  Dragging toward zero now snaps near neutral. Hold **Shift** for fine control.
+
+- Camera Raw now shows the three largest slider changes in an imported XMP
+  preset, with signed amounts and counts for skipped and unchanged settings.
+  [Review the changes](docs/user-guide/editor-quality.md#review-an-xmp-preset-as-editing-intent)
+  before loading them into your draft. If the photo or draft changes, Omuse
+  drops the stale review when you try to use it.
+
 ## [0.13.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.13.0) — 2026-12-28
 
 **Studio · Linux / Omarchy pre-release · unsigned experimental Windows**

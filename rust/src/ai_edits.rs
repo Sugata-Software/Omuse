@@ -392,7 +392,32 @@ pub fn prepare_result(
     selection: Option<&Selection>,
     intent: &ImageIntent,
     generated: &RgbaImage,
+    provenance: Value,
+) -> Result<Document> {
+    prepare_result_inner(source, selection, intent, generated, provenance, false)
+}
+pub fn prepare_matched_removal(
+    source: &Document,
+    selection: Option<&Selection>,
+    generated: &RgbaImage,
+    provenance: Value,
+) -> Result<Document> {
+    prepare_result_inner(
+        source,
+        selection,
+        &ImageIntent::Replace,
+        generated,
+        provenance,
+        true,
+    )
+}
+fn prepare_result_inner(
+    source: &Document,
+    selection: Option<&Selection>,
+    intent: &ImageIntent,
+    generated: &RgbaImage,
     mut provenance: Value,
+    match_edges: bool,
 ) -> Result<Document> {
     let input = prepare_input(source, selection, intent)?;
     let mut result = source.clone();
@@ -422,8 +447,20 @@ pub fn prepare_result(
         layer.offset_x = (source.width as f32 - generated.width() as f32 * scale) * 0.5;
         layer.offset_y = (source.height as f32 - generated.height() as f32 * scale) * 0.5;
     } else {
-        layer.image =
-            Some(aligned_image(generated, input.canvas.width(), input.canvas.height())?.into());
+        let mut aligned = aligned_image(generated, input.canvas.width(), input.canvas.height())?;
+        if match_edges {
+            finish_perimeter(
+                &input.canvas,
+                input.mask.as_ref().context("Select the removal area")?,
+                &mut aligned,
+            )?;
+            layer.name = "AI removal · matched surroundings".into();
+            if !provenance.is_object() {
+                provenance = serde_json::json!({});
+            }
+            provenance["localPerimeterMatch"] = serde_json::json!(true);
+        }
+        layer.image = Some(aligned.into());
         if let Some(mask) = input.mask {
             layer.mask = Some(
                 RgbaImage::from_fn(mask.width(), mask.height(), |x, y| {
@@ -1448,4 +1485,111 @@ mod tests {
                 .is_some()
         }));
     }
+}
+
+/// Match across the actual editable perimeter, including any holes cut out
+/// for locked objects. Smoothly vary the correction from top to bottom.
+fn finish_perimeter(source: &RgbaImage, mask: &GrayImage, image: &mut RgbaImage) -> Result<()> {
+    ensure!(
+        source.dimensions() == image.dimensions() && mask.dimensions() == source.dimensions(),
+        "Replacement size changed"
+    );
+    let mut sums = [[0f64; 5]; 2];
+    let (w, h) = mask.dimensions();
+    let (mut top, mut bottom) = (h, 0);
+    for (_, y, p) in mask.enumerate_pixels() {
+        if p[0] >= 128 {
+            top = top.min(y);
+            bottom = bottom.max(y)
+        }
+    }
+    ensure!(bottom >= top, "Select an area to match");
+    let fraction = |y: u32| y.saturating_sub(top) as f64 / (bottom - top).max(1) as f64;
+    for (x, y, p) in mask.enumerate_pixels() {
+        if p[0] < 128 {
+            continue;
+        }
+        let inside = image.get_pixel(x, y);
+        if inside[3] < 128 {
+            continue;
+        }
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            let a = x.wrapping_add_signed(dx);
+            let b = y.wrapping_add_signed(dy);
+            if a >= w || b >= h || mask.get_pixel(a, b)[0] >= 128 {
+                continue;
+            }
+            let outside = source.get_pixel(a, b);
+            if outside[3] < 128 {
+                continue;
+            }
+            let grain = source
+                .get_pixel_checked(a.wrapping_add_signed(dx), b.wrapping_add_signed(dy))
+                .filter(|q| q[3] >= 128)
+                .map_or(0., |q| f64::from(q[1].abs_diff(outside[1])).min(12.));
+            let t = fraction(y);
+            for (row, weight) in sums.iter_mut().zip([1. - t, t]) {
+                for c in 0..3 {
+                    row[c] += (outside[c] as f64 - inside[c] as f64).clamp(-48., 48.) * weight;
+                }
+                row[3] += grain * weight;
+                row[4] += weight;
+            }
+        }
+    }
+    ensure!(
+        sums[0][4] + sums[1][4] >= 4.,
+        "Leave visible surroundings for colour matching"
+    );
+    for row in &mut sums {
+        for c in 0..4 {
+            row[c] /= row[4].max(1.)
+        }
+    }
+    let mut seed = 137u32;
+    for (x, y, p) in image.enumerate_pixels_mut() {
+        if mask.get_pixel(x, y)[0] == 0 || p[3] == 0 {
+            continue;
+        }
+        let t = fraction(y).min(1.);
+        let blend = |c: usize| sums[0][c] * (1. - t) + sums[1][c] * t;
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let grain = (seed as f64 / u32::MAX as f64 - 0.5) * blend(3);
+        for c in 0..3 {
+            p[c] = (p[c] as f64 + blend(c) * 0.85 + grain)
+                .round()
+                .clamp(0., 255.) as u8
+        }
+    }
+    Ok(())
+}
+#[test]
+fn perimeter_finish_respects_holes_alpha_and_context() {
+    let source = RgbaImage::from_pixel(12, 12, Rgba([160, 115, 90, 255]));
+    let mask = GrayImage::from_fn(12, 12, |x, y| {
+        image::Luma([if (2..10).contains(&x) && (2..10).contains(&y) && x != 5 {
+            255
+        } else {
+            0
+        }])
+    });
+    let mut output = RgbaImage::from_pixel(12, 12, Rgba([120, 100, 100, 211]));
+    let original = output.clone();
+    finish_perimeter(&source, &mask, &mut output).unwrap();
+    for (x, y, p) in output.enumerate_pixels() {
+        if mask.get_pixel(x, y)[0] == 0 {
+            assert_eq!(p, original.get_pixel(x, y))
+        } else {
+            assert!(p[0] > 145 && p[2] < 100);
+            assert_eq!(p[3], 211)
+        }
+    }
+    assert!(
+        finish_perimeter(
+            &source,
+            &GrayImage::from_pixel(12, 12, image::Luma([255])),
+            &mut output
+        )
+        .is_err()
+    );
 }

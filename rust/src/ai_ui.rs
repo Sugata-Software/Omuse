@@ -484,7 +484,7 @@ impl EditorView {
         cx.notify();
     }
 
-    fn ai_busy(&self) -> bool {
+    pub(super) fn ai_busy(&self) -> bool {
         self.ai.running.is_some() || self.ai.preparing_image || self.ai.preparing_work_dir.is_some()
     }
 
@@ -1015,6 +1015,26 @@ impl EditorView {
                     },
                     cx,
                 ));
+            }
+            if proposal.intent == Some(ImageIntent::Replace) && !proposal.assets.is_empty() {
+                card = card.child(
+                    button(
+                        "ai-keep-matched",
+                        "Keep + match colour, light and grain",
+                        ButtonVariant::Secondary,
+                        cx,
+                    )
+                    .disabled(stale || ai_busy)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        if let Err(error) = this
+                            .ensure_ai_review_idle()
+                            .and_then(|_| this.queue_ai_selection_correction(true, cx))
+                        {
+                            this.ai.activity = error.to_string();
+                            cx.notify()
+                        }
+                    })),
+                );
             }
             if proposal.document.is_some() || proposal.project.is_some() {
                 card = card.child(
@@ -2502,7 +2522,7 @@ impl EditorView {
             cx.notify();
             return;
         }
-        match self.queue_ai_selection_correction(cx) {
+        match self.queue_ai_selection_correction(false, cx) {
             Ok(true) => return,
             Ok(false) => {}
             Err(error) => {
@@ -2544,7 +2564,11 @@ impl EditorView {
     /// Rebuild an image candidate with a newer selection only when the canvas
     /// is semantically identical to the captured source.  The expensive
     /// compositing and artifact packing stay off the GPUI event thread.
-    fn queue_ai_selection_correction(&mut self, cx: &mut Context<Self>) -> anyhow::Result<bool> {
+    fn queue_ai_selection_correction(
+        &mut self,
+        finish: bool,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<bool> {
         let Some(proposal) = self.ai.result.clone() else {
             return Ok(false);
         };
@@ -2557,7 +2581,7 @@ impl EditorView {
             // mask-correction job or make it depend on an unrelated mask.
             return Ok(false);
         }
-        if self.editor.selection_revision() == proposal.source.selection_revision {
+        if !finish && self.editor.selection_revision() == proposal.source.selection_revision {
             return Ok(false);
         }
         anyhow::ensure!(
@@ -2601,6 +2625,12 @@ impl EditorView {
         let task = cx.background_executor().spawn(async move {
             let generated = load_result_rgba(&asset)?;
             let document = match &intent {
+                ImageIntent::Replace if finish => ai_edits::prepare_matched_removal(
+                    &source_document,
+                    selection.as_ref(),
+                    &generated,
+                    corrected.provenance.clone(),
+                )?,
                 ImageIntent::Background => ai_edits::prepare_product_background_result(
                     &source_document,
                     selection
@@ -4993,7 +5023,10 @@ mod tests {
             let mut view = EditorView::new(None, window, cx);
             view.dialog = Dialog::None;
             let mut document = Document::new(40, 30);
-            document.background = [80, 100, 120, 255];
+            // Use a saveable background so asynchronous recovery cannot
+            // replace the product status with a format error during redraw.
+            document.layers[0].image =
+                Some(image::RgbaImage::from_pixel(40, 30, image::Rgba([80, 100, 120, 255])).into());
             view.editor = Editor::new(document);
             view.editor.select_rectangle(8., 4., 16., 10.);
             assert!(view.editor.record_selection_change(None));
@@ -7019,4 +7052,56 @@ impl EditorView {
         }
         workspaces
     }
+}
+
+#[test]
+fn studio_removal_preserves_protected_pixels_and_saves_the_match() {
+    use image::{Rgba, RgbaImage};
+    let mut doc = Document::new(24, 16);
+    doc.layers[0].image = Some(
+        RgbaImage::from_fn(24, 16, |x, y| {
+            Rgba([120 + y as u8, (90 + x % 3) as u8, 80, 255])
+        })
+        .into(),
+    );
+    let mut lock = Layer::paint("Logo", 3, 3);
+    lock.image = Some(RgbaImage::from_pixel(3, 3, Rgba([224, 20, 12, 255])).into());
+    lock.offset_x = 8.;
+    lock.offset_y = 5.;
+    lock.locked = true;
+    doc.layers.push(lock);
+    let mask = omuse::editor::Selection {
+        width: 24,
+        height: 16,
+        mask: (0..384)
+            .map(|n| {
+                if (4..20).contains(&(n % 24)) && (3..14).contains(&(n / 24)) {
+                    255
+                } else {
+                    0
+                }
+            })
+            .collect(),
+    };
+    let generated = RgbaImage::from_pixel(48, 32, Rgba([82, 90, 100, 255]));
+    let result =
+        ai_edits::prepare_matched_removal(&doc, Some(&mask), &generated, serde_json::json!({}))
+            .unwrap();
+    let original = raster::composite(&doc);
+    let changed = raster::composite(&result);
+    assert!(changed.get_pixel(13, 8)[0] > 100);
+    for (x, y, p) in original.enumerate_pixels() {
+        if mask.mask[(y * 24 + x) as usize] == 0 || ((8..11).contains(&x) && (5..8).contains(&y)) {
+            assert_eq!(p, changed.get_pixel(x, y));
+        }
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("match.omuse");
+    document::save(&result, &path).unwrap();
+    let reopened = document::open(&path).unwrap();
+    assert_eq!(changed, raster::composite(&reopened));
+    assert_eq!(
+        reopened.layers.last().unwrap().metadata["omuseGenerated"]["localPerimeterMatch"],
+        true
+    );
 }

@@ -6,6 +6,31 @@ use omuse::recent_projects::RecentProjects;
 #[path = "recent_upgrade_tests.rs"]
 mod tests;
 
+fn saved_preview(path: &std::path::Path) -> Option<Arc<RenderImage>> {
+    use std::io::Read;
+    let file = path.join("thumbnail.png");
+    if !file.symlink_metadata().ok()?.is_file() {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(file)
+        .ok()?
+        .take(256 * 1024)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let dims =
+        image::ImageReader::with_format(std::io::Cursor::new(&bytes), image::ImageFormat::Png)
+            .into_dimensions()
+            .ok()?;
+    if dims.0 > 192 || dims.1 > 192 {
+        return None;
+    }
+    let photo = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
+        .ok()?
+        .into_rgba8();
+    Some(render_image(&photo))
+}
+
 enum Update {
     Refresh,
     Note(PathBuf),
@@ -13,6 +38,7 @@ enum Update {
 }
 pub(super) struct RecentState {
     pub history: RecentProjects,
+    previews: std::collections::HashMap<PathBuf, Arc<RenderImage>>,
     query: Entity<InputState>,
     selected: usize,
     scroll: ScrollHandle,
@@ -33,6 +59,7 @@ impl RecentState {
         .detach();
         Self {
             history: RecentProjects::default(),
+            previews: Default::default(),
             query,
             selected: 0,
             scroll: ScrollHandle::new(),
@@ -44,6 +71,11 @@ impl RecentState {
     }
 }
 impl EditorView {
+    pub(super) fn clear_recent_previews(&mut self, cx: &mut App) {
+        for (_, image) in self.recent.previews.drain() {
+            cx.drop_image(image, None);
+        }
+    }
     pub(super) fn refresh_recent(&mut self, cx: &mut Context<Self>) {
         if !self
             .recent
@@ -111,14 +143,22 @@ impl EditorView {
             if let Some(path) = &store {
                 history.save(path)?;
             }
-            Ok::<_, anyhow::Error>(history)
+            drop(_guard);
+            let previews = history
+                .paths
+                .iter()
+                .filter_map(|p| saved_preview(p).map(|img| (p.clone(), img)))
+                .collect();
+            Ok::<_, anyhow::Error>((history, previews))
         });
         cx.spawn(async move |view, cx| {
             let result = task.await;
             let _ = view.update(cx, |this, cx| {
                 this.recent.running = false;
                 match result {
-                    Ok(history) => {
+                    Ok((history, previews)) => {
+                        this.clear_recent_previews(cx);
+                        this.recent.previews = previews;
                         this.recent.history = history;
                         this.recent.message.clear();
                     }
@@ -224,33 +264,64 @@ impl EditorView {
                 .unwrap_or(&path)
                 .to_string_lossy()
                 .into_owned();
+            let tab_path = path.clone();
+            let preview = self.recent.previews.get(&path).cloned();
             rows = rows.child(
                 div()
-                    .id(("recent-project", index))
-                    .debug_selector(move || format!("recent-project-{index}"))
                     .flex()
-                    .flex_col()
-                    .gap_1()
-                    .p_3()
-                    .rounded(control_radius())
-                    .cursor_pointer()
-                    .bg(if selected {
-                        t.selected_fill()
-                    } else {
-                        t.normal_fill()
+                    .items_center()
+                    .gap_2()
+                    .when_some(preview, |row, preview| {
+                        row.child(
+                            gpui_kit::img(preview)
+                                .w(px(72.))
+                                .h(px(52.))
+                                .object_fit(gpui_kit::ObjectFit::Contain),
+                        )
                     })
-                    .hover(|s| s.bg(t.hover_fill()))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.choose_recent(path.clone(), window, cx)
-                    }))
-                    .child(div().truncate().child(name))
                     .child(
                         div()
-                            .text_sm()
-                            .text_color(t.secondary)
-                            .truncate()
-                            .child(location),
-                    ),
+                            .flex_1()
+                            .min_w_0()
+                            .id(("recent-project", index))
+                            .debug_selector(move || format!("recent-project-{index}"))
+                            .flex()
+                            .flex_col()
+                            .gap_1()
+                            .p_3()
+                            .rounded(control_radius())
+                            .cursor_pointer()
+                            .bg(if selected {
+                                t.selected_fill()
+                            } else {
+                                t.normal_fill()
+                            })
+                            .hover(|s| s.bg(t.hover_fill()))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                this.choose_recent(path.clone(), window, cx)
+                            }))
+                            .child(div().truncate().child(name))
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(t.secondary)
+                                    .truncate()
+                                    .child(location),
+                            ),
+                    )
+                    .when(self.tab_host.is_some(), |row| {
+                        row.child(
+                            button(
+                                SharedString::from(format!("recent-tab-{index}")),
+                                "Open in tab",
+                                ButtonVariant::Secondary,
+                                cx,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _, w, cx| this.open_tab(Some(tab_path.clone()), w, cx),
+                            )),
+                        )
+                    }),
             );
         }
         let body = div()
@@ -270,7 +341,19 @@ impl EditorView {
             .border_1()
             .border_color(t.control_border())
             .rounded(px(8.))
-            .child(div().text_lg().child("Recent projects"))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(div().text_lg().child("Recent projects"))
+                    .when(self.tab_host.is_some(), |row| {
+                        row.child(
+                            button("recent-new-tab", "+ New tab", ButtonVariant::Secondary, cx)
+                                .on_click(cx.listener(|this, _, w, cx| this.open_tab(None, w, cx))),
+                        )
+                    }),
+            )
             .child(input("recent-search", &self.recent.query, window, cx))
             .child(rows)
             .when(!self.recent.message.is_empty(), |b| {

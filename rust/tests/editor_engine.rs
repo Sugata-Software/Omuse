@@ -2001,3 +2001,71 @@ fn image_resize_covering_rotated_mask_uses_black_outside() {
         .unwrap();
     assert_eq!(mask.get_pixel(0, 0).0, [0, 0, 0, 255]);
 }
+
+#[test]
+fn half_and_double_resize_preserve_soft_mask_coverage_and_undo() {
+    for side in [16, 64] {
+        for placed in [false, true] {
+            let mut editor = Editor::new(Document::new(32, 32));
+            editor.fill_selection([72, 141, 212, 255]);
+            let id = editor.active_layer.clone();
+            // A linear ramp has known coverage at every interior pixel centre.
+            let mask = image::RgbaImage::from_fn(32, 32, |x, _| {
+                let v = (8 * x + 4) as u8;
+                Rgba([v, v, v, 255])
+            });
+            editor.document.layers[0].mask = Some(mask.clone().into());
+            if placed {
+                assert!(editor.set_mask_linked(&id, false));
+                assert!(editor.set_mask_placement(
+                    &id,
+                    LayerPlacement {
+                        x: 4.,
+                        y: 0.,
+                        width: 24.,
+                        height: 32.,
+                        rotation: 0.,
+                        flip_x: false,
+                        flip_y: false,
+                    }
+                ));
+            }
+            let before = omuse::raster::composite(&editor.document);
+            let depth = editor.undo_depth();
+            assert!(editor.resize_image(side, side));
+            let resized = editor.document.layers[0].mask.as_ref().unwrap();
+            if placed {
+                assert_eq!(resized.dimensions(), mask.dimensions());
+                assert_eq!(resized.as_raw(), mask.as_raw());
+                let placement = editor.mask_placement(&id).unwrap();
+                assert_eq!(placement.x, side as f32 / 8.);
+                assert_eq!(placement.width, side as f32 * 0.75);
+            } else {
+                assert_eq!(resized.dimensions(), (side, side));
+            }
+            let rendered = omuse::raster::composite(&editor.document);
+            let temp = tempfile::tempdir().unwrap();
+            let path = temp.path().join("resized.omuse");
+            omuse::document::save(&editor.document, &path).unwrap();
+            let reopened = omuse::document::open(&path).unwrap();
+            assert_eq!(omuse::raster::composite(&reopened), rendered);
+            assert_eq!(
+                reopened.layers[0].mask.as_ref().unwrap().as_raw(),
+                resized.as_raw()
+            );
+            for x in side / 4..side * 3 / 4 {
+                let u = (x as f32 + 0.5) / side as f32;
+                let position = if placed { (u - 0.125) / 0.75 } else { u };
+                let expected = (256. * position).round() as u8;
+                let alpha = rendered.get_pixel(x, side / 2)[3];
+                assert!(
+                    alpha.abs_diff(expected) <= 2,
+                    "side={side} placed={placed} x={x} alpha={alpha} expected={expected}"
+                );
+            }
+            assert_eq!(editor.undo_depth(), depth + 1);
+            assert!(editor.undo());
+            assert_eq!(omuse::raster::composite(&editor.document), before);
+        }
+    }
+}

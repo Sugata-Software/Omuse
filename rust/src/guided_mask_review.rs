@@ -124,6 +124,16 @@ impl Review {
         self.visual_revision = self.visual_revision.wrapping_add(1);
         Ok(())
     }
+    pub fn apply_edge_pass(&mut self, prepared: Arc<GrayImage>) -> Result<()> {
+        ensure!(
+            !self.manually_refined && self.mask()?.dimensions() == prepared.dimensions(),
+            "Reset corrections before refining again"
+        );
+        self.selected = Some(prepared);
+        self.manually_refined = true;
+        self.visual_revision = self.visual_revision.wrapping_add(1);
+        Ok(())
+    }
     pub fn reset_manual(&mut self, prepared: Arc<GrayImage>) -> Result<()> {
         ensure!(
             prepared.dimensions() == (self.source.width, self.source.height),
@@ -248,6 +258,22 @@ mod tests {
         assert_eq!(r.mask().unwrap().get_pixel(10, 10)[0], 200);
         assert_eq!(r.pixels, original);
         assert_eq!(r.prompts.len(), 1);
+    }
+    #[test]
+    fn edge_refinement_allows_corrections_and_restores_prediction() {
+        let mut r = review();
+        r.add_prompt(Prompt::Positive { x: 15., y: 10. }).unwrap();
+        r.accept(r.generation, prediction(&r)).unwrap();
+        let original = r.mask_arc().unwrap();
+        let soft = Arc::new(GrayImage::from_pixel(40, 30, image::Luma([150])));
+        r.apply_edge_pass(soft).unwrap();
+        r.brush_radius = 2.;
+        r.dab(10., 10., true).unwrap();
+        assert_eq!(r.mask().unwrap().get_pixel(10, 10)[0], 0);
+        assert_eq!(r.mask().unwrap().get_pixel(30, 20)[0], 150);
+        assert!(r.apply_edge_pass(original.clone()).is_err());
+        r.reset_manual(original.clone()).unwrap();
+        assert_eq!(r.mask().unwrap(), original.as_ref());
     }
     #[test]
     fn replacing_prompts_never_keeps_an_old_alternative() {

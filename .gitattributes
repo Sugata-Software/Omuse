@@ -11,3 +11,6 @@ rust/tests/reference/photo-color/** -text
 # Release declarations are canonical JSON, also when read by Windows packaging.
 docs/releases/downloads/*.json -text
 docs/releases/installers/*.json -text
+
+# Git Bash reads these scripts and the embedded model checksum table verbatim.
+scripts/install-studio-models.sh text eol=lf

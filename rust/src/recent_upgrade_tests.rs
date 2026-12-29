@@ -18,6 +18,8 @@ fn recent_upgrade_persists_canvas_collection_order_and_keyboard_search(cx: &mut 
     document::save(&Document::new(8, 8), &canvas).unwrap();
     let mut project = omuse::create_project::Project::new("Summer", Document::new(7, 9));
     project.save(&collection).unwrap();
+    assert!(saved_preview(&canvas).is_some());
+    assert!(saved_preview(&collection).is_some());
     // Windows CI may supply an 8.3 temporary path. Keep exercising those input
     // aliases while expecting history and reopen to use the canonical spelling.
     let recorded_canvas = recorded_project_path(&canvas);
