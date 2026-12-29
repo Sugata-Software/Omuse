@@ -11,7 +11,7 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
-## Omuse 0.14.1
+## Published 0.14.1 — Windows file picker and skippable splash
 
 [Release notes](releases/v0.14.1.md) · [Archive manifest](releases/downloads/v0.14.1.json) ·
 [Windows Setup receipt](releases/installers/v0.14.1.json) · [Qualification](release-0141-rc1-qualification.md)

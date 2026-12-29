@@ -75,6 +75,8 @@ standard-user prompts, SmartScreen and live providers remain unqualified.
 The native Windows picker test listed and opened a PNG using **Browse files**.
 **Project folder** opened the folder selector separately.
 
+The [published Setup files](https://github.com/Sugata-Software/Omuse/actions/runs/52487046478)
+matched the reviewed installer, checksum list and receipt after download.
 The [reviewed receipt](releases/installers/v0.14.1.json) records the
 20,425,198-byte Setup file and its SHA-256 digest
 `700d17b1648c41bcf74028cfc84adba871e16d164844c4631e8c4cf759e8a9cf`. See the

@@ -1,7 +1,16 @@
 # Omuse 0.14.1 qualification
 
-**29 December 2026** · The tested candidate is ready for the 0.x pre-release channel.
+**29 December 2026** · [Omuse 0.14.1](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.1) was published as a pre-release.
 Windows x64 remains experimental and unsigned.
+
+## Publication
+
+The [source workflow](https://github.com/Sugata-Software/Omuse/actions/runs/52486684516)
+tagged the tested runtime. The [archive publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52486834258)
+and [Setup publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52487046478)
+attached seven files. All seven matched the reviewed files byte for byte
+when downloaded without signing in. The [Sugata Tape Edition](https://sugata.com.au/#omuse)
+links to the verified Linux archive, Windows installer and portable ZIP.
 
 ## Runtime and packages
 

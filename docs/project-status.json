@@ -3,7 +3,7 @@
   "snapshotDate": "2026-12-29",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.14.1 passed qualification at 81b7083. Publication and public download checks are pending. Windows x64 remains unsigned and experimental.",
+  "releaseState": "Omuse 0.14.1 was published on 29 December 2026 from 81b7083. All seven public files matched the reviewed builds. The Sugata Tape Edition links to all three downloads. Windows x64 remains unsigned and experimental.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -34,9 +34,9 @@
   ],
   "releaseSnapshot": [
     {
-      "label": "Patch candidate · 29 December",
-      "value": "0.14.1 RC1 · File picker and splash",
-      "detail": "Use Browse files for images and Project folder for .omuse or .comp folders. On fast starts the splash holds for 750 ms then fades for 220 ms. Preparation counts toward the hold. A click, a key or reduced motion skips the transition. Runtime 81b7083 passed 1,969 standard Linux tests and 1,925 standard Windows tests. The packaged editor passed 24 checks on each of three virtual Linux displays and on Windows Server. Setup passed 14 checks including upgrade from 0.14.0. On hosted Windows the project picker opened Select Folder. Browse files opened the native Open dialog, listed a PNG and loaded it into the editor. All 80 editable template variants passed. With local model paths configured, all nine optional Linux checks passed. Canon and Nikon RAW files and layered and unsupported PSD samples also passed. Physical Windows desktops remain unverified. The public release is still 0.14.0.",
+      "label": "Published · 29 December",
+      "value": "0.14.1 · File picker and splash",
+      "detail": "Use Browse files for images and Project folder for .omuse or .comp folders. On fast starts the splash holds for 750 ms then fades for 220 ms. Preparation counts toward the hold. A click, a key or reduced motion skips the transition. Runtime 81b7083 passed 1,969 standard Linux tests and 1,925 standard Windows tests. The packaged editor passed 24 checks on each of three virtual Linux displays and on Windows Server. Setup passed 14 checks including upgrade from 0.14.0. On hosted Windows the project picker opened Select Folder. Browse files opened the native Open dialog, listed a PNG and loaded it into the editor. All 80 editable template variants passed. With local model paths configured, all nine optional Linux checks passed. Canon and Nikon RAW files and layered and unsupported PSD samples also passed. Physical Windows desktops remain unverified. All 40 projects exported identically through Linux upgrade, rollback and re-upgrade.",
       "status": "locally-tested"
     },
     {
