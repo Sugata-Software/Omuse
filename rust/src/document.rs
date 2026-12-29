@@ -86,18 +86,11 @@ fn valid_sha256(digest: &str) -> bool {
 
 fn serialize_vector_scene(scene: &crate::vector_scene::VectorScene) -> Result<Vec<u8>> {
     scene.validate()?;
-    // Version6 adds gradient quality and inert application metadata. Keep plain
-    // scenes readable by the prior clipping release when neither is present.
+    let version = scene.storage_version();
     let mut compatible;
-    let scene = if scene.version >= crate::vector_scene::VECTOR_SCENE_QUALITY_VERSION
-        && !scene.has_conic()
-    {
+    let scene = if version != scene.version {
         compatible = scene.clone();
-        compatible.version = if scene.has_extended_paints() || scene.has_extended_metadata() {
-            crate::vector_scene::VECTOR_SCENE_QUALITY_VERSION
-        } else {
-            crate::vector_scene::VECTOR_SCENE_CLIP_VERSION
-        };
+        compatible.version = version;
         &compatible
     } else {
         scene

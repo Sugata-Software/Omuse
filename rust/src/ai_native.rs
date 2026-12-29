@@ -1908,16 +1908,14 @@ fn disk_semantic_vector_scene_matches(expected: &Layer, reopened: &Layer) -> Res
         (Some(expected), Some(reopened)) => {
             let mut expected_json = serde_json::to_value(expected.as_ref())?;
             let reopened_json = serde_json::to_value(reopened.as_ref())?;
-            // Plain scenes written by the current editor deliberately retain
-            // the preceding compatible format. Normalize only that declared
-            // compatibility pair; every artwork and metadata field still has
-            // to match, and extended content cannot take this path.
-            if matches!((expected.version, reopened.version), (5, 6) | (6, 5))
-                && !expected.has_extended_paints()
-                && !reopened.has_extended_paints()
-                && !expected.has_extended_metadata()
-                && !reopened.has_extended_metadata()
-            {
+            // A save may lower just the scene version for older readers.
+            // Use the writer's rule and still compare every retained field.
+            if expected.version != reopened.version {
+                if expected.storage_version() != reopened.version
+                    && reopened.storage_version() != expected.version
+                {
+                    return Ok(false);
+                }
                 expected.validate()?;
                 reopened.validate()?;
                 expected_json["version"] = reopened_json["version"].clone();
@@ -2306,6 +2304,38 @@ mod tests {
             &mut expected,
             &mut scene_loss
         )?);
+        Ok(())
+    }
+
+    #[test]
+    fn disk_semantic_scene_compatibility_preserves_svg_metadata() -> Result<()> {
+        use omuse::vector_scene::{VECTOR_SCENE_VERSION, VectorObject, VectorScene};
+        let mut object =
+            VectorObject::rectangle("Label", 1., 1., 8., 8., Some([0, 0, 0, 255]), None)?;
+        object.svg_metadata.push(omuse::svg_metadata::SvgAttribute {
+            namespace: None,
+            prefix: None,
+            name: "aria-label".into(),
+            value: "Original label".into(),
+        });
+        let mut scene = VectorScene {
+            version: VECTOR_SCENE_VERSION,
+            width: 12,
+            height: 12,
+            objects: vec![object],
+        };
+        let mut expected = Layer::paint("Scene", scene.width, scene.height);
+        expected.vector_scene = Some(std::sync::Arc::new(scene.clone()));
+        let mut reopened = expected.clone();
+        scene.version = scene.storage_version();
+        assert_eq!(scene.version, 6);
+        reopened.vector_scene = Some(std::sync::Arc::new(scene.clone()));
+        assert!(disk_semantic_vector_scene_matches(&expected, &reopened)?);
+        scene.objects[0].svg_metadata.clear();
+        scene.version = scene.storage_version();
+        assert_eq!(scene.version, 5);
+        reopened.vector_scene = Some(std::sync::Arc::new(scene));
+        assert!(!disk_semantic_vector_scene_matches(&expected, &reopened)?);
         Ok(())
     }
 

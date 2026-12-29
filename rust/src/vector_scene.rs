@@ -124,6 +124,19 @@ impl VectorScene {
         Ok(scene)
     }
 
+    /// The version emitted by the project writer for a validated scene.
+    /// Conic fills require v7. Older editors can read plain v5 scenes and
+    /// v6 scenes with extended gradient settings or SVG metadata.
+    pub fn storage_version(&self) -> u32 {
+        if self.version < VECTOR_SCENE_QUALITY_VERSION || self.has_conic() {
+            self.version
+        } else if self.has_extended_paints() || self.has_extended_metadata() {
+            VECTOR_SCENE_QUALITY_VERSION
+        } else {
+            VECTOR_SCENE_CLIP_VERSION
+        }
+    }
+
     pub fn has_conic(&self) -> bool {
         self.objects
             .iter()
