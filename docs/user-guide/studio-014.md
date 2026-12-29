@@ -1,9 +1,8 @@
-# Try the Omuse 0.14 development tools
+# Studio tools and local AI in Omuse 0.14
 
 [User manual](README.md) · [Photo editing](photo-editing.md)
 
-These tools are in the 0.14.0 release candidate. The published 0.13 release
-doesn't include them. Work on a copy when testing a project from an older version.
+Keep a copy of your original project when upgrading from an older version.
 
 ## Compare and reuse looks
 

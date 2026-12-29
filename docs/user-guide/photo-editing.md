@@ -72,7 +72,7 @@ complexity produce an import error instead of silently omitting artwork.
 
 ## Follow an edge with the Lasso
 
-**0.14.0-dev · Experimental.** Press **L**. The Lasso starts in freehand
+**0.14.0 · Experimental.** Press **L**. The Lasso starts in freehand
 mode. Click **Magnetic off** in the tool strip to turn edge following on.
 Drag near the outline you want to keep. The live line shows where the
 selection will land. Release to close it back to your starting point.
@@ -266,7 +266,7 @@ patch, and currently controls exposure, brightness, contrast and saturation.
 
 ### Check individual channels in Camera Raw
 
-**0.14.0-dev.** Open **Camera Raw** with **Ctrl+Shift+A**. Hold **F8** to
+**0.14.0.** Open **Camera Raw** with **Ctrl+Shift+A**. Hold **F8** to
 see highlights at 255 or **Shift+F8** to see shadows at 0. The check uses
 the 8-bit sRGB preview of the composite, including when the source retains
 16-bit data. It cannot tell you how much detail remains in a sensor file.

@@ -1,7 +1,7 @@
 # Omuse user manual
 
 **Make, retouch and finish images on Linux.** This manual describes Omuse
-0.13.0 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
+0.14.0 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
 Photoshop exchange, retained layout, Create and optional AI workflows. Windows packages remain
 unsigned experimental with separate desktop and live AI limits. Start with a
 photo, keep an editable project, and export a copy when it is ready.
@@ -14,7 +14,7 @@ Start with the [illustrated 0.10 photo and vector guide](photo-vector-developmen
 for Shape Builder, curve finishing, precise snapping, editable repeats and PSD
 exchange. The [photo chapter](photo-editing.md) covers background retouch, quick
 previews and optional Texture removal; [Create](create-content.md) covers
-targeted page revisions. See [release qualification](../release-0120-qualification.md)
+targeted page revisions. See [release qualification](../release-0140-rc1-qualification.md)
 and [installation options](../install.md) for exact availability and limits.
 Earlier [retouch and canvas controls](retouch-and-controls.md) remain documented.
 
@@ -33,7 +33,7 @@ original remain separate layers. Some repaired texture mismatch remains;
 inspect the result before keeping it. NASA / Eileen Collins, public domain.
 [Capture details and credit](../releases/images/v0.9.0/README.md).*
 
-[Try the 0.14 development tools](studio-014.md) covers looks, local AI, tabs, subtitles and merging.
+[Studio tools and local AI](studio-014.md) covers looks, local AI, tabs, subtitles and merging.
 
 ## Your first edit
 

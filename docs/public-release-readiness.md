@@ -1,8 +1,8 @@
 # Public release readiness
 
-The current public pre-release is [Omuse 0.13.0 Studio](releases/v0.13.0.md).
-See [qualification and publication](release-0130-rc2-qualification.md) and
-[verified downloads](downloadable-releases.md). Windows is experimental and
+The current public pre-release is [Omuse 0.14.0 Studio](releases/v0.14.0.md).
+See [candidate qualification](release-0140-rc1-qualification.md) and
+[download process](downloadable-releases.md). Windows is experimental and
 unsigned. The earlier records below describe their own builds.
 
 ## Historical 0.11.0 review

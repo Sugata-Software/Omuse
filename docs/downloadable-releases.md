@@ -11,6 +11,12 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
+## Omuse 0.14.0
+
+See the [candidate checks](release-0140-rc1-qualification.md), [archive manifest](releases/downloads/v0.14.0.json)
+and [Setup receipt](releases/installers/v0.14.0.json). Publication and public
+readback are separate from candidate verification.
+
 ## Published 0.13.0 — Studio
 
 [Omuse 0.13.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.13.0) ships

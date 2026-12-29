@@ -15,15 +15,16 @@ reviewed Linux bundles are also available. Windows remains unsigned experimental
 
 **[Install on Linux](#linux)** · **[Download for Windows](#windows-experimental)**
 
-### [Omuse 0.13.0 — Studio](https://github.com/Sugata-Software/Omuse/releases/tag/v0.13.0)
+### [Omuse 0.14.0 — Studio tools and local AI](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.0)
 
-Pick colours straight from your artwork, browse editable templates by shape
-and move between **Edit**, **Create** and **Ask Omuse** with the same document open.
+Trace a subject with Magnetic Lasso, compare six colour looks and work
+on related projects in tabs. [Try the local Studio tools](docs/user-guide/studio-014.md)
+to restore a photograph, preview new lighting or transcribe a clip.
 
 [![Omuse Studio on Linux with the Aurora illustration and its sampled palette](docs/media/omuse-0.13-studio.png)](docs/studio-preview.md)
 
 [**Take the Studio tour**](docs/studio-preview.md) ·
-[Release notes](docs/releases/v0.13.0.md) ·
+[Release notes](docs/releases/v0.14.0.md) ·
 [Sample artwork](docs/media/aurora.svg) ·
 [Project overview](docs/project-guide.md)
 
@@ -31,11 +32,10 @@ and move between **Edit**, **Create** and **Ask Omuse** with the same document o
 Edge-connected trace settings and retained SVG accessibility metadata require
 [project format 20](docs/project-format.md), which older versions cannot open.
 
-The [tested runtime](https://github.com/Sugata-Software/Omuse/commit/67b40502da6bc222ddd1bd554ba444dd342b3daa) passed
-[1,934 Linux tests and 1,891 Windows tests](https://github.com/Sugata-Software/Omuse/actions/runs/52247848201).
-See the [qualification record](docs/release-0130-rc2-qualification.md) for
-desktop checks, upgrades and limitations. Linux is a pre-release and Windows
-is unsigned and experimental.
+The [tested runtime](https://github.com/Sugata-Software/Omuse/commit/dfe3bb9e818969474f28f93b4a6d957bf6d06eb0) passed
+[1,964 Linux tests and 1,920 Windows tests](https://github.com/Sugata-Software/Omuse/actions/runs/52457124925).
+See the [qualification record](docs/release-0140-rc1-qualification.md) for desktop checks,
+upgrades and limits. Windows x64 remains unsigned and experimental.
 
 **[Read the user manual](docs/user-guide/README.md)** ·
 [Edit a photo](docs/user-guide/photo-editing.md) ·
@@ -100,17 +100,17 @@ if system packages need installing.
 Run the command as your normal desktop user; do not prefix it with `sudo`.
 The installer selects a pinned [tested source revision](docs/install.md#tested-source-channel),
 rather than automatically building every application change on `main`.
-The installer selects the **0.13.0** runtime. An isolated upgrade from
-0.12.0, rollback and second upgrade passed the
-[project and profile checks](docs/release-0130-rc2-qualification.md).
+The installer selects the **0.14.0** runtime. An isolated upgrade from
+0.13.0, rollback and second upgrade passed the
+[project and profile checks](docs/release-0140-rc1-qualification.md).
 
 The installer script itself is downloaded from `main`.
 
 **The current installer builds from source.** Allow time for the first build
 and about 12 GB of free disk space. Later installs reuse the build cache.
 For an already-built application, use the
-[reviewed Linux archive](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-linux-x86_64.tar.gz)
-and [checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-SHA256SUMS)
+[reviewed Linux archive](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-linux-x86_64.tar.gz)
+and [checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-SHA256SUMS)
 with the [archive installation guide](docs/downloadable-releases.md).
 The **39.1 MB** archive and its published checksums are verified against the
 reviewed build. Camera RAW, subject selection and dependency notices stay together.
@@ -132,31 +132,30 @@ and troubleshooting.
 
 ### Windows (experimental)
 
-**[Download the Windows installer](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64-setup.exe)** ·
-[Installer checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64-setup.exe.sha256) ·
+**[Download the Windows installer](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-windows-x86_64-setup.exe)** ·
+[Installer checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-windows-x86_64-setup.exe.sha256) ·
 [Setup guide](docs/windows-installer.md)
 
 For **Windows 10/11 on Intel/AMD x64**. No Rust or Visual Studio required.
 
-1. Download and run **omuse-0.13.0-windows-x86_64-setup.exe** (**20.3 MB**).
+1. Download and run **omuse-0.14.0-windows-x86_64-setup.exe** (**20.4 MB**).
 2. Follow the setup wizard; add a desktop shortcut if you want one.
 3. Open **Omuse** from the Start menu.
 
 Setup installs for your account without requesting administrator rights. To
 update, save your work, close Omuse and run the newer installer. Uninstall through
 Windows **Settings → Apps**; projects, settings and recovery files are preserved.
-The [0.13 setup workflow](https://github.com/Sugata-Software/Omuse/actions/runs/52252042838)
-passed all 14 native lifecycle checks, including fresh install, an actual
-0.12 → 0.13 upgrade, repair, downgrade refusal and uninstall with project/settings
-preservation. [Published installer verification](docs/windows-installer.md#build-and-verification)
-records its exact payload, checksums and anonymous download readback.
+The [0.14 Setup workflow](https://github.com/Sugata-Software/Omuse/actions/runs/52461327408) passed
+14 lifecycle checks, including upgrade from 0.13.0, repair, downgrade refusal
+and uninstall with project and settings preservation. See the
+[Setup receipt](docs/windows-installer.md#build-and-verification).
 
-Prefer portable? [Download the complete ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-windows-x86_64.zip)
-([ZIP checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.13.0/omuse-0.13.0-SHA256SUMS)),
+Prefer portable? [Download the complete ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-windows-x86_64.zip)
+([ZIP checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-SHA256SUMS)),
 extract it into a new folder and run **omuse.exe** with **lib**, **models** and
 **licenses** beside it. Keep the previous complete folder when updating.
-The installer wraps the same reviewed portable application. Both downloads and
-their checksums passed exact public readback.
+The installer wraps the same reviewed portable application. Check the SHA-256 sums
+before installation.
 
 Photo editing and Camera RAW are included. These features have extra requirements:
 
@@ -170,7 +169,7 @@ Photo editing and Camera RAW are included. These features have extra requirement
 The Windows installer and ZIP are **experimental and unsigned**, so SmartScreen may show a
 warning. Live Windows AI generation/editing and clean-machine acceptance remain
 unqualified; detecting a signed-in CLI does not establish that an AI task works.
-Both 0.13.0 packages include their reviewed dependency notices. Optional
+Both 0.14.0 packages include their reviewed dependency notices. Optional
 EfficientSAM-Ti weights remain a separate explicit download.
 
 See the [Windows build notes](rust/README.md#build-on-windows-in-development) for
@@ -178,7 +177,14 @@ connection requirements and known limits.
 
 ## Highlights
 
-### New in 0.13.0
+### New in 0.14.0
+
+- Follow edges with **Magnetic Lasso** and check individual Camera Raw channels.
+- Export colour looks as LUTs, set a JPEG size limit and open up to eight tabs.
+- Stitch a panorama or merge an exposure bracket. [Optional local models](docs/user-guide/studio-014.md)
+  add restoration, 2× enlargement, depth-aware lighting and editable subtitles.
+
+### Earlier in 0.13.0
 
 - Open **Create → Design** to filter 20 editable templates. Click one to add
   a page and switch pages with **Alt+Page Up** or **Alt+Page Down**.

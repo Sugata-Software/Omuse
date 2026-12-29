@@ -6,6 +6,8 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+## [0.14.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.0) — 2026-12-29
+
 - Keep the default text boxes clear of neighbouring text and inside the
   canvas margin on all 80 template variants.
 - Detect the native Codex and Claude Code programs behind the standard Arch
@@ -28,7 +30,7 @@ for numbering, qualification and publication.
 - Refine hair and clothing edges before manual mask corrections. Optionally
   match local colour, lighting and grain when keeping an AI removal.
 - Try local restoration, 2× enlargement, depth maps, directional relighting
-  and editable speech transcription with the optional Linux Studio models.
+  and editable speech transcription with the optional Studio models on Linux and Windows x64.
 - Panorama now aligns adjacent frames. HDR merge estimates relative stops
   automatically and still accepts manual exposure brackets.
 

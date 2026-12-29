@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-28",
+  "snapshotDate": "2026-12-29",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.13.0 Studio was published on 28 December 2026 from 67b4050. All seven public files passed anonymous verification. The source installer selects the same runtime. Windows x64 remains unsigned and experimental. Physical Windows 10/11, mixed-DPI hardware and live AI checks remain separate.",
+  "releaseState": "Omuse 0.14.0 passed pre-release qualification. Public download checks are recorded separately. Windows x64 remains unsigned and experimental.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -33,6 +33,12 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "Qualification · 29 December",
+      "value": "0.14.0 · Studio tools and local AI",
+      "detail": "Runtime dfe3bb9 passed 1,964 Linux and 1,920 Windows CI tests. All nine optional cases passed locally on Linux. The packaged editor passed 24 checks at each of three Linux display settings and on Windows Server. All 80 templates and variants reopened with no layout notices.",
+      "status": "locally-tested"
+    },
     {
       "label": "Published · 28 December",
       "value": "0.13.0 Studio · verified pre-release",
@@ -443,6 +449,24 @@
           ]
         },
         {
+          "id": "photo-edge-following-lasso",
+          "name": "Optional edge-following photo lasso",
+          "status": "experimental",
+          "current": "0.14.0 adds opt-in magnetic tracing and live outlines to Lasso. It checks local colour and opacity transitions. Hold Ctrl to draw freehand. The toolbar, Escape, additive and subtractive selections and Undo passed local Linux interaction tests.",
+          "boundary": "Synthetic pale edges, competing outlines and seeded noise tested at 50% and 200% zoom. On one track photograph two traces three pixels apart snapped to a median separation of one pixel. Broader photo quality, pen handling and physical display latency remain open. Release closes the polygon with a straight segment.",
+          "evidence": [
+            "docs/photo-vector-roadmap.md",
+            "rust/src/studio_tests.rs",
+            "docs/studio-014-validation.md",
+            "docs/release-0140-rc1-qualification.md"
+          ],
+          "modules": [
+            "rust/src/magnetic_lasso.rs",
+            "rust/src/selection_tools.rs",
+            "rust/src/ui.rs"
+          ]
+        },
+        {
           "id": "photo-retouch",
           "name": "Retouching and controlled removal",
           "status": "locally-tested",
@@ -492,6 +516,23 @@
             "rust/src/filters.rs",
             "rust/src/adjustment_kernels.rs",
             "rust/src/advanced_ops.rs"
+          ]
+        },
+        {
+          "id": "photo-camera-clipping-inspection",
+          "name": "Momentary RGB clipping and neutral snap",
+          "status": "locally-tested",
+          "current": "In 0.14.0, hold F8 for highlights or Shift+F8 for shadows. Alt-drag Exposure, Highlights, Whites, Shadows or Blacks. Shift gives precise movement through zero. Releasing the gesture restores the prior view and warnings.",
+          "boundary": "Checks the 8-bit sRGB preview composite. Local Linux GPUI tests cover keyboard release, Escape, cancellation, lost focus, scopes and retained native artwork. Sensor clipping, hardware latency and Windows remain unqualified.",
+          "evidence": [
+            "docs/rawmakase-roadmap.md",
+            "rust/src/camera_native_ui_tests.rs",
+            "docs/release-0140-rc1-qualification.md"
+          ],
+          "modules": [
+            "rust/src/camera_clip_inspection.rs",
+            "rust/src/camera_preview_ui.rs",
+            "rust/src/numeric_ui.rs"
           ]
         },
         {
@@ -726,39 +767,57 @@
         {
           "id": "photo-learned-restoration",
           "name": "Detail-preserving restoration and enlargement",
-          "status": "planned",
-          "current": "Approved P08: learned denoise, deblur, enlargement and optional scratch/face/text recovery, with detail comparison and retained originals.",
-          "boundary": "Current local restoration uses conventional filtering/resizing. Model availability, licence, Linux execution, generated-detail behaviour and resource cost require evidence before integration.",
+          "status": "experimental",
+          "current": "A fresh Studio model setup on Linux and Windows Server passed original-size restoration and 2× enlargement checks using a template image. Develop offers original-size restoration and 2× enlargement of the visible composite. Denoising and overlapping sub-pixel CNN luminance tiles feed a reviewable layer. The original layers and canvas are recoverable through Undo.",
+          "boundary": "Revised Linux CPU blend tested on three development photos. Luminance fidelity improved on all three with controlled noise and 2× enlargement. The same photos were used to tune the blend. Up to 4 MP and 8192 pixels per input side. Detail may be inaccurate. Face, scratch and text recovery, model redistribution, hardware and photographic quality checks remain open.",
           "evidence": [
-            "docs/photo-vector-roadmap.md"
+            "docs/photo-vector-roadmap.md",
+            "docs/user-guide/studio-014.md",
+            "docs/studio-014-validation.md",
+            "docs/release-0140-rc1-qualification.md"
           ],
-          "modules": []
+          "modules": [
+            "rust/src/studio_lab.rs",
+            "rust/assets/studio/worker.py",
+            "scripts/install-studio-models.sh"
+          ]
         },
         {
           "id": "photo-depth-relighting",
           "name": "Depth masks and editable relighting",
-          "status": "planned",
-          "current": "Approved P09/P12: editable depth masks, separate near/far brightness and warmth, portrait/product relighting and edge/halo correction.",
-          "boundary": "No current depth-based relighting implementation. Depth estimates and difficult hair/transparency need correction controls and independent image review.",
+          "status": "experimental",
+          "current": "RC1 model checks on Linux and Windows Server produced distinct left and right lighting and a nonuniform depth map. Depth Anything V2 Small estimates relative scene depth for left and right lighting previews and a grayscale depth layer. The user chooses whether to insert a raster result.",
+          "boundary": "Three photographs produced distinct left and right previews and grayscale depth layers. The effect was subtle on the track photo. Up to 16 MP. No metric depth, adjustable light rig or persistent depth controls. Review halos, hair and transparent regions on real photographs.",
           "evidence": [
-            "docs/photo-vector-roadmap.md"
+            "docs/photo-vector-roadmap.md",
+            "docs/user-guide/studio-014.md",
+            "docs/studio-014-validation.md",
+            "docs/release-0140-rc1-qualification.md"
           ],
-          "modules": []
+          "modules": [
+            "rust/src/studio_lab.rs",
+            "rust/assets/studio/worker.py",
+            "scripts/install-studio-models.sh"
+          ]
         },
         {
           "id": "photo-multi-image-expansion",
           "name": "Robust, re-editable multi-image merges",
-          "status": "planned",
-          "current": "Approved P10: robust rotation/perspective registration, panorama projection, focus-blend improvements, HDR moving-subject handling and retained merge recipes. 21 November research: RAWmakase 0.7.1 now publishes alignment/deghosting and an in-app dialog; prior later-main/CLI-only observation is dated history. Refine own fixtures for cancellation crossing publication, close/source/page switch, panic/drain, repeated jobs and exact completed-output reporting.",
-          "boundary": "Current Omuse merges are translation-only, bounded to 16 MP output and normalize HDR into 16-bit linear sRGB; no persistent 32-bit radiance or editable merge history. Future work must preserve aggregate frame/pyramid/mask budgets, source identity and one reversible review. No new image-quality, speed or device result.",
+          "status": "implemented-needs-qualification",
+          "current": "Multi-image merge now estimates relative HDR exposure stops from sampled linear brightness, supports manual brackets and stitches adjacent panorama frames in filename order. Common text and XMP sidecars are ignored. Three crops of a track photo recovered the intended 0, 44 and 88 px offsets. A simulated exposure bracket aligned without drift. Tests also cover cancellation. The compact desktop workflow tested each merge through import, layer insertion and Undo with a sidecar present.",
+          "boundary": "Equal-sized inputs and integer translations. Up to 64 files, a 256 MiB decoded-source budget and 16 MP output. 16-bit linear HDR result. Rotation, projection, motion deghosting, persistent radiance and re-editable merge recipes remain open.",
           "evidence": [
             "docs/photo-vector-roadmap.md",
             "docs/rust-advanced-workflows.md",
             "docs/upstream-adoption-review.md",
-            "docs/rawmakase-roadmap.md"
+            "docs/rawmakase-roadmap.md",
+            "docs/user-guide/studio-014.md",
+            "docs/studio-014-validation.md"
           ],
           "modules": [
-            "rust/src/multiframe.rs"
+            "rust/src/multiframe.rs",
+            "rust/src/workflow_ui.rs",
+            "rust/src/workflow_tests.rs"
           ]
         },
         {
@@ -965,6 +1024,23 @@
           ]
         },
         {
+          "id": "photo-preset-change-summary",
+          "name": "Preview the main changes in an XMP preset",
+          "status": "locally-tested",
+          "current": "0.14.0 compares the preset with the draft at import. Signed bars show the three largest changes by fraction of each native slider range. Counts distinguish additional changes, unchanged values and skipped fields. The full report and explicit Apply step remain available.",
+          "boundary": "Local Linux tests with synthetic XMP cover the 800 × 600 layout, empty and invalid input, conflicting aliases, stale sources, explicit promotion, cancellation, Undo and reopen. Windows, physical display checks and a broader preset library remain open. Slider intent cannot guarantee Adobe rendering parity.",
+          "evidence": [
+            "docs/rawmakase-roadmap.md",
+            "docs/user-guide/editor-quality.md",
+            "rust/src/camera_xmp_ui_tests.rs",
+            "docs/release-0140-rc1-qualification.md"
+          ],
+          "modules": [
+            "rust/src/camera_xmp_summary.rs",
+            "rust/src/camera_xmp_ui.rs"
+          ]
+        },
+        {
           "id": "photo-bucket-antialiased-edge",
           "name": "Antialiased bucket-fill boundaries",
           "status": "planned",
@@ -997,35 +1073,41 @@
         {
           "id": "photo-export-portable-look",
           "name": "Export reusable cube looks",
-          "status": "planned",
-          "current": "Investigate exact export of an embedded CubeLut first, preserving domains/order/encoding and explicit Amount semantics. Then evaluate baking only proven pointwise colour operations on an admitted grid. Current portable look import/embedding already exists; no cube writer or grade-to-LUT command identified.",
-          "boundary": "Require atomic no-clobber output, external reader/reimport equivalence, owned holdout-colour error reporting, total work/scratch limits and cancellation. Refuse spatial, masked, painted, grain, geometry and unsupported colour/alpha semantics rather than silently omit them. Whole-canvas lattice sampling is not general LUT equivalence. Hald import remains separate and planned. No fitted table/assets/profiles or new dependency adopted.",
+          "status": "locally-tested",
+          "current": "The colour look editor exports the selected .cube transform at its current Amount to a new 33-point encoded-sRGB table. All six studio looks passed amount and reimport checks.",
+          "boundary": "The export samples one colour look. Masks, node opacity, other filters and spatial effects are excluded. Interpolation can approximate sharp or clipped transforms. Third-party compatibility remains open.",
           "evidence": [
             "docs/photo-vector-roadmap.md",
             "docs/rawmakase-roadmap.md",
-            "docs/upstream-adoption-review.md"
+            "docs/upstream-adoption-review.md",
+            "docs/user-guide/studio-014.md"
           ],
           "modules": [
             "rust/src/look_lut.rs",
             "rust/src/camera_raw.rs",
-            "rust/tests/look_lut.rs"
+            "rust/tests/look_lut.rs",
+            "rust/src/advanced_ui.rs"
           ]
         },
         {
           "id": "photo-look-settings-thumbnails",
           "name": "Current-photo look and settings previews",
-          "status": "planned",
-          "current": "Investigate an optional grid for explicitly selected admitted local cube looks/native settings, reusing existing embedded tables, reviewed XMP mapping and background preview/Apply/Keep/Undo. No current preset catalog or current-photo grid identified.",
-          "boundary": "Bound visible tiles, queued work and memory; capture source/target/recipe/profile identity and reject stale results. Keep keyboard/list access, approximation labels, full-resolution authoritative Apply and XMP refused-field reports. Share planned monitor presentation; canonical/source/export/provider pixels unchanged. No camera tables/models, profile catalog, copied thread/timing defaults or measured preview quality/latency.",
+          "status": "locally-tested",
+          "current": "Develop opens a gallery of Cinema, Portrait, Landscape, Amber, Silver and Faded on the active photo. A choice loads into the existing editable colour-look controls. The 800 × 600 Develop panel opens the gallery and leaves Camera Raw accessible. The tests cover six generated tiles and selection without changing the editor.",
+          "boundary": "Small layer samples at 100% strength. Review the complete stack before applying. Imported XMP galleries and arbitrary recipe thumbnails remain open.",
           "evidence": [
             "docs/photo-vector-roadmap.md",
             "docs/rawmakase-roadmap.md",
-            "docs/upstream-adoption-review.md"
+            "docs/upstream-adoption-review.md",
+            "docs/user-guide/studio-014.md"
           ],
           "modules": [
             "rust/src/look_lut.rs",
             "rust/src/camera_preview_ui.rs",
-            "rust/src/camera_xmp_ui.rs"
+            "rust/src/camera_xmp_ui.rs",
+            "rust/src/advanced_ui.rs",
+            "rust/src/studio_ui.rs",
+            "rust/src/studio_tests.rs"
           ]
         },
         {
@@ -1220,10 +1302,18 @@
           "id": "mask-guided-20261025",
           "name": "Optional local click/box selection and masks",
           "status": "experimental",
-          "current": "Actual pinned EfficientSAM-Ti CPU click/box/cache/termination, verified download and reversible shared-canvas mask/selection workflows passed. Final native photo review kept exact masks/source through Undo/Redo/save/reopen. Candidate miniatures, manual correction and worker-rendered Keep are implemented.",
+          "current": "Actual pinned EfficientSAM-Ti CPU click/box/cache/termination, verified download and reversible shared-canvas mask/selection workflows passed. Final native photo review kept exact masks/source through Undo/Redo/save/reopen. Candidate miniatures, manual correction and worker-rendered Keep are implemented. In 0.14.0, Fine hair and Clothing scale the refinement radius to small photos. A tighter box improved the test portrait outline, though some holes remained. Reset returns to the model prediction. Both edge controls accepted brush edits and restored the original prediction on Reset. The optional model cancellation probe exceeded its startup deadline during concurrent testing and passed when run separately.",
           "boundary": "Experimental segmentation: the clicked collar can select that local part; options may miss hair/fabric or leave holes. Manual review/refinement required. No model-negative labels, general matting, provider/subscription entitlement or full 8/16MP GUI memory claim. Saved masks reopen without inference.",
           "evidence": [
-            "docs/editor-quality-implementation.md"
+            "docs/editor-quality-implementation.md",
+            "docs/user-guide/studio-014.md",
+            "docs/studio-014-validation.md",
+            "docs/release-0140-rc1-qualification.md"
+          ],
+          "modules": [
+            "rust/src/guided_mask_review.rs",
+            "rust/src/guided_mask_ui.rs",
+            "rust/src/guided_mask_ui_tests.rs"
           ]
         },
         {
@@ -1319,11 +1409,12 @@
           "id": "design-brands-templates",
           "name": "Brand kits and editable templates",
           "status": "locally-tested",
-          "current": "Brand colours, logos, font pairs, text styles and spacing rules feed 20 native templates and 80 qualified variants.",
+          "current": "RC1 corrected the default text boxes on eight designs. All 80 variants preserved editable text and pixels with zero preflight findings. Brand colours, logos, font pairs, text styles and spacing rules feed 20 native templates and 80 qualified variants.",
           "boundary": "The completed variants are bounded fixtures; arbitrary user brands and missing-font substitutions require manual review.",
           "evidence": [
             "docs/omuse-create-qualification.md",
-            "docs/omuse-create-and-ai-plan.md"
+            "docs/omuse-create-and-ai-plan.md",
+            "docs/release-0140-rc1-qualification.md"
           ],
           "modules": [
             "rust/src/create.rs",
@@ -1803,14 +1894,22 @@
         {
           "id": "create-transcription",
           "name": "Automatic transcription",
-          "status": "planned",
-          "current": "Subtitle import and editing exist; automatic transcription is documented as a future, separately qualified capability.",
-          "boundary": "There is no current transcription runtime or release claim.",
+          "status": "experimental",
+          "current": "The optional RC1 Windows worker transcribed a local synthetic speech sample and produced timed subtitles. In Motion, transcribe local audio or the selected video using faster-whisper tiny. Review the cue count and sample before replacing the editable subtitle track. Source trim and audio timeline offsets apply. A local transcript test rejected changed media, kept the embedded editable cues across save and reopen, and restored the earlier track with Undo.",
+          "boundary": "Linux CPU tests with synthesized and recorded speech. The worker preserved a three-second audio delay and accounted for a mid-recording gap. One word in the gapped sample was misheard. Input up to 30 minutes. Existing Motion timeline and export limits still apply. Check transcription accuracy, language detection and timing before export.",
           "evidence": [
             "docs/omuse-create-and-ai-plan.md",
-            "docs/omuse-create-guide.md"
+            "docs/omuse-create-guide.md",
+            "docs/user-guide/studio-014.md",
+            "docs/studio-014-validation.md",
+            "docs/release-0140-rc1-qualification.md"
           ],
-          "modules": []
+          "modules": [
+            "rust/src/studio_lab.rs",
+            "rust/assets/studio/worker.py",
+            "scripts/install-studio-models.sh",
+            "rust/src/motion_ui.rs"
+          ]
         },
         {
           "id": "create-scheduling",
@@ -1896,13 +1995,14 @@
           "id": "ai-desktop-runtime-discovery",
           "name": "Omarchy desktop subscription discovery",
           "status": "locally-tested",
-          "current": "Omuse 0.4.0 safely resolves recognized Omarchy mise shims before checking provider identity, fixing false Unverified results after desktop launch. The earlier 3117032 discovery check exercised recognized Codex and Claude Code 2.1.283 runtime identities; the normal launcher needs no temporary PATH workaround.",
+          "current": "0.14.0 recognizes the standard Arch launchers and default Omarchy dispatchers for Codex and Claude. It checks the native programs directly. Custom account routing stays outside automatic discovery. Omuse 0.4.0 safely resolves recognized Omarchy mise shims before checking provider identity, fixing false Unverified results after desktop launch. The earlier 3117032 discovery check exercised recognized Codex and Claude Code 2.1.283 runtime identities; the normal launcher needs no temporary PATH workaround.",
           "boundary": "Runtime identity, account and isolation checks remain enforced. Arbitrary wrappers stay rejected. Earlier account probes retain their candidate and operation scope; a login does not qualify every task.",
           "evidence": [
             "docs/release-040-qualification.md",
             "docs/ai-desktop-connection-fix.md",
             "docs/ai-experience.md",
-            "docs/ai-claude-qualification.md"
+            "docs/ai-claude-qualification.md",
+            "docs/release-0140-rc1-qualification.md"
           ],
           "modules": [
             "rust/src/ai/discovery.rs"
@@ -1912,7 +2012,7 @@
           "id": "ai-codex",
           "name": "Codex subscription route",
           "status": "experimental",
-          "current": "Installed 0.11.0 source e72bccdc completed real photographic Generate and selected Remove requests through Codex CLI 0.158.0 with an explicitly authorized provider connection. Native review, Keep, Save As, Undo, Redo and reopening passed. All 759,888 protected pixels are exact; all five checkpoints retain the expected exact project bytes, original layers and provenance. Earlier five-intent receipts on 9100ef4 remain historical evidence.",
+          "current": "On Linux RC1, Codex CLI 0.180.0 completed a structured assistant request, image generation and an edit using subscription access. Both image results were 1254 × 1254. Output dimensions can differ from the request. Installed 0.11.0 source e72bccdc completed real photographic Generate and selected Remove requests through Codex CLI 0.158.0 with an explicitly authorized provider connection. Native review, Keep, Save As, Undo, Redo and reopening passed. All 759,888 protected pixels are exact; all five checkpoints retain the expected exact project bytes, original layers and provenance. Earlier five-intent receipts on 9100ef4 remain historical evidence.",
           "boundary": "One generated product photograph and one selected-object removal in the recorded Linux qualification environment, one variation each. Broader photographic cases, other accounts/provider versions, multi-variation cancellation and live Windows AI still need separate evidence. Direct API fallback was disabled.",
           "evidence": [
             "docs/omuse-create-qualification.md",
@@ -1920,7 +2020,8 @@
             "docs/cua-ai-qualification.md",
             "docs/ai-experience-qualification.md",
             "docs/ai-image-editing-qualification.md",
-            "docs/ai-live-0110-qualification.md"
+            "docs/ai-live-0110-qualification.md",
+            "docs/release-0140-rc1-qualification.md"
           ],
           "modules": [
             "rust/src/ai/codex.rs",
@@ -2016,13 +2117,14 @@
           "id": "ai-claude-grok",
           "name": "Claude subscription route",
           "status": "experimental",
-          "current": "Claude Code 2.1.283 supports discovery states including Ready / SubscriptionAllowance in local public candidate 3117032. All 14 Claude cases passed within a 387-test library run, the rebuilt qualifier completed one structured request, and one installed Claude Design journey returned five editable operations with Review, Keep, Undo and Redo.",
+          "current": "On Linux RC1, Claude Code 2.1.358 completed a structured assistant request using subscription access. Grok was unavailable. Claude Code 2.1.283 supports discovery states including Ready / SubscriptionAllowance in local public candidate 3117032. All 14 Claude cases passed within a 387-test library run, the rebuilt qualifier completed one structured request, and one installed Claude Design journey returned five editable operations with Review, Keep, Undo and Redo.",
           "boundary": "The bounded live receipt belongs to earlier candidate 3117032; no new live Claude request was sent for 0.4.0. Save/reopen, cancel, refine and follow-up remain untested with Claude. Claude supports text/layout only; Codex is required for images and canvas-based Photo/Caption. Grok is unavailable; direct API fallback stays disabled.",
           "evidence": [
             "docs/ai-claude-qualification.md",
             "docs/ai-desktop-connection-fix.md",
             "docs/ai-experience.md",
-            "docs/omuse-create-qualification.md"
+            "docs/omuse-create-qualification.md",
+            "docs/release-0140-rc1-qualification.md"
           ],
           "modules": [
             "rust/src/ai/claude.rs",
@@ -2081,14 +2183,15 @@
         {
           "id": "ai-removal-finishing-investigation",
           "name": "Optional generated-removal tone and grain matching",
-          "status": "planned",
-          "current": "AI masked removal, protected artwork, explicit request context, Before/After and one Keep/Undo already exist; local controlled texture removal retains its own recipe. Investigate a bounded opt-in finishing stage for generated answers, using owned dark/bright/patterned/soft-edge and mixed-grain holdouts first.",
-          "boundary": "No prototype or quality gain measured. Preserve mean colour/alpha, exact unselected and locked pixels, original answer, deterministic recipe/reopen and Cancel/Keep/Undo; admit scratch and report weak donor context. A crop-plus-margin upload is a separate explicitly previewed, route-qualified investigation. No RAW camera-colour transplant, HDR reconstruction claim or automatic provider request.",
+          "status": "experimental",
+          "current": "An optional Keep action for generated removal and replacement drafts locally estimates a bounded colour and light correction and luminance grain from the editable perimeter. The provider image stays separate. Standard Keep remains available. A local replacement fixture preserved locked and unselected pixels and reopened with the same composite and match metadata.",
+          "boundary": "Synthetic mask tests cover holes, alpha, unchanged surroundings and insufficient context. Matching runs at Keep and supports Undo. Live provider and real-photo quality review remain open.",
           "evidence": [
             "docs/photo-vector-roadmap.md",
             "docs/rawmakase-roadmap.md",
             "docs/upstream-adoption-review.md",
-            "docs/user-guide/remove-objects.md"
+            "docs/user-guide/remove-objects.md",
+            "docs/user-guide/studio-014.md"
           ],
           "modules": [
             "rust/src/ai_edits.rs",
@@ -2399,17 +2502,19 @@
         {
           "id": "formats-export-size-target",
           "name": "Fit JPEG export to a file-size target",
-          "status": "planned",
-          "current": "Actual encoded JPEG inspection, byte count, quality/matte/DPI controls and background preview generation guards already exist. Plan an optional size target within the same native export form, using bounded real trial encodes and the exact winning preview/output bytes.",
-          "boundary": "Not implemented or measured. JPEG first: explicit decimal kB/KiB, whole-file metadata/profile overhead and unchanged dimensions/colour/alpha policy. Bound real trial CPU/scratch/result memory and cancellation/drain; invalidate on editor/page/revision/scope/output changes. A fit means measured exact candidate bytes; no global optimum guarantee. When none fits, block publication until the user explicitly accepts another target/quality. No automatic format/dimension change, trial files or preference mutation. Qualify exact boundary, overhead-only overflow, encoder error, nonmonotonic sizes, impossible targets, stale scope/settings, Cancel and preview/final byte equality.",
+          "status": "locally-tested",
+          "current": "JPEG quality also accepts a target such as 250k for 250 KiB. Preview and export search actual encoded bytes from quality 100 downwards, including DPI, ICC and matte. Tests exercise optimal quality, exact exported bytes and an unreachable limit.",
+          "boundary": "JPEG only, up to 16 MP. A tight limit can require 100 encodes. Fixed dimensions, cancellation between trials and the existing atomic publish guard.",
           "evidence": [
             "docs/photo-vector-roadmap.md",
-            "docs/upstream-adoption-review.md"
+            "docs/upstream-adoption-review.md",
+            "docs/user-guide/studio-014.md"
           ],
           "modules": [
             "rust/src/ui.rs",
             "rust/src/jpeg_preview_ui.rs",
-            "rust/src/raster.rs"
+            "rust/src/raster.rs",
+            "rust/src/photo_io_ui.rs"
           ]
         },
         {
@@ -2807,11 +2912,12 @@
           "id": "windows-setup-installer",
           "name": "Windows setup wizard",
           "status": "experimental",
-          "current": "A 19.6 MB per-user setup wizard wraps the exact reviewed 0.11.0 portable Windows ZIP. Start menu and optional desktop shortcuts, in-place upgrades, repair and downgrade refusal are implemented. Windows run 38193823269 passed all 14 installer lifecycle checks, including fresh current/previous installs, 0.10 to 0.11 upgrade, installed editing and DLL loading, and uninstall preserving project/profile sentinels. Published on the 0.11.0 release by run 38196166372. All three new assets passed anonymous byte/hash readback; the original release assets, tag and notes remain unchanged.",
+          "current": "The 0.14.0 installer wraps the verified portable ZIP. Windows Server run 52461327408 passed all 14 checks including a 0.13.0 upgrade, repair, downgrade refusal and uninstall with the project and profile intact.",
           "boundary": "Unsigned experimental Windows x64. Native CI runs on Windows Server 2025; interactive Windows 10/11, clean standard-user acceptance and live Windows AI are separate. Visual C++ Redistributable, FFmpeg and AI CLIs remain optional external prerequisites. Setup does not force-close the editor or delete personal files.",
           "evidence": [
             "docs/windows-installer.md",
-            "docs/releases/installers/v0.11.0.json"
+            "docs/releases/installers/v0.11.0.json",
+            "docs/release-0140-rc1-qualification.md"
           ],
           "modules": [
             "packaging/windows/omuse.iss",
@@ -2826,13 +2932,14 @@
           "id": "windows-development-build",
           "name": "Windows application",
           "status": "experimental",
-          "current": "The editor opens, edits, saves and reopens canvases and Create collections on Windows 11 x86_64 with MSVC, develops Camera RAW through LibRaw (including lossy and deflate-compressed DNG), selects subjects with local ONNX Runtime inference and exports MP4/GIF motion through FFmpeg on PATH. Settings use %APPDATA%\\omuse; data, recovery and state use %LOCALAPPDATA%\\omuse unless XDG variables are set. omuse.exe is a GUI-subsystem program with a static C runtime. scripts/prepare-rust-assets.ps1 fetches the pinned model and ONNX Runtime and builds LibRaw; scripts/package-rust.ps1 creates a zip with runtime assets, notices and a Windows dependency inventory. The windows CI job runs the test suite and the editing, Create, template catalog and motion journeys, then keeps the unsigned ZIP as a workflow artifact; reviewed versioned downloads are published separately. omuse.exe carries the Omuse icon and version information, follows the Windows light or dark app mode, starts save dialogs in the Pictures or Videos known folder (including OneDrive redirection) and accepts long paths; package moves retry for up to 10 seconds while a sync client or scanner holds a file. Ask Omuse finds codex.exe or claude.exe on PATH, recognises npm's Codex launcher and runs its native binary, gives job, sign-in and probe workspaces an access list for the current user only, hard-links Codex credentials into its isolated home and passes Windows' essential environment to providers.",
+          "current": "The 0.14.0 Windows Server 2025 build passed 1,920 standard tests and 24 automated desktop checks. The optional Studio worker passed six operations under a fresh Windows model installation. The editor opens, edits, saves and reopens canvases and Create collections on Windows 11 x86_64 with MSVC, develops Camera RAW through LibRaw (including lossy and deflate-compressed DNG), selects subjects with local ONNX Runtime inference and exports MP4/GIF motion through FFmpeg on PATH. Settings use %APPDATA%\\omuse; data, recovery and state use %LOCALAPPDATA%\\omuse unless XDG variables are set. omuse.exe is a GUI-subsystem program with a static C runtime. scripts/prepare-rust-assets.ps1 fetches the pinned model and ONNX Runtime and builds LibRaw; scripts/package-rust.ps1 creates a zip with runtime assets, notices and a Windows dependency inventory. The windows CI job runs the test suite and the editing, Create, template catalog and motion journeys, then keeps the unsigned ZIP as a workflow artifact; reviewed versioned downloads are published separately. omuse.exe carries the Omuse icon and version information, follows the Windows light or dark app mode, starts save dialogs in the Pictures or Videos known folder (including OneDrive redirection) and accepts long paths; package moves retry for up to 10 seconds while a sync client or scanner holds a file. Ask Omuse finds codex.exe or claude.exe on PATH, recognises npm's Codex launcher and runs its native binary, gives job, sign-in and probe workspaces an access list for the current user only, hard-links Codex credentials into its isolated home and passes Windows' essential environment to providers.",
           "boundary": "Unsigned experimental release. The following Windows 11 checks are historical development evidence; current 0.11 installer qualification is recorded separately in docs/windows-installer.md. On Windows 11 Pro the full suite passed with --test-threads=1 including real u2netp inference; the self-test, Create acceptance with motion, media acceptance, all 80 template variants and a Nikon D90 NEF photo journey (also from a Unicode path) passed, and the packaged build selected a subject in the native window. A native click-through on Windows 11 covered the Save As dialog, saving and overwriting a project, reopening, recent projects, copying a PNG to and pasting a bitmap from the Windows clipboard, dropping a file onto the canvas margin and the second monitor; an Adobe lossy DNG opened only with the new LibRaw build. OneDrive itself was not written to; a held-file test simulates a sync client. Windows has no atomic directory exchange: replacing a project moves the previous package to a hidden sibling between two renames. Subject selection needs the Visual C++ 2015-2022 Redistributable for Microsoft's onnxruntime.dll; FFmpeg is not bundled. The zip is unsigned; the 0.8 candidate replaces the unresolved notice dependencies and its Windows target inventory has zero findings; actual native package checks are running. Ask Omuse discovery on Windows 11 exercised native Codex and Claude Code CLI identity/status handling; no AI request was sent, so no Windows capability is qualified yet. Tablet pressure and Omarchy theme following are not available on Windows. Light-mode switching, non-US keyboards (AltGr), mixed-DPI displays, physical tablets and a clean machine were not checked. Linux behaviour and project formats are unchanged.",
           "evidence": [
             "rust/README.md",
             "rust/vendor/README.md",
             ".github/workflows/rust-validation.yml",
-            "docs/rust-license-findings.md"
+            "docs/rust-license-findings.md",
+            "docs/release-0140-rc1-qualification.md"
           ],
           "modules": [
             "scripts/build-rust.ps1",
@@ -2877,17 +2984,22 @@
         {
           "id": "linux-project-preview-navigation",
           "name": "Project previews and document navigation",
-          "status": "planned",
-          "current": "Omuse already has searchable recent projects and Create pages. OmaPhoto 1.4.5 adds draggable project tabs with overflow and an embedded saved-project preview.",
-          "boundary": "Design tabs around dirty-document, recovery and pending-edit safety. Generate bounded previews transactionally, then qualify Linux file-manager thumbnail discovery separately. A stored preview does not prove desktop integration.",
+          "status": "locally-tested",
+          "current": "Recent projects offers Open in tab and New tab. The editor holds up to eight documents with independent history, focus, recovery and unsaved-work prompts. Saved canvases up to 16 MP include a small PNG cover. Collections use the active page. Local tests switch two documents, verify the dirty close prompt, restore focus and check covers on both canvas and collection saves.",
+          "boundary": "Older projects need a new save to gain a cover. Native file-manager integration, larger project stress, cross-platform tab input and crash recovery across multiple tabs need further testing.",
           "evidence": [
-            "docs/omaphoto-comparison.md"
+            "docs/omaphoto-comparison.md",
+            "docs/user-guide/studio-014.md"
           ],
           "modules": [
             "rust/src/recent_projects.rs",
             "rust/src/recent_ui.rs",
             "rust/src/document.rs",
-            "rust/src/save_guard.rs"
+            "rust/src/save_guard.rs",
+            "rust/src/document_tabs.rs",
+            "rust/src/startup.rs",
+            "rust/src/create_project.rs",
+            "rust/src/recent_upgrade_tests.rs"
           ]
         },
         {

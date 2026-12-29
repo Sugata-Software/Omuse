@@ -4,7 +4,7 @@ Every new editable project uses **`.omuse`**, including single canvases and
 multi-page Create collections. Both are directory packages: copy or back up the
 whole directory. Readers identify the contents, not just the filename suffix.
 
-| Package | Manifest | Published 0.13.0 write version |
+| Package | Manifest | 0.14.0 write version |
 | --- | --- | --- |
 | Single canvas | `manifest.json`, `com.compositor.project` | 10–20, according to retained features |
 | Create collection | `project.json`, `com.omuse.create-project` | 2 |

@@ -100,7 +100,7 @@ Keep an original project before using the new retained editing features.
 Open **Camera Raw**, then **Import XMP preset…** and choose a local file. Review
 which fields can be approximated by native controls and which are unsupported.
 
-**In 0.14.0-dev**, the summary compares the preset with your draft at the
+**In 0.14.0**, the summary compares the preset with your draft at the
 moment you imported it. Up to three changes appear in order of how far each
 would move its slider across the full range. Bars extend left for decreases
 and right for increases. If Exposure starts at +1 EV and the preset sets it
