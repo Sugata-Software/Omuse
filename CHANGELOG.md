@@ -6,6 +6,8 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+## [0.14.1](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.1) — 2026-12-29
+
 - Open document now has separate **Browse files** and **Project folder**
   buttons. On Windows, the file picker shows images in Downloads and other
   folders again.

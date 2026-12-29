@@ -11,6 +11,11 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
+## Omuse 0.14.1
+
+[Release notes](releases/v0.14.1.md) · [Archive manifest](releases/downloads/v0.14.1.json) ·
+[Windows Setup receipt](releases/installers/v0.14.1.json) · [Qualification](release-0141-rc1-qualification.md)
+
 ## Published 0.14.0 — Studio tools and local AI
 
 [Omuse 0.14.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.0)

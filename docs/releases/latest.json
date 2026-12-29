@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0",
-  "tag": "v0.14.0",
-  "title": "Omuse 0.14.0 — Studio tools and local AI",
+  "version": "0.14.1",
+  "tag": "v0.14.1",
+  "title": "Omuse 0.14.1 — Windows file picker and skippable splash",
   "date": "2026-12-29",
   "prerelease": true,
-  "sourceRevision": "dfe3bb9e818969474f28f93b4a6d957bf6d06eb0",
-  "notes": "docs/releases/v0.14.0.md",
-  "validationRun": 52457124925
+  "sourceRevision": "81b70838ce9f9f1e2fb46cc79c263b8b8fc33deb",
+  "notes": "docs/releases/v0.14.1.md",
+  "validationRun": 52467160485
 }

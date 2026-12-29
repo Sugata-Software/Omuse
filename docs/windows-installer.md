@@ -1,11 +1,11 @@
 # Install Omuse on Windows
 
-**[Download Omuse 0.14.0 Setup](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-windows-x86_64-setup.exe)**
-— 20.4 MB (20,432,244 bytes), Windows x64, unsigned experimental.
-[Checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-windows-x86_64-setup.exe.sha256) ·
-[Portable ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.0/omuse-0.14.0-windows-x86_64.zip)
+**[Download Omuse 0.14.1 Setup](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.1/omuse-0.14.1-windows-x86_64-setup.exe)**
+— 20.4 MB (20,425,198 bytes), Windows x64, unsigned experimental.
+[Checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.1/omuse-0.14.1-windows-x86_64-setup.exe.sha256) ·
+[Portable ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.14.1/omuse-0.14.1-windows-x86_64.zip)
 
-The 0.14 setup wizard passed all 14 automated native lifecycle checks on
+The 0.14.1 setup wizard passed all 14 automated native lifecycle checks on
 29 December 2026. Windows remains unsigned experimental.
 
 ## Setup experience
@@ -63,21 +63,22 @@ Installing or removing Omuse leaves the project format unchanged.
 
 ## Build and verification
 
-The installer wraps the [reviewed portable ZIP](releases/downloads/v0.14.0.json)
-from [runtime `dfe3bb9e81`](https://github.com/Sugata-Software/Omuse/commit/dfe3bb9e818969474f28f93b4a6d957bf6d06eb0). The build verifies
+The installer wraps the [reviewed portable ZIP](releases/downloads/v0.14.1.json)
+from [runtime `81b70838ce`](https://github.com/Sugata-Software/Omuse/commit/81b70838ce9f9f1e2fb46cc79c263b8b8fc33deb). The build verifies
 the ZIP and its executable before compiling Setup with Inno Setup 6.7.1.
 
-[Windows run 52461327408](https://github.com/Sugata-Software/Omuse/actions/runs/52461327408) passed 14 lifecycle checks
-including upgrade from 0.13.0, repair, downgrade refusal and uninstall.
+[Windows run 52471396309](https://github.com/Sugata-Software/Omuse/actions/runs/52471396309) passed 14 lifecycle checks
+including upgrade from 0.14.0, repair, downgrade refusal and uninstall.
 The hosted desktop also passed 24 editor checks. Physical Windows 10/11,
 standard-user prompts, SmartScreen and live providers remain unqualified.
 
-[Publication](https://github.com/Sugata-Software/Omuse/actions/runs/52462873728)
-succeeded. Setup, its receipt and checksum list matched the reviewed files
-after public download. The [reviewed receipt](releases/installers/v0.14.0.json) records the
-20,432,244-byte Setup file and its SHA-256 digest
-`a10185d4c819b21691527711bfcaa396b1da2e03ab92492825bd1655e8f44bb0`. See the
-[previous installer receipt](releases/installers/v0.13.0.json) for 0.13.0.
+The native Windows picker test listed and opened a PNG using **Browse files**.
+**Project folder** opened the folder selector separately.
+
+The [reviewed receipt](releases/installers/v0.14.1.json) records the
+20,425,198-byte Setup file and its SHA-256 digest
+`700d17b1648c41bcf74028cfc84adba871e16d164844c4631e8c4cf759e8a9cf`. See the
+[previous installer receipt](releases/installers/v0.14.0.json) for 0.14.0.
 
 Publication is a separate, explicit step after reviewing the generated receipt
 under `docs/releases/installers/vX.Y.Z.json`. It adds the installer, its receipt
@@ -87,7 +88,7 @@ notes, tag or other assets.
 Local packaging on Windows with Inno Setup 6 and Python:
 
 ```powershell
-./scripts/package-windows-installer.ps1 -Version 0.14.0 -Output candidate
+./scripts/package-windows-installer.ps1 -Version 0.14.1 -Output candidate
 ```
 
 The builder downloads only the declared portable release; `-Archive PATH` uses
