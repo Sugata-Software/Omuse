@@ -1,0 +1,41 @@
+{
+  "assets": [
+    {
+      "binarySha256": "be75e04a37ccdcc1d8abd477723fe0893735f237fec34fdf4aa9770cb76babb1",
+      "dependencyCount": 621,
+      "fileName": "omuse-0.15.0-linux-x86_64.tar.gz",
+      "inventorySha256": "3f2cdf3c1cb183fcf09952228ac04b4f2da32e37a9c374c4c7961e56be4d5118",
+      "sha256": "ecd826b57e5d85dd5d62a445b2e369ddeb575d07a7e50ee64f4a93b7d0585572",
+      "size": 39272659,
+      "smokeSha256": "52d7ff6c86b2a99c76b222662b208b6dcd8010b705cb08554f5d5bee3243816a",
+      "target": "linux-x86_64"
+    },
+    {
+      "binarySha256": "582c84082422c2348e2603a0a7cd830bac03c8585ac80bc1a8e8471c73096678",
+      "dependencyCount": 424,
+      "fileName": "omuse-0.15.0-windows-x86_64.zip",
+      "inventorySha256": "5e548e0ae71ece896ac2e10553b0acc9b6ac0e504184f0b1a57c4a513ca33c24",
+      "sha256": "8061732ecfb8291dd83bb7c301279bcdbd62f34a8f55c28fa73d4a42c036c0d3",
+      "size": 27631536,
+      "smokeSha256": "bc1be523575d034cfd69d12aa16a99c7bb4338f480f9a6f0a86ac11e9138d0ef",
+      "target": "windows-x86_64"
+    }
+  ],
+  "buildAttempt": 1,
+  "buildRun": 52499171387,
+  "buildWorkflowRevision": "07d78b43eae298917cd3c998b64f9b64dab69b6c",
+  "limitations": [
+    "Unsigned experimental previews; native interactive desktop, mixed-DPI and live AI operation qualification remain incomplete.",
+    "Linux binaries are built and smoke-tested on Ubuntu 24.04 x86_64; other Linux distributions are not established by that test.",
+    "Windows binaries are built and smoke-tested on Windows Server 2025 x86_64; desktop Windows 10/11 qualification remains separate.",
+    "Upgrade smoke checks replace and roll back the same candidate; migration from an older published binary is not claimed."
+  ],
+  "prerelease": true,
+  "qualification": "automated-preview",
+  "schemaVersion": 1,
+  "signed": false,
+  "sourceRevision": "07d78b43eae298917cd3c998b64f9b64dab69b6c",
+  "tag": "v0.15.0",
+  "validationRun": 52499171445,
+  "version": "0.15.0"
+}
