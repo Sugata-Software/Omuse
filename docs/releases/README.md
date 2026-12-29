@@ -5,6 +5,7 @@ Start with the [changelog](../../CHANGELOG.md) or
 
 | Version | Date | Scope | Notes |
 | --- | --- | --- | --- |
+| 0.15.0 | 29 December 2026 | Shared workspaces, portrait masks, adaptive detail and conic gradients | [Release notes](v0.15.0.md) |
 | 0.14.1 | 29 December 2026 | Windows file selection and a skippable launch screen | [Release notes](v0.14.1.md) |
 | 0.14.0 | 29 December 2026 | Magnetic Lasso, tabs, local AI, colour looks, panorama and HDR | [Release notes](v0.14.0.md) |
 | 0.13.0 | 28 December 2026 | Studio navigation, fast template previews, sampled colours, Camera Raw workspace and format 20 support | [Release notes](v0.13.0.md) |
@@ -25,9 +26,9 @@ Start with the [changelog](../../CHANGELOG.md) or
 ## Version numbers
 
 Omuse has its own sequence, beginning at **0.1.0**. Each release matches its
-Rust package version; the current release declaration is **0.14.1**. It does not
+Rust package version; the current release declaration is **0.15.0**. It does not
 inherit another editor's release numbers. This is a qualified source pre-release;
-the broader stable-release gates remain open. The [0.14.1 qualification](../release-0141-rc1-qualification.md)
+the broader stable-release gates remain open. The [0.15.0 qualification](../release-0150-rc3-qualification.md)
 records exact-source CI, reviewed packages and publication status; a release
 index entry alone does not establish that assets are publicly downloadable.
 

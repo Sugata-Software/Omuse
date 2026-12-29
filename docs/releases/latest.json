@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.1",
-  "tag": "v0.14.1",
-  "title": "Omuse 0.14.1 — Windows file picker and skippable splash",
+  "version": "0.15.0",
+  "tag": "v0.15.0",
+  "title": "Omuse 0.15.0 — Photo, Vector and Create",
   "date": "2026-12-29",
   "prerelease": true,
-  "sourceRevision": "81b70838ce9f9f1e2fb46cc79c263b8b8fc33deb",
-  "notes": "docs/releases/v0.14.1.md",
-  "validationRun": 52467160485
+  "sourceRevision": "07d78b43eae298917cd3c998b64f9b64dab69b6c",
+  "notes": "docs/releases/v0.15.0.md",
+  "validationRun": 52499171445
 }

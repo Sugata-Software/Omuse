@@ -1,6 +1,6 @@
 # Photo, Vector and Create in 0.15.0
 
-These controls are in the development build. Save a copy before trying
+Save a copy before trying
 [format 21](../project-format.md) features if you still use 0.14.1.
 
 ## One document

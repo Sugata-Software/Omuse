@@ -4,12 +4,12 @@ Every new editable project uses **`.omuse`**, including single canvases and
 multi-page Create collections. Both are directory packages: copy or back up the
 whole directory. Readers identify the contents, not just the filename suffix.
 
-| Package | Manifest | 0.15.0 development write version |
+| Package | Manifest | 0.15.0 write version |
 | --- | --- | --- |
 | Single canvas | `manifest.json`, `com.compositor.project` | 10–21, according to retained features |
 | Create collection | `project.json`, `com.omuse.create-project` | 2 |
 
-Version 21 requires the 0.15.0 development build. Omuse 0.14.1 reads through version 20.
+Version 21 requires Omuse 0.15.0 or later. Omuse 0.14.1 reads through version 20.
 Version 20 requires Omuse 0.13.0 or later. Omuse 0.12.0 reads versions
 10–19 and 0.11.0 reads versions 10–15. Keep a copy before using newer
 features if you need to return to an earlier version.

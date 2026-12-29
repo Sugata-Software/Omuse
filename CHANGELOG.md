@@ -6,7 +6,7 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
-### 0.15.0 development
+## [0.15.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.15.0) — 2026-12-29
 
 - Switch between Photo, Vector and Create on one canvas. Keep the same layers
   and document undo history. Ask Omuse remains available in the header.
@@ -23,7 +23,7 @@ for numbering, qualification and publication.
 - Reuse eligible native Camera Raw preview samples and recent thumbnails.
   Clearing recent history immediately removes pending thumbnail results.
 
-See the [development guide](docs/user-guide/studio-015.md) for controls,
+See the [editing guide](docs/user-guide/studio-015.md) for controls,
 model setup, compatibility and limits.
 
 ## [0.14.1](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.1) — 2026-12-29

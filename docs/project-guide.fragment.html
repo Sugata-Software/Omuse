@@ -200,7 +200,7 @@
   "snapshotDate": "2026-12-29",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.14.1 was published on 29 December 2026 from 81b7083. All seven public files matched the reviewed builds. The Sugata Tape Edition links to all three downloads. Windows x64 remains unsigned and experimental.",
+  "releaseState": "Omuse 0.15.0 is the selected pre-release. Conic gradients, retained Clean scan settings and adaptive detail can require format 21. Keep an earlier copy for 0.14.1. Omuse 0.14.1 was published on 29 December 2026 from 81b7083. All seven public files matched the reviewed builds. The Sugata Tape Edition links to all three downloads. Windows x64 remains unsigned and experimental.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -230,6 +230,30 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "Pre-release · 29 December",
+      "value": "0.15.0 · Photo, Vector and Create",
+      "detail": "The header switches layouts on the same document. Vector edits have local undo until kept, then join document history. Conic gradients remain editable in project files. SVG and PDF embed those objects as pixels. Alt+Arrow moves the outgoing Bézier handle, and Alt+Shift+Arrow moves the incoming handle. Clean scan suppresses isolated specks before tracing.",
+      "status": "locally-tested"
+    },
+    {
+      "label": "Photo editing",
+      "value": "Portrait selections and object removal",
+      "detail": "Develop offers person, hair, face skin and clothing selections or editable masked layers. Optional local CPU models process an 8-bit composite up to 16 MP. LaMa adds a separate repair. Linux checks covered four photos and five controlled repairs. A fresh Windows installation matched the Linux worker on one portrait. Grey hair and patterned textures can need hand correction. Model weights stay separate.",
+      "status": "experimental"
+    },
+    {
+      "label": "Precision and responsiveness",
+      "value": "Detail, colour and print preparation",
+      "detail": "Camera Raw adds adaptive High ISO and Fine edges processing and channel curve presets. Magnetic Lasso checks strands and soft edges. Export links to a 16-bit print workflow with density choices, physical dimensions and an embedded RGB profile. The compositor can clip colours outside sRGB. PNG conversion streams rows. Eligible native previews and recent thumbnails reuse prior samples. A history clear discards stale results. Canon and Nikon crop checks preserved 16-bit PNG values. Physical print quality remains unverified.",
+      "status": "locally-tested"
+    },
+    {
+      "label": "Release checks",
+      "value": "RC3 · Linux and Windows",
+      "detail": "Runtime 07d78b4 passed 1,981 Linux and 1,937 Windows standard tests. 11 optional Linux tests passed. Each of three virtual Wayland settings and Windows Server passed 24 desktop checks. Setup passed 14 checks including upgrade from 0.14.1. Linux upgrade and rollback matched all 40 project exports at every stage. See docs/release-0150-rc3-qualification.md. Windows remains unsigned and experimental. Physical Windows and live providers remain unverified.",
+      "status": "locally-tested"
+    },
     {
       "label": "Published · 29 December",
       "value": "0.14.1 · File picker and splash",

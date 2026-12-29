@@ -1,7 +1,7 @@
 # Omuse user manual
 
 **Make, retouch and finish images on Linux.** This manual describes Omuse
-0.14.1 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
+0.15.0 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
 Photoshop exchange, retained layout, Create and optional AI workflows. Windows packages remain
 unsigned experimental with separate desktop and live AI limits. Start with a
 photo, keep an editable project, and export a copy when it is ready.
@@ -14,7 +14,7 @@ Start with the [illustrated 0.10 photo and vector guide](photo-vector-developmen
 for Shape Builder, curve finishing, precise snapping, editable repeats and PSD
 exchange. The [photo chapter](photo-editing.md) covers background retouch, quick
 previews and optional Texture removal; [Create](create-content.md) covers
-targeted page revisions. See [release qualification](../release-0140-rc1-qualification.md)
+targeted page revisions. See [release qualification](../release-0150-rc3-qualification.md)
 and [installation options](../install.md) for exact availability and limits.
 Earlier [retouch and canvas controls](retouch-and-controls.md) remain documented.
 
@@ -35,11 +35,11 @@ inspect the result before keeping it. NASA / Eileen Collins, public domain.
 
 [Studio tools and local AI](studio-014.md) covers looks, local AI, tabs, subtitles and merging.
 
-For the development branch, see [Photo, Vector and Create in 0.15.0](studio-015.md).
+See [Photo, Vector and Create in 0.15.0](studio-015.md).
 
 ## Your first edit
 
-1. Press **Ctrl+O**. In 0.14.1, choose **Browse files…** for a photo or **Project folder…** for a `.omuse` or `.comp` project, then choose **Open**. In Windows 0.14.0, if the picker shows only folders, cancel it and paste the full image path without quotes into **Open document**.
+1. Press **Ctrl+O**. Choose **Browse files…** for a photo or **Project folder…** for a `.omuse` or `.comp` project, then choose **Open**. In Windows 0.14.0, if the picker shows only folders, cancel it and paste the full image path without quotes into **Open document**.
 2. Press **Ctrl+Shift+S** and save an **`.omuse` project** in your work folder.
    Saving preserves editable layers; exporting produces a finished image.
 3. Select the photo layer in **Layers**. Press **Ctrl+J** to duplicate it before
