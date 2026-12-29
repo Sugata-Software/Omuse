@@ -72,7 +72,9 @@ including upgrade from 0.13.0, repair, downgrade refusal and uninstall.
 The hosted desktop also passed 24 editor checks. Physical Windows 10/11,
 standard-user prompts, SmartScreen and live providers remain unqualified.
 
-The [reviewed receipt](releases/installers/v0.14.0.json) records the
+[Publication](https://github.com/Sugata-Software/Omuse/actions/runs/52462873728)
+succeeded. Setup, its receipt and checksum list matched the reviewed files
+after public download. The [reviewed receipt](releases/installers/v0.14.0.json) records the
 20,432,244-byte Setup file and its SHA-256 digest
 `a10185d4c819b21691527711bfcaa396b1da2e03ab92492825bd1655e8f44bb0`. See the
 [previous installer receipt](releases/installers/v0.13.0.json) for 0.13.0.

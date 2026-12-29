@@ -11,11 +11,13 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
-## Omuse 0.14.0
+## Published 0.14.0 — Studio tools and local AI
 
-See the [candidate checks](release-0140-rc1-qualification.md), [archive manifest](releases/downloads/v0.14.0.json)
-and [Setup receipt](releases/installers/v0.14.0.json). Publication and public
-readback are separate from candidate verification.
+[Omuse 0.14.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.0)
+ships the Linux x86_64 archive, Windows x64 portable ZIP and Windows Setup.
+All seven public files matched the reviewed candidates, including the
+[archive manifest](releases/downloads/v0.14.0.json), [Setup receipt](releases/installers/v0.14.0.json)
+and both checksum lists. See the [publication record](release-0140-rc1-qualification.md#publication).
 
 ## Published 0.13.0 — Studio
 
