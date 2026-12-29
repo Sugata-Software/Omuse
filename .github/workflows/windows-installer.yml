@@ -2,27 +2,10 @@ name: Omuse Windows installer
 
 on:
   push:
-    branches: ['installer/**']
-  pull_request:
-    branches: [main]
-    paths:
-      - 'packaging/windows/**'
-      - 'scripts/*windows-installer*'
-      - '.github/workflows/*windows-installer*'
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Published portable release to wrap
-        default: '0.12.0'
-        required: true
-        type: string
-      previous_version:
-        description: Older published release used for upgrade qualification
-        default: '0.11.0'
-        required: true
-        type: string
+    branches: ['installer/0.16.0-rc1']
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -43,16 +26,20 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 20
     env:
-      OMUSE_VERSION: ${{ inputs.version || '0.12.0' }}
-      OMUSE_PREVIOUS: ${{ inputs.previous_version || '0.11.0' }}
+      OMUSE_VERSION: '0.16.0'
+      OMUSE_PREVIOUS: '0.15.0'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Build installers from immutable reviewed portable releases
+      - name: Fetch the reviewed RC1 ZIP from the pinned candidate run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 52548648759 --repo Sugata-Software/Omuse --name omuse-download-windows-x86_64-attempt-1 --dir reviewed
+      - name: Build 0.15.0 and RC1 installers from verified portable archives
         run: |
           ./scripts/package-windows-installer.ps1 -Version $env:OMUSE_PREVIOUS -Output baseline
-          ./scripts/package-windows-installer.ps1 -Version $env:OMUSE_VERSION -Output candidate
+          ./scripts/package-windows-installer.ps1 -Version $env:OMUSE_VERSION -Output candidate -Archive reviewed/omuse-0.16.0-windows-x86_64.zip
       - name: Exercise installation, upgrade, repair and uninstall on Windows
         run: >-
           python scripts/test-windows-installer-native.py
@@ -81,3 +68,21 @@ jobs:
             ${{ runner.temp }}/omuse-installer-smoke/editing-journey/results.json
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Exercise the editor window and template gallery on the hosted desktop
+        run: python packaging/windows/check-rc1-desktop.py
+      - name: Retain desktop results independently of the installer lifecycle
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: omuse-rc1-desktop-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/omuse-desktop/*.log
+            ${{ runner.temp }}/omuse-desktop/*.json
+            ${{ runner.temp }}/omuse-desktop/*.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Verify the real file and project pickers and open a PNG
+        timeout-minutes: 3
+        run: python packaging/windows/check-rc1-picker.py
