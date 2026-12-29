@@ -1,0 +1,22 @@
+name: Omuse 0.15.0 RC2 Windows local models
+on:
+  push:
+    branches: ['qualification/0.15.0-rc2-models']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install the optional runtime and verified weights in Git Bash
+        shell: bash
+        run: |
+          python -m pip install --only-binary :all: uv==0.13.12
+          export OMUSE_STUDIO_MODELS="$PWD/models"
+          bash scripts/install-studio-models.sh --portrait-tools
+      - name: Check foreground, background, clothing, hair, face and a soft repair
+        run: models/runtime/Scripts/python.exe -I scripts/check-portrait-windows.py
