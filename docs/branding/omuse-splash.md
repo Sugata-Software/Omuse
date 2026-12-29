@@ -15,13 +15,16 @@ maximized workspace. The editor itself continues to follow Omarchy through
 The first splash frame paints before document preparation begins. File decoding,
 initial compositing and CPU display-tile creation run on the background executor.
 The status identifies the document being opened, or says “Preparing your
-workspace” for a new canvas. There is no invented percentage or minimum display
-time. Fast launches finish quickly.
+workspace” for a new canvas.
 
-The prepared editor appears under a 220 ms fade, timed from the first handoff
-frame. After that the overlay is removed, its image textures are retired and its
-animation stops. Keyboard focus and the editor's unsaved-document close guard
-belong to the editor as before.
+On fast launches, the splash stays visible for 750 ms from the first paint
+and fades over 220 ms. Loading counts towards those 750 ms. When preparation
+takes longer, the fade can begin as soon as the editor is ready.
+
+Click or press a key to skip the splash. If the document is still loading,
+Omuse finishes preparing it and opens the editor directly. The dismissing
+input belongs to the splash, so it cannot also edit the document. When the
+splash closes, Omuse releases its images and restores keyboard focus.
 
 The desktop's reduced-motion preference disables the accent animation and makes
 the handoff immediate. `OMUSE_REDUCED_MOTION=1 omuse` also disables these splash

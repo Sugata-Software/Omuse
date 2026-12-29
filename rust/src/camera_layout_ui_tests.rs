@@ -181,7 +181,7 @@ fn opened_file_is_fitted_and_keyboard_ready_after_splash_path_handoff(cx: &mut T
     settle(cx);
     settle(cx);
     cx.executor()
-        .advance_clock(std::time::Duration::from_millis(300));
+        .advance_clock(crate::startup::MAX_TRANSITION + std::time::Duration::from_millis(1));
     cx.run_until_parked();
     settle(cx);
     let editor = cx.update(|_, cx| startup.read(cx).editor_for_test().unwrap());

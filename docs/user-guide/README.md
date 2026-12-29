@@ -37,7 +37,7 @@ inspect the result before keeping it. NASA / Eileen Collins, public domain.
 
 ## Your first edit
 
-1. Launch **Omuse**. Press **Ctrl+O** and open a photo.
+1. Press **Ctrl+O**. In 0.14.1, choose **Browse files…** for a photo or **Project folder…** for a `.omuse` or `.comp` project, then choose **Open**. In Windows 0.14.0, if the picker shows only folders, cancel it and paste the full image path without quotes into **Open document**.
 2. Press **Ctrl+Shift+S** and save an **`.omuse` project** in your work folder.
    Saving preserves editable layers; exporting produces a finished image.
 3. Select the photo layer in **Layers**. Press **Ctrl+J** to duplicate it before

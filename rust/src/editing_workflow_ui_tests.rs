@@ -406,3 +406,62 @@ fn delayed_paste_does_not_interrupt_gestures_or_erase_a_newer_rich_copy(cx: &mut
         assert_eq!(v.editor.document.layers[1].children.len(), 1);
     });
 }
+
+#[gpui_kit::test]
+fn open_document_separates_image_files_from_project_folders(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let tmp = tempfile::tempdir().unwrap();
+    let image = tmp.path().join("My image.png");
+    image::RgbaImage::new(36, 28).save(&image).unwrap();
+    let project = tmp.path().join("My work.omuse");
+    document::save(&photo(), &project).unwrap();
+    let (view, cx) = cx.add_window_view(|window, cx| EditorView::new(None, window, cx));
+    cx.simulate_resize(size(px(800.), px(600.)));
+    for (folder, path, expected) in [(false, &image, (36, 28)), (true, &project, (120, 80))] {
+        view.update_in(cx, |v, window, cx| v.open_dialog(false, window, cx));
+        draw(cx);
+        click(
+            cx,
+            if folder {
+                "browse-project"
+            } else {
+                "browse-file"
+            },
+        );
+        cx.simulate_path_prompt_response(|options| {
+            assert_eq!(options.files, !folder);
+            assert_eq!(options.directories, folder);
+            assert!(!options.multiple);
+            Some(vec![path.clone()])
+        });
+        cx.run_until_parked();
+        view.update_in(cx, |v, window, cx| {
+            assert_eq!(
+                v.path_input.read(cx).value().as_ref(),
+                path.to_str().unwrap()
+            );
+            v.confirm_dialog(window, cx);
+        });
+        cx.run_until_parked();
+        view.update(cx, |v, _| {
+            assert_eq!(
+                (v.editor.document.width, v.editor.document.height),
+                expected,
+                "{}",
+                v.status
+            );
+        });
+    }
+    view.update_in(cx, |v, window, cx| v.open_dialog(true, window, cx));
+    draw(cx);
+    assert!(cx.debug_bounds("browse-project").is_none());
+    click(cx, "browse-file");
+    cx.simulate_path_prompt_response(|options| {
+        assert!(options.files && !options.directories && !options.multiple);
+        None
+    });
+    cx.run_until_parked();
+    view.update(cx, |v, cx| {
+        assert!(v.path_input.read(cx).value().is_empty())
+    });
+}

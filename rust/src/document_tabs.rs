@@ -242,7 +242,7 @@ fn document_tabs_preserve_edits_guard_close_and_restore_focus(cx: &mut gpui_kit:
     }
     cx.run_until_parked();
     cx.executor()
-        .advance_clock(std::time::Duration::from_millis(400));
+        .advance_clock(crate::startup::MAX_TRANSITION + std::time::Duration::from_millis(1));
     cx.run_until_parked();
     let first = cx.update(|_, cx| host.read(cx).editor_for_test().unwrap());
     cx.update(|w, cx| {

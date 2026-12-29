@@ -2644,6 +2644,13 @@ impl EditorView {
         cx.notify();
     }
     fn native_browse(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.browse_path(false, window, cx);
+    }
+
+    fn browse_path(&mut self, project_folder: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if project_folder && self.dialog != Dialog::Open {
+            return;
+        }
         if self.photo_io.is_some() {
             self.status =
                 "An image operation is already running; its destination is locked.".into();
@@ -2653,11 +2660,20 @@ impl EditorView {
         let mode = self.dialog;
         let generation = self.dialog_generation;
         if mode == Dialog::Open || mode == Dialog::Import {
+            // Windows treats a mixed file/folder request as FOS_PICKFOLDERS.
+            // Keep image files visible and browse directory packages separately.
             let task = cx.prompt_for_paths(PathPromptOptions {
-                files: true,
-                directories: mode == Dialog::Open,
+                files: !project_folder,
+                directories: project_folder,
                 multiple: false,
-                prompt: Some("Open in Omuse".into()),
+                prompt: Some(
+                    if project_folder {
+                        "Select project"
+                    } else {
+                        "Open in Omuse"
+                    }
+                    .into(),
+                ),
             });
             cx.spawn_in(window, async move |view, cx| {
                 let result = task.await;
@@ -8993,14 +9009,39 @@ impl EditorView {
                         }
                     }
                     if self.dialog != Dialog::Rename {
-                        body = body.child(
-                            button("browse", "Browse…", ButtonVariant::Outline, cx)
-                                .disabled(self.photo_io.is_some())
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.native_browse(window, cx)
-                                })),
+                        let open = self.dialog == Dialog::Open;
+                        let browse = button(
+                            "browse",
+                            if open { "Browse files…" } else { "Browse…" },
+                            ButtonVariant::Outline,
+                            cx,
+                        )
+                        .debug_selector(|| "browse-file".into())
+                        .disabled(self.photo_io.is_some())
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.native_browse(window, cx)),
                         );
-                        body=body.child(div().text_sm().text_color(t.secondary).child(match self.dialog{Dialog::Export=>"PNG · JPEG · WebP · TIFF · PSD. Choose with the extension. PSD exports converted 8-bit pixel layers; keep .omuse for editable text, vectors and full precision.",Dialog::Save=>"Omuse project folder (.omuse). Layers and collection pages remain editable. The extension is added automatically.",Dialog::Open=>"Choose an .omuse project, an image, or an older .comp project.",_=>"The image will be added as a new layer."}));
+                        body = if open {
+                            body.child(
+                                div().flex().gap_2().child(browse.flex_1()).child(
+                                    button(
+                                        "browse-project",
+                                        "Project folder…",
+                                        ButtonVariant::Outline,
+                                        cx,
+                                    )
+                                    .debug_selector(|| "browse-project".into())
+                                    .flex_1()
+                                    .disabled(self.photo_io.is_some())
+                                    .on_click(cx.listener(
+                                        |this, _, window, cx| this.browse_path(true, window, cx),
+                                    )),
+                                ),
+                            )
+                        } else {
+                            body.child(browse)
+                        };
+                        body=body.child(div().text_sm().text_color(t.secondary).child(match self.dialog{Dialog::Export=>"PNG · JPEG · WebP · TIFF · PSD. Choose with the extension. PSD exports converted 8-bit pixel layers; keep .omuse for editable text, vectors and full precision.",Dialog::Save=>"Omuse project folder (.omuse). Layers and collection pages remain editable. The extension is added automatically.",Dialog::Open=>"Browse files for an image, or choose a project folder (.omuse or .comp).",_=>"The image will be added as a new layer."}));
                     }
                 }
             }

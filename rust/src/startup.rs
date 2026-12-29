@@ -1,5 +1,5 @@
 //! A first-frame brand surface while document preparation runs off the UI thread.
-//! Decorative motion ends when the editor is ready; normal launches have no hold.
+//! Document preparation counts toward the brief, skippable splash interval.
 use crate::ui::{EditorView, PreparedEditor};
 use gpui_kit::{
     Animation, AnimationExt, App, Context, Div, Entity, FontWeight, Image, ImageFormat,
@@ -18,7 +18,11 @@ use std::{
 pub(crate) const PAPER: u32 = 0xf7ebd6;
 pub(crate) const INK: u32 = 0x2b1620;
 pub(crate) const SUNSET: [u32; 4] = [0xf2b33d, 0xf0885a, 0xe2622a, 0xff2e88];
+const MIN_VISIBLE: Duration = Duration::from_millis(750);
 const HANDOFF: Duration = Duration::from_millis(220);
+
+#[cfg(all(test, feature = "ui-test"))]
+pub(crate) const MAX_TRANSITION: Duration = MIN_VISIBLE.saturating_add(HANDOFF);
 
 #[cfg(all(test, feature = "ui-test"))]
 #[path = "startup_tests.rs"]
@@ -73,6 +77,10 @@ pub(crate) struct StartupView {
     capture_gate: bool,
     force_reduced_motion: bool,
     started: Instant,
+    painted_at: Option<Instant>,
+    handoff_duration: Duration,
+    skip_requested: bool,
+    skip_keys: Option<gpui_kit::Subscription>,
 }
 
 impl StartupView {
@@ -88,6 +96,15 @@ impl StartupView {
             omuse::identity::env_var("OMUSE_REDUCED_MOTION").as_deref(),
             Ok("1" | "true")
         );
+        // Bound editor shortcuts run before a div's raw key listeners. Consume
+        // the dismissing keystroke before dispatch, only in this window.
+        let owner = window.window_handle();
+        let splash = cx.entity().downgrade();
+        let skip_keys = cx.intercept_keystrokes(move |_, window, cx| {
+            if window.window_handle() == owner {
+                let _ = splash.update(cx, |this, cx| this.skip_splash(window, cx));
+            }
+        });
         let initial_file = path.is_some();
         let caption = path
             .as_ref()
@@ -120,6 +137,10 @@ impl StartupView {
             capture_gate,
             force_reduced_motion,
             started: Instant::now(),
+            painted_at: None,
+            handoff_duration: HANDOFF,
+            skip_requested: false,
+            skip_keys: Some(skip_keys),
         }
     }
 
@@ -154,6 +175,7 @@ impl StartupView {
             return;
         }
         self.phase = Phase::Loading;
+        self.painted_at = Some(cx.background_executor().now());
         self.record("painted", cx);
         let path = self.path.take();
         let cancelled = self.cancelled.clone();
@@ -220,11 +242,16 @@ impl StartupView {
         self.tabs.push(self.editor.as_ref().unwrap().clone());
         self.phase = Phase::Handoff;
         self.record("editor-ready", cx);
-        if self.reduced_motion(cx) {
+        if self.skip_requested || self.reduced_motion(cx) {
             self.finish_handoff(window, cx);
         } else {
-            // Start retirement after the first handoff frame actually paints.
-            // A slow first editor layout must not consume the whole fade.
+            // Only fill the time left after loading. Slow opens keep just the fade.
+            let elapsed = cx.background_executor().now().saturating_duration_since(
+                self.painted_at
+                    .expect("preparation starts after first paint"),
+            );
+            self.handoff_duration = MIN_VISIBLE.saturating_sub(elapsed) + HANDOFF;
+            let deadline = cx.background_executor().now() + self.handoff_duration;
             let weak = cx.entity().downgrade();
             window.on_next_frame(move |window, cx| {
                 let _ = weak.update(cx, |this, cx| {
@@ -232,7 +259,9 @@ impl StartupView {
                         return;
                     }
                     this.transition_task = Some(cx.spawn_in(window, async move |view, cx| {
-                        cx.background_executor().timer(HANDOFF).await;
+                        let remaining =
+                            deadline.saturating_duration_since(cx.background_executor().now());
+                        cx.background_executor().timer(remaining).await;
                         let _ = view.update_in(cx, |this, window, cx| {
                             this.finish_handoff(window, cx);
                         });
@@ -243,11 +272,23 @@ impl StartupView {
         cx.notify();
     }
 
+    fn skip_splash(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.phase == Phase::Ready {
+            return;
+        }
+        self.skip_requested = true;
+        window.prevent_default();
+        cx.stop_propagation();
+        self.finish_handoff(window, cx);
+    }
+
     fn finish_handoff(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.phase != Phase::Handoff {
             return;
         }
         self.phase = Phase::Ready;
+        self.transition_task = None;
+        self.skip_keys = None;
         if let Some(editor) = &self.editor {
             // Ready reparents the editor after the splash transition. Restore
             // its keyboard ownership only after that final layout is painted.
@@ -262,7 +303,7 @@ impl StartupView {
         cx.notify();
     }
 
-    fn surface(&self, window: &Window, cx: &App) -> Stateful<Div> {
+    fn surface(&self, window: &Window, cx: &Context<Self>) -> Stateful<Div> {
         let compact = window.viewport_size().height < px(720.);
         let mark_size = if compact { 174. } else { 210. };
         let mut lockup = div().flex().flex_col().items_center().gap(px(22.));
@@ -322,6 +363,7 @@ impl StartupView {
             .size_full()
             .overflow_hidden()
             .occlude()
+            .on_any_mouse_down(cx.listener(|this, _, window, cx| this.skip_splash(window, cx)))
             .bg(rgb(PAPER))
             .text_color(rgb(INK))
             .child(
@@ -415,12 +457,17 @@ impl Render for StartupView {
         if let Some(editor) = &self.editor {
             root = root.child(editor.clone());
         }
+        let duration = self.handoff_duration;
         match self.phase {
             Phase::Ready => root,
             Phase::Handoff => root.child(self.surface(window, cx).with_animation(
                 "startup-handoff",
-                Animation::new(HANDOFF).with_max_fps(30.),
-                |surface, progress| surface.opacity((1. - progress).powi(2)),
+                Animation::new(duration).with_max_fps(30.),
+                move |surface, progress| {
+                    // Stay fully opaque until the final 220 ms.
+                    let remaining = duration.mul_f32(1. - progress);
+                    surface.opacity(remaining.div_duration_f32(HANDOFF).min(1.).powi(2))
+                },
             )),
             Phase::FirstFrame | Phase::Loading => root.child(self.surface(window, cx)),
         }

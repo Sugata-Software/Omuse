@@ -6,6 +6,13 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+- Open document now has separate **Browse files** and **Project folder**
+  buttons. On Windows, the file picker shows images in Downloads and other
+  folders again.
+
+- On fast launches, Omuse shows the splash for about a second including the
+  fade. Click or press a key to skip it. Reduced motion skips the wait and fade.
+
 ## [0.14.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.0) — 2026-12-29
 
 - Keep the default text boxes clear of neighbouring text and inside the
