@@ -70,6 +70,8 @@ pub struct TraceOptions {
     /// Connected regions smaller than this area are merged into a neighbour.
     pub speckle_area: u32,
     pub omit_white: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub clean_scan: bool,
     /// Omit the most frequent visible colour along the image border.
     pub omit_background: bool,
     /// Restrict ignored colours to four-connected regions touching an image edge.
@@ -92,6 +94,7 @@ impl Default for TraceOptions {
             smoothing: 0.45,
             corner_preservation: 0.7,
             speckle_area: 4,
+            clean_scan: false,
             omit_white: false,
             omit_background: false,
             removal_scope: TraceRemovalScope::AllMatching,
@@ -212,7 +215,7 @@ pub fn trace(
 ) -> Result<TraceResult> {
     validate_options(source, options)?;
     check_cancel(cancel)?;
-    let (width, height, pixels) = working_pixels(source, options.max_dimension, cancel)?;
+    let (width, height, mut pixels) = working_pixels(source, options.max_dimension, cancel)?;
     let pixel_count = u64::from(width) * u64::from(height);
     let palette_work = match options.mode {
         TraceMode::Monochrome => 1,
@@ -226,11 +229,16 @@ pub fn trace(
         0
     };
     ensure!(
-        pixel_count.saturating_mul(palette_work.saturating_add(36 + removal_work))
-            <= MAX_TRACE_WORK,
+        pixel_count.saturating_mul(
+            palette_work
+                .saturating_add(36 + removal_work + if options.clean_scan { 12 } else { 0 })
+        ) <= MAX_TRACE_WORK,
         "trace settings exceed the bounded work budget"
     );
 
+    if options.clean_scan {
+        clean_scan(&mut pixels, width as usize, height as usize, cancel)?;
+    }
     let (palette, mut labels) = quantize(&pixels, options, cancel)?;
     ensure!(
         !palette.is_empty(),
@@ -356,6 +364,60 @@ fn periodic_cancel(cancel: &AtomicBool, step: usize) -> Result<()> {
     Ok(())
 }
 
+// Replace isolated scanner dust before palette fitting. Never blend transparent
+// neighbours or remove a stroke with even one similar connected pixel.
+fn clean_scan(pixels: &mut [[u8; 4]], w: usize, h: usize, cancel: &AtomicBool) -> Result<()> {
+    let original = pixels.to_vec();
+    for y in 1..h.saturating_sub(1) {
+        check_cancel(cancel)?;
+        for x in 1..w.saturating_sub(1) {
+            let i = y * w + x;
+            let center = original[i];
+            if center[3] != 255 {
+                continue;
+            }
+            let neighbours = [
+                i - w - 1,
+                i - w,
+                i - w + 1,
+                i - 1,
+                i + 1,
+                i + w - 1,
+                i + w,
+                i + w + 1,
+            ]
+            .map(|j| original[j]);
+            let similar = |a: [u8; 4], b: [u8; 4]| (0..3).all(|k| a[k].abs_diff(b[k]) <= 32);
+            if neighbours
+                .iter()
+                .any(|&n| n[3] != 255 || similar(n, center))
+            {
+                continue;
+            }
+            let mut mean = [255; 4];
+            for c in 0..3 {
+                mean[c] = ((neighbours.iter().map(|p| u16::from(p[c])).sum::<u16>() + 4) / 8) as u8;
+            }
+            if neighbours.iter().all(|&n| similar(n, mean)) {
+                pixels[i] = mean;
+            }
+        }
+    }
+    Ok(())
+}
+#[test]
+fn scan_cleaning_respects_thin_strokes_and_alpha() {
+    let mut a = vec![[255; 4]; 49];
+    for i in [8, 10, 11, 30, 32] {
+        a[i] = [0, 0, 0, 255];
+    }
+    a[29] = [0; 4];
+    clean_scan(&mut a, 7, 7, &AtomicBool::new(false)).unwrap();
+    assert_eq!(a[8], [255; 4]);
+    assert_eq!(a[10][0], 0);
+    assert_eq!(a[30][0], 0);
+    assert_eq!(a[29], [0; 4]);
+}
 fn working_pixels(
     source: &RgbaImage,
     max_dimension: u32,

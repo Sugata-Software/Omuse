@@ -142,7 +142,28 @@ fn dither_does_not_bypass_invalid_empty_clipping_rejection() {
 #[test]
 #[ignore = "requires Poppler pdftoppm; run explicitly for independent PDF pixels"]
 fn poppler_pdf_pixels_match_clipped_dither_opacity_holes_and_unrelated_vector() {
-    let source = scene();
+    check_pdf_pixels(scene(), "dither");
+}
+
+#[test]
+#[ignore = "requires Poppler pdftoppm for independent PDF pixels"]
+fn poppler_checks_clipped_conic_transparency_and_seam() {
+    let mut conic = scene();
+    conic.version = omuse::vector_scene::VECTOR_SCENE_CONIC_VERSION;
+    let paint = conic
+        .objects
+        .iter_mut()
+        .find_map(|o| o.fill_gradient.as_mut())
+        .unwrap();
+    paint.kind = GradientKind::Conic {
+        start: Point { x: 12.5, y: 11.5 },
+        end: Point { x: 30.5, y: 11.5 },
+    };
+    paint.dither = false;
+    check_pdf_pixels(conic, "conic");
+}
+
+fn check_pdf_pixels(source: VectorScene, name: &str) {
     let native = source.render(&AtomicBool::new(false)).unwrap();
     let directory = tempfile::tempdir().unwrap();
     let pdf = directory.path().join("clipped-dither.pdf");
@@ -162,8 +183,13 @@ fn poppler_pdf_pixels_match_clipped_dither_opacity_holes_and_unrelated_vector() 
     let independent = image::open(prefix.with_extension("png")).unwrap().to_rgb8();
     if let Some(evidence) = std::env::var_os("OMUSE_PDF_TEST_EVIDENCE_DIR") {
         let evidence = std::path::PathBuf::from(evidence);
+        let evidence = if name == "conic" {
+            evidence.join("conic")
+        } else {
+            evidence
+        };
         std::fs::create_dir_all(&evidence).unwrap();
-        std::fs::copy(&pdf, evidence.join("clipped-dither.pdf")).unwrap();
+        std::fs::copy(&pdf, evidence.join(format!("clipped-{name}.pdf"))).unwrap();
         native
             .save(evidence.join("native-transparent.png"))
             .unwrap();
@@ -217,6 +243,6 @@ fn poppler_pdf_pixels_match_clipped_dither_opacity_holes_and_unrelated_vector() 
     );
     assert_eq!(
         differences, 0,
-        "dither, clipping and opacity must agree with independent PDF pixels"
+        "{name}, clipping and opacity must agree with independent PDF pixels"
     );
 }

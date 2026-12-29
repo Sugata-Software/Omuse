@@ -38,7 +38,8 @@ pub const PROJECT_NATIVE_CAMERA_VERSION: u64 = 19;
 /// Retained edge-only trace settings and accessible SVG leaf metadata need
 /// newer readers even though their cached artwork uses existing scene types.
 pub const PROJECT_TRACE_ACCESSIBILITY_VERSION: u64 = 20;
-pub const PROJECT_MAX_READ_VERSION: u64 = PROJECT_TRACE_ACCESSIBILITY_VERSION;
+pub const PROJECT_DETAIL_VERSION: u64 = 21;
+pub const PROJECT_MAX_READ_VERSION: u64 = PROJECT_DETAIL_VERSION;
 const VECTOR_SCENE_FORMAT_VERSION: u32 = 1;
 const MAX_VECTOR_SCENE_COMPRESSED: u64 = 32 * 1024 * 1024;
 const MAX_VECTOR_SCENE_JSON: u64 = 64 * 1024 * 1024;
@@ -88,12 +89,15 @@ fn serialize_vector_scene(scene: &crate::vector_scene::VectorScene) -> Result<Ve
     // Version6 adds gradient quality and inert application metadata. Keep plain
     // scenes readable by the prior clipping release when neither is present.
     let mut compatible;
-    let scene = if scene.version == crate::vector_scene::VECTOR_SCENE_QUALITY_VERSION
-        && !scene.has_extended_paints()
-        && !scene.has_extended_metadata()
+    let scene = if scene.version >= crate::vector_scene::VECTOR_SCENE_QUALITY_VERSION
+        && !scene.has_conic()
     {
         compatible = scene.clone();
-        compatible.version = crate::vector_scene::VECTOR_SCENE_CLIP_VERSION;
+        compatible.version = if scene.has_extended_paints() || scene.has_extended_metadata() {
+            crate::vector_scene::VECTOR_SCENE_QUALITY_VERSION
+        } else {
+            crate::vector_scene::VECTOR_SCENE_CLIP_VERSION
+        };
         &compatible
     } else {
         scene
@@ -991,6 +995,10 @@ pub fn open(path: &Path) -> Result<Document> {
         metadata: manifest,
     };
     ensure!(
+        version >= PROJECT_DETAIL_VERSION || !requires_detail_format(&document.layers),
+        "Adaptive detail, conic gradients and scan cleaning require project format 21"
+    );
+    ensure!(
         version >= PROJECT_TRACE_ACCESSIBILITY_VERSION
             || !requires_trace_accessibility_format(&document.layers),
         "Retained edge-connected trace settings or accessible SVG metadata require project format 20"
@@ -1139,6 +1147,15 @@ fn has_embedded_look(state: &crate::advanced::LayerState) -> bool {
     })
 }
 
+fn requires_detail_format(layers: &[Layer]) -> bool {
+    layers.iter().any(|layer|{
+        layer.metadata.pointer("/omuseImageTrace/options/cleanScan").and_then(Value::as_bool)==Some(true) ||
+        layer.vector_scene.as_ref().is_some_and(|scene|scene.has_conic()) ||
+        layer.advanced.as_ref().is_some_and(|state|state.recipe.nodes.iter().any(|node| matches!(&node.operation,crate::advanced_ops::AdvancedOperation::CameraRaw(s) if s.detail.adaptive))) ||
+        requires_detail_format(&layer.children)
+    })
+}
+
 fn requires_trace_accessibility_format(layers: &[Layer]) -> bool {
     layers.iter().any(|layer| {
         layer
@@ -1255,7 +1272,9 @@ where
     let mut ids = HashSet::new();
     let mut records = vec![];
     let has_vector_scene = flat.iter().any(|(layer, _)| layer.vector_scene.is_some());
-    let write_version = if requires_trace_accessibility_format(&doc.layers) {
+    let write_version = if requires_detail_format(&doc.layers) {
+        PROJECT_DETAIL_VERSION
+    } else if requires_trace_accessibility_format(&doc.layers) {
         PROJECT_TRACE_ACCESSIBILITY_VERSION
     } else if flat.iter().any(|(layer, _)| {
         layer
@@ -2052,6 +2071,25 @@ mod tests {
         );
     }
 
+    #[test]
+    fn clean_scan_declares_project_format_and_rejects_downgrades() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Clean.omuse");
+        let mut d = retained_trace_fixture(crate::image_trace::TraceRemovalScope::AllMatching);
+        d.layers.last_mut().unwrap().metadata["omuseImageTrace"]["options"]["cleanScan"] =
+            true.into();
+        save(&d, &path).unwrap();
+        assert_eq!(read_manifest(&path)["version"], 21);
+        let read = open(&path).unwrap();
+        assert!(
+            crate::image_trace_layer::retained_settings(read.layers.last().unwrap())
+                .unwrap()
+                .1
+                .clean_scan
+        );
+        edit_manifest(&path, |m| m["version"] = 20.into());
+        assert!(open(&path).unwrap_err().to_string().contains("format 21"));
+    }
     fn retained_trace_fixture(scope: crate::image_trace::TraceRemovalScope) -> Document {
         let doc = patterned();
         let source = &doc.layers[0];

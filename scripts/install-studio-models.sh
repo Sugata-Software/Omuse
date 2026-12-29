@@ -13,6 +13,13 @@ trap 'rm -rf "$scratch"' EXIT
 while read -r hash file; do
     if echo "$hash  $file" | sha256sum -c --status; then continue; fi
     case "$file" in
+        portrait.onnx|lama.onnx)
+            [[ ${1:-} == --portrait-tools ]] || continue
+            if [[ $file == portrait.onnx ]]; then
+                url=https://huggingface.co/senty-au/selfie_multiclass_256x256-ONNX/resolve/6db8421a7150ac20558f2c24675078eb3a1a04d0/onnx/model.onnx
+            else
+                url=https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx
+            fi ;;
         super.onnx) url=https://github.com/onnx/models/raw/main/validated/vision/super_resolution/sub_pixel_cnn_2016/model/super-resolution-10.onnx ;;
         depth.onnx) url=https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx ;;
         whisper/*) url=https://huggingface.co/Systran/faster-whisper-tiny/resolve/main/${file#whisper/} ;;
@@ -21,6 +28,8 @@ while read -r hash file; do
     echo "$hash  $scratch/asset" | sha256sum -c -
     mv "$scratch/asset" "$file"
 done <<'CHECKSUMS'
+35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0  portrait.onnx
+1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6  lama.onnx
 fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d  depth.onnx
 85f36ff88cc504a24af5e0602148bc56a8aa09a58eca8c0da2756f3e8186035e  super.onnx
 a73a28cdfe1c43ccc7202fa333d1f89c202477271407ae9a7f19afa52039cac8  whisper/config.json

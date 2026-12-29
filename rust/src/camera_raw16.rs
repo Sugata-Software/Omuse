@@ -655,6 +655,22 @@ fn detail(
     cancel: &AtomicBool,
 ) -> Result<()> {
     let width = image.width() as usize;
+    if s.adaptive {
+        return camera_detail::adaptive(
+            image.as_mut().as_chunks_mut::<4>().0,
+            width,
+            s,
+            cancel,
+            |p| (ctx.rgb(&Rgba(p)), f64::from(p[3]) / 65535.),
+            |v| ctx.luma(v),
+            |p, mut rgb, target| {
+                ctx.set_luma(&mut rgb, target, mapping);
+                let mut px = Rgba(*p);
+                ctx.write(&mut px, rgb);
+                *p = px.0;
+            },
+        );
+    }
     if s.noise_luminance > 0. {
         let original = plane(image, ctx, false, cancel)?;
         let radius = (1. + f64::from(s.noise_luminance) / 50.)

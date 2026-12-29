@@ -35,6 +35,8 @@ inspect the result before keeping it. NASA / Eileen Collins, public domain.
 
 [Studio tools and local AI](studio-014.md) covers looks, local AI, tabs, subtitles and merging.
 
+For the development branch, see [Photo, Vector and Create in 0.15.0](studio-015.md).
+
 ## Your first edit
 
 1. Press **Ctrl+O**. In 0.14.1, choose **Browse files…** for a photo or **Project folder…** for a `.omuse` or `.comp` project, then choose **Open**. In Windows 0.14.0, if the picker shows only folders, cancel it and paste the full image path without quotes into **Open document**.

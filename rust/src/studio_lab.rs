@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 #[derive(Default)]
 pub(super) struct Lab {
     cancel: Option<Arc<AtomicBool>>,
-    identity: (u64, u64, u64),
+    identity: (u64, u64, u64, u64),
     preview: Option<Preview>,
     message: String,
     speech: bool,
@@ -161,6 +161,7 @@ fn process(
     label: &str,
     doc: Option<Document>,
     media: Option<MotionMedia>,
+    selection: Option<omuse::editor::Selection>,
     cancel: &AtomicBool,
 ) -> anyhow::Result<Preview> {
     ensure!(!cancel.load(Ordering::Acquire), "Preview cancelled");
@@ -180,7 +181,18 @@ fn process(
     let doc = doc.context("Missing source")?;
     let source = temp.path().join("source.png");
     let out = temp.path().join("preview.png");
-    raster::composite(&doc).save(&source)?;
+    let mut original = raster::composite(&doc);
+    original.save(&source)?;
+    if task == "erase" {
+        let selected = selection.context("Select an object first")?;
+        ensure!(
+            (selected.width, selected.height) == (doc.width, doc.height),
+            "Selection size changed"
+        );
+        image::GrayImage::from_raw(doc.width, doc.height, selected.mask)
+            .context("Invalid selection")?
+            .save(temp.path().join("mask.png"))?;
+    }
     run(task, &source, &out, cancel)?;
     let scale = if task == "enlarge" { 2 } else { 1 };
     let size = (doc.width * scale, doc.height * scale);
@@ -190,19 +202,42 @@ fn process(
     );
     ensure!(!cancel.load(Ordering::Acquire), "Preview cancelled");
     let pixels = image::open(out)?.into_rgba8();
-    let scale = (300.0 / pixels.width() as f64)
-        .min(205.0 / pixels.height() as f64)
-        .min(1.);
-    let thumb = render_image(&image::imageops::thumbnail(
-        &pixels,
-        (pixels.width() as f64 * scale).round().max(1.) as u32,
-        (pixels.height() as f64 * scale).round().max(1.) as u32,
-    ));
-    Ok(Preview::Image(
-        workflow_ui::layer_from_pixels(label, pixels)?,
-        thumb,
-        size,
-    ))
+    let thumbnail = |pixels: &image::RgbaImage| {
+        let scale = (300.0 / pixels.width() as f64)
+            .min(205.0 / pixels.height() as f64)
+            .min(1.);
+        image::imageops::thumbnail(
+            pixels,
+            (pixels.width() as f64 * scale).round().max(1.) as u32,
+            (pixels.height() as f64 * scale).round().max(1.) as u32,
+        )
+    };
+    let (layer, thumb) = if matches!(task, "person" | "hair" | "face" | "clothes") {
+        ensure!(pixels.pixels().any(|v| v[0] > 0), "Empty mask");
+        let mut cutout = thumbnail(&original);
+        let matte = thumbnail(&pixels);
+        for (p, m) in cutout.pixels_mut().zip(matte.pixels()) {
+            p[3] = ((u16::from(p[3]) * u16::from(m[0]) + 127) / 255) as u8;
+        }
+        let mut layer = workflow_ui::layer_from_pixels(label, original)?;
+        layer.mask = Some(pixels.into());
+        (layer, cutout)
+    } else {
+        let thumb = if task == "erase" {
+            ensure!(
+                pixels.pixels().any(|p| p[3] > 0),
+                "Selection contains no visible pixels"
+            );
+            // Preview in context but only keep the selected repair.
+            image::imageops::overlay(&mut original, &pixels, 0, 0);
+            thumbnail(&original)
+        } else {
+            thumbnail(&pixels)
+        };
+        drop(original);
+        (workflow_ui::layer_from_pixels(label, pixels)?, thumb)
+    };
+    Ok(Preview::Image(layer, render_image(&thumb), size))
 }
 impl EditorView {
     pub(super) fn discard_obsolete_lab(&mut self, cx: &mut App) {
@@ -221,11 +256,12 @@ impl EditorView {
         }
         self.lab = Lab::default();
     }
-    fn lab_identity(&self) -> (u64, u64, u64) {
+    fn lab_identity(&self) -> (u64, u64, u64, u64) {
         (
             self.editor.instance_id(),
             self.editor.revision(),
             self.create.epoch,
+            self.editor.selection_revision(),
         )
     }
     fn lab_start(
@@ -238,6 +274,22 @@ impl EditorView {
             !self.busy && self.create.job.is_none() && self.lab.cancel.is_none(),
             "Finish the current job first"
         );
+        if task == "erase" {
+            let selected = self
+                .editor
+                .selection
+                .as_ref()
+                .context("Select an object to remove first")?;
+            ensure!(
+                selected.mask.contains(&0) && selected.mask.iter().any(|&v| v > 0),
+                "Select an object and leave some background"
+            );
+        }
+        let selection = if task == "erase" {
+            self.editor.selection.clone()
+        } else {
+            None
+        };
         let mut doc = None;
         let mut media = None;
         if task == "transcribe" {
@@ -274,7 +326,7 @@ impl EditorView {
         let guard = flag.clone();
         let job = cx
             .background_executor()
-            .spawn(async move { process(task, label, doc, media, &guard) });
+            .spawn(async move { process(task, label, doc, media, selection, &guard) });
         cx.spawn(async move |view, cx| {
             let result = job.await;
             let _ = view.update(cx, |this, cx| {
@@ -297,6 +349,38 @@ impl EditorView {
             });
         })
         .detach();
+        Ok(())
+    }
+    fn use_lab_selection(&mut self, cx: &mut Context<Self>) -> anyhow::Result<()> {
+        ensure!(
+            !self.busy && self.create.job.is_none() && self.lab.identity == self.lab_identity(),
+            "Source changed · preview again"
+        );
+        ensure!(
+            self.editor.floating_selection_layer().is_none(),
+            "Finish moving the selection first"
+        );
+        let Some(Preview::Image(layer, _, (w, h))) = &self.lab.preview else {
+            anyhow::bail!("Preview a mask first")
+        };
+        let mask = layer.mask.as_ref().context("Missing mask")?;
+        let incoming = omuse::editor::Selection {
+            width: *w,
+            height: *h,
+            mask: mask.pixels().map(|p| p[0]).collect(),
+        };
+        self.editor.finish_stroke();
+        let next = omuse::selection_tools::combine(
+            self.editor.selection.as_ref(),
+            &incoming,
+            self.selection_mode,
+        );
+        let previous = self.editor.selection.replace(next);
+        self.editor.record_selection_change(previous);
+        self.selection_box = None;
+        self.clear_lab(cx);
+        cx.notify();
+        self.status = "Portrait selection ready · refine or save as a mask".into();
         Ok(())
     }
     fn lab_keep(&mut self, window: &mut Window, cx: &mut Context<Self>) -> anyhow::Result<()> {
@@ -359,6 +443,11 @@ impl EditorView {
             &[("transcribe", "Transcribe speech")]
         } else {
             &[
+                ("person", "Person"),
+                ("hair", "Hair"),
+                ("face", "Face skin"),
+                ("clothes", "Clothing"),
+                ("erase", "Remove selection · beta"),
                 ("restore", "Restore"),
                 ("enlarge", "Enlarge 2×"),
                 ("left", "Light from left"),
@@ -379,15 +468,15 @@ impl EditorView {
                     }),
                 ));
             }
-            body=body.child(row).child(panel_note(if speech{"Uses audio first, then video. Up to 30 minutes. Review before replacing cues."}else{"Restore or enlarge up to 4 MP. Relight up to 16 MP. Preview before adding a layer."},cx));
+            body=body.child(row).child(panel_note(if speech{"Uses audio first, then video. Up to 30 minutes. Review before replacing cues."}else{"Keep a portrait mask or use it as a selection. Removal adds a repair layer. Restore and enlarge up to 4 MP, other tools 16 MP."},cx));
         }
         if self.lab.speech == speech && !self.lab.message.is_empty() {
             body = body.child(panel_note(self.lab.message.clone(), cx))
         }
-        let mut row = div().flex().gap_1();
+        let mut row = div().flex().flex_wrap().gap_1();
         if let Some(preview) = &self.lab.preview {
             let label = match preview {
-                Preview::Image(_, img, (w, h)) => {
+                Preview::Image(layer, img, (w, h)) => {
                     body = body
                         .child(
                             gpui_kit::img(img.clone())
@@ -396,7 +485,20 @@ impl EditorView {
                                 .object_fit(gpui_kit::ObjectFit::Contain),
                         )
                         .child(panel_note(format!("{w} × {h} · canvas fits output"), cx));
-                    "Add layer"
+                    if layer.mask.is_some() {
+                        row = row.child(
+                            button("lab-select", "Use selection", ButtonVariant::Outline, cx)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    if let Err(e) = this.use_lab_selection(cx) {
+                                        this.lab.message = format!("{e:#}");
+                                    }
+                                    cx.notify()
+                                })),
+                        );
+                        "Add masked layer"
+                    } else {
+                        "Add layer"
+                    }
                 }
                 Preview::Speech(_, track) => {
                     body = body.child(panel_note(
@@ -473,6 +575,110 @@ mod tests {
             })
         });
     }
+    #[cfg(feature = "ui-test")]
+    #[gpui_kit::test]
+    fn portrait_mask_can_be_reused_or_saved_and_rejects_stale_selection(
+        cx: &mut gpui_kit::TestAppContext,
+    ) {
+        cx.update(crate::init_test_theme);
+        let (view, cx) = cx.add_window_view(|w, cx| EditorView::new(None, w, cx));
+        view.update_in(cx, |v, w, cx| {
+            v.editor = Editor::new(Document::new(8, 6));
+            let image = image::RgbaImage::from_pixel(8, 6, image::Rgba([88, 80, 12, 255]));
+            let mut layer = workflow_ui::layer_from_pixels("Hair", image.clone()).unwrap();
+            let mask = image::RgbaImage::from_fn(8, 6, |x, _| {
+                let m = (x * 30) as u8;
+                image::Rgba([m, m, m, 255])
+            });
+            layer.mask = Some(mask.clone().into());
+            let preview = || Preview::Image(layer.clone(), render_image(&image), (8, 6));
+            v.lab.preview = Some(preview());
+            v.lab.identity = v.lab_identity();
+            v.editor.select_all();
+            assert!(v.use_lab_selection(cx).is_err());
+            v.editor.clear_selection();
+            v.lab.identity = v.lab_identity();
+            v.use_lab_selection(cx).unwrap();
+            assert_eq!(v.editor.selection.as_ref().unwrap().mask[3], 90);
+            assert!(v.editor.undo());
+            assert!(v.editor.selection.is_none());
+            v.lab.preview = Some(preview());
+            v.lab.identity = v.lab_identity();
+            v.lab_keep(w, cx).unwrap();
+            let dir = tempfile::tempdir().unwrap();
+            // Prepared layer insertion assigns a fresh document id.
+            let id = v.editor.active_layer.clone();
+            let path = dir.path().join("Hair.omuse");
+            document::save(&v.editor.document, &path).unwrap();
+            let loaded = document::open(&path).unwrap();
+            assert_eq!(
+                loaded
+                    .find_layer(&id)
+                    .unwrap()
+                    .mask
+                    .as_ref()
+                    .unwrap()
+                    .as_raw(),
+                mask.as_raw()
+            );
+            assert!(v.editor.undo());
+            assert!(v.editor.document.find_layer(&id).is_none());
+        });
+    }
+    #[test]
+    #[ignore = "requires portrait tools and OMUSE_STUDIO_TESTS/test.png (NASA astronaut)"]
+    fn offline_portrait_and_repair() {
+        let root = PathBuf::from(std::env::var_os("OMUSE_STUDIO_TESTS").unwrap());
+        let source = image::open(root.join("test.png")).unwrap().into_rgba8();
+        let (w, h) = source.dimensions();
+        let mut doc = Document::new(w, h);
+        doc.layers[0].image = Some(source.clone().into());
+        for task in ["person", "face", "hair", "clothes", "erase"] {
+            let sel = omuse::editor::Selection {
+                width: w,
+                height: h,
+                mask: (0..w * h)
+                    .map(|i| {
+                        if (200..240).contains(&(i % w)) && (140..180).contains(&(i / w)) {
+                            255
+                        } else {
+                            0
+                        }
+                    })
+                    .collect(),
+            };
+            let Preview::Image(layer, _, size) = process(
+                task,
+                task,
+                Some(doc.clone()),
+                None,
+                Some(sel.clone()),
+                &AtomicBool::new(false),
+            )
+            .unwrap() else {
+                panic!()
+            };
+            assert_eq!(size, (w, h));
+            let pixels = layer.image.unwrap();
+            if task == "erase" {
+                assert!(pixels.pixels().zip(sel.mask).all(|(p, a)| p[3] == a));
+                assert_ne!(pixels.get_pixel(220, 150), source.get_pixel(220, 150));
+            } else {
+                let mask = layer.mask.unwrap();
+                let (x, y) = match task {
+                    "clothes" => (140, 375),
+                    "hair" => (199, 76),
+                    _ => (222, 135),
+                };
+                assert!(mask.get_pixel(x, y)[0] > 128, "{task}");
+                assert_eq!(mask.get_pixel(451, 140)[0], 0);
+                if task == "person" {
+                    assert!(mask.get_pixel(140, 375)[0] > 128);
+                }
+                assert_eq!(pixels.as_raw(), source.as_raw());
+            }
+        }
+    }
     #[test]
     fn transcribed_cues_follow_the_source_trim_and_timeline_offset() {
         let track = SubtitleTrack::parse_srt(
@@ -506,11 +712,21 @@ mod tests {
         doc.layers[0].image = Some(source.clone().into());
         let flag = AtomicBool::new(false);
         let cancelled = AtomicBool::new(true);
-        assert!(process("restore", "Restore", Some(doc.clone()), None, &cancelled).is_err());
+        assert!(
+            process(
+                "restore",
+                "Restore",
+                Some(doc.clone()),
+                None,
+                None,
+                &cancelled
+            )
+            .is_err()
+        );
         let mut left = None;
         for task in ["restore", "enlarge", "depth", "left", "right"] {
             let Preview::Image(layer, _, size) =
-                process(task, task, Some(doc.clone()), None, &flag).unwrap()
+                process(task, task, Some(doc.clone()), None, None, &flag).unwrap()
             else {
                 panic!()
             };
@@ -538,7 +754,7 @@ mod tests {
         flat_doc.layers[0].image = Some(flat.into());
         for task in ["restore", "enlarge"] {
             let Preview::Image(layer, _, _) =
-                process(task, task, Some(flat_doc.clone()), None, &flag).unwrap()
+                process(task, task, Some(flat_doc.clone()), None, None, &flag).unwrap()
             else {
                 panic!()
             };
@@ -561,7 +777,7 @@ mod tests {
             ..Default::default()
         };
         let Preview::Speech(_, track) =
-            process("transcribe", "Speech", None, Some(media), &flag).unwrap()
+            process("transcribe", "Speech", None, Some(media), None, &flag).unwrap()
         else {
             panic!()
         };

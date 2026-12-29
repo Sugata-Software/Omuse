@@ -31,7 +31,8 @@ use std::{
 };
 
 /// Current scene format. Flat scenes may continue using the legacy v1 form.
-pub const VECTOR_SCENE_VERSION: u32 = 6;
+pub const VECTOR_SCENE_VERSION: u32 = 7;
+pub const VECTOR_SCENE_CONIC_VERSION: u32 = 7;
 pub const VECTOR_SCENE_QUALITY_VERSION: u32 = 6;
 pub const VECTOR_SCENE_CLIP_VERSION: u32 = 5;
 pub const VECTOR_SCENE_TEXT_VERSION: u32 = 4;
@@ -123,6 +124,11 @@ impl VectorScene {
         Ok(scene)
     }
 
+    pub fn has_conic(&self) -> bool {
+        self.objects
+            .iter()
+            .any(|o| o.fill_gradient.as_ref().is_some_and(GradientFill::is_conic))
+    }
     pub fn has_extended_paints(&self) -> bool {
         self.objects.iter().any(|object| {
             object
@@ -153,6 +159,10 @@ impl VectorScene {
             "vector scene has too many objects"
         );
         let mut ids = HashSet::with_capacity(self.objects.len());
+        ensure!(
+            self.version >= VECTOR_SCENE_CONIC_VERSION || !self.has_conic(),
+            "Conic paint requires scene version 7"
+        );
         ensure!(
             self.version >= VECTOR_SCENE_QUALITY_VERSION || !self.has_extended_paints(),
             "Perceptual or dithered gradients require vector scene version 6"

@@ -137,6 +137,8 @@ impl Default for GradingSettings {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct DetailSettings {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub adaptive: bool,
     pub sharpen_amount: f32,
     pub sharpen_radius: f32,
     pub sharpen_detail: f32,
@@ -151,6 +153,7 @@ pub struct DetailSettings {
 impl Default for DetailSettings {
     fn default() -> Self {
         Self {
+            adaptive: false,
             sharpen_amount: 0.,
             sharpen_radius: 10.,
             sharpen_detail: 25.,
@@ -1187,12 +1190,36 @@ fn write_premultiplied_pixel(pixel: &mut image::Rgba<u8>, rgb: [f64; 3]) {
     }
 }
 
+#[path = "camera_detail.rs"]
+mod camera_detail;
 fn apply_detail(
     image: &mut RgbaImage,
     s: &DetailSettings,
     tone_mapping: ToneMapping,
     cancel: &AtomicBool,
 ) -> Result<()> {
+    if s.adaptive {
+        let width = image.width() as usize;
+        return camera_detail::adaptive(
+            image.as_mut().as_chunks_mut::<4>().0,
+            width,
+            s,
+            cancel,
+            |p| {
+                (
+                    [p[0], p[1], p[2]].map(|v| f64::from(v) / 255.),
+                    f64::from(p[3]) / 255.,
+                )
+            },
+            y,
+            |p, mut rgb, target| {
+                set_luminance(&mut rgb, target, tone_mapping);
+                for k in 0..3 {
+                    p[k] = (c(rgb[k]) * 255.).round() as u8;
+                }
+            },
+        );
+    }
     if s.sharpen_amount == 0. && s.noise_luminance == 0. && s.noise_color == 0. {
         return Ok(());
     }

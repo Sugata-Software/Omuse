@@ -4,11 +4,12 @@ Every new editable project uses **`.omuse`**, including single canvases and
 multi-page Create collections. Both are directory packages: copy or back up the
 whole directory. Readers identify the contents, not just the filename suffix.
 
-| Package | Manifest | 0.14.1 write version |
+| Package | Manifest | 0.15.0 development write version |
 | --- | --- | --- |
-| Single canvas | `manifest.json`, `com.compositor.project` | 10–20, according to retained features |
+| Single canvas | `manifest.json`, `com.compositor.project` | 10–21, according to retained features |
 | Create collection | `project.json`, `com.omuse.create-project` | 2 |
 
+Version 21 requires the 0.15.0 development build. Omuse 0.14.1 reads through version 20.
 Version 20 requires Omuse 0.13.0 or later. Omuse 0.12.0 reads versions
 10–19 and 0.11.0 reads versions 10–15. Keep a copy before using newer
 features if you need to return to an earlier version.
@@ -20,6 +21,12 @@ features if you need to return to an earlier version.
 | 18 | Perceptual/dithered gradient semantics or inert SVG application metadata / scene 6 |
 | 19 | `Native16V1` Camera Raw recipe nodes, including disabled or zero-opacity nodes |
 | 20 | Edge-connected retained trace settings, or retained SVG `aria-label` / `role` attributes |
+| 21 | Conic gradients in scene 7, retained Clean scan settings, or adaptive Camera Raw detail nodes |
+
+The new detail and scan flags default to false and are omitted when disabled.
+Saving a scene after removing its last conic fill uses the lowest compatible
+sidecar version for its remaining paints and metadata. A portrait cutout uses
+ordinary image and mask data. Neither local model is needed to reopen it.
 
 The writer selects the highest required version across all layers, including
 nested groups and collection pages. A 0.12.0 reader reports `Unsupported project version 20`;

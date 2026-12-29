@@ -1198,6 +1198,55 @@ impl EditorView {
         }
     }
 
+    pub(in crate::ui) fn curve_key(
+        &mut self,
+        key: &str,
+        incoming: bool,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let (dx, dy) = match key {
+            "left" => (-1., 0.),
+            "right" => (1., 0.),
+            "up" => (0., -1.),
+            "down" => (0., 1.),
+            _ => return false,
+        };
+        let Some(draft) = &self.vector_draft else {
+            return false;
+        };
+        if self.busy
+            || draft.drag.is_some()
+            || !draft.scene.as_ref().is_some_and(|s| {
+                s.mode == SceneMode::Nodes && s.gradient_drag.is_none() && !s.gradient_edit
+            })
+        {
+            return false;
+        }
+        let Some((si, ai)) = draft.selected else {
+            return false;
+        };
+        let Some(a) = draft.path.subpaths.get(si).and_then(|p| p.anchors.get(ai)) else {
+            return false;
+        };
+        let mut point = if incoming { a.incoming } else { a.outgoing }.unwrap_or(a.position);
+        point.x += dx;
+        point.y += dy;
+        if !vector_point_in_bounds(point) {
+            return true;
+        }
+        self.scene_checkpoint();
+        let a = &mut self.vector_draft.as_mut().unwrap().path.subpaths[si].anchors[ai];
+        let next = (point != a.position).then_some(point);
+        if incoming {
+            a.incoming = next;
+        } else {
+            a.outgoing = next;
+        }
+        self.vector_scene_changed(cx);
+        cx.notify();
+        true
+    }
+
     pub(in crate::ui) fn vector_before_command(
         &mut self,
         name: &str,

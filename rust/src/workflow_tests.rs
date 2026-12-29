@@ -494,6 +494,7 @@ fn precision_export_controls_keep_destination_and_display_proof_separate(cx: &mu
         assert_eq!(v.detail_inputs[1].read(cx).value().as_ref(), "1");
         assert_eq!(v.detail_inputs[2].read(cx).value().as_ref(), "0");
     });
+    click(cx, "print-ppi-300");
     set_path(&view, cx, &destination);
     view.update_in(cx, |view, window, cx| {
         view.detail_inputs[0].update(cx, |input, cx| {
@@ -547,6 +548,12 @@ fn precision_export_controls_keep_destination_and_display_proof_separate(cx: &mu
         .unwrap();
     assert_eq!(decoder.color_type(), image::ColorType::Rgba16);
     assert_eq!(decoder.icc_profile().unwrap().unwrap(), profile);
+    let png = png::Decoder::new(std::io::BufReader::new(
+        std::fs::File::open(&destination).unwrap(),
+    ))
+    .read_info()
+    .unwrap();
+    assert_eq!(png.info().pixel_dims.unwrap().xppu, 11811);
 }
 
 #[gpui_kit::test]

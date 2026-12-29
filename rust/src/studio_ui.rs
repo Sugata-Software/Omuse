@@ -407,28 +407,39 @@ impl EditorView {
             .p(px(3.))
             .bg(t.inset)
             .rounded(px(6.));
-        for (id, label, icon, tab) in [
+        #[derive(Clone, Copy, PartialEq)]
+        enum Workspace {
+            Photo,
+            Vector,
+            Create,
+            Assistant,
+        }
+        let current = if self.vector_scene_active() {
+            Workspace::Vector
+        } else {
+            match self.inspector_tab {
+                InspectorTab::Assistant => Workspace::Assistant,
+                InspectorTab::Create => Workspace::Create,
+                _ => Workspace::Photo,
+            }
+        };
+        for (id, label, icon, workspace) in [
             (
                 "workspace-editor",
-                "Edit",
+                "Photo",
                 "sliders-horizontal",
-                InspectorTab::Layers,
+                Workspace::Photo,
             ),
-            ("workspace-create", "Create", "layers", InspectorTab::Create),
+            ("workspace-vector", "Vector", "pen-tool", Workspace::Vector),
+            ("workspace-create", "Create", "layers", Workspace::Create),
             (
                 "workspace-assistant",
                 "Ask Omuse",
                 "sparkles",
-                InspectorTab::Assistant,
+                Workspace::Assistant,
             ),
         ] {
-            let active = match tab {
-                InspectorTab::Layers => !matches!(
-                    self.inspector_tab,
-                    InspectorTab::Assistant | InspectorTab::Create
-                ),
-                _ => self.inspector_tab == tab,
-            };
+            let active = current == workspace;
             let item = button(id, "", ButtonVariant::Secondary, cx)
                 .debug_selector(move || id.into())
                 .accessibility_label(label)
@@ -441,10 +452,10 @@ impl EditorView {
                 .text_color(if active { t.bright } else { t.secondary })
                 .styles(|s| s.selected(|s| s.bg(t.surface).border_color(t.divider())))
                 .when(
-                    width >= 1080. || width < 960. || tab == InspectorTab::Assistant,
+                    width >= 1240. || width < 1080. || workspace == Workspace::Assistant,
                     |b| {
                         b.child(glyph(icon).size(px(15.)).text_color(
-                            if active || tab == InspectorTab::Assistant {
+                            if active || workspace == Workspace::Assistant {
                                 t.accent
                             } else {
                                 t.secondary
@@ -452,20 +463,29 @@ impl EditorView {
                         ))
                     },
                 )
-                .when(width >= 960., |b| b.child(label))
-                .on_click(cx.listener(move |this, _, window, cx| match tab {
-                    InspectorTab::Create => this.command("create-workspace", window, cx),
-                    InspectorTab::Assistant => this.command("ask-omuse", window, cx),
-                    _ => {
+                .when(width >= 1080., |b| b.child(label))
+                .on_click(cx.listener(move |this, _, window, cx| match workspace {
+                    Workspace::Vector => {
+                        if !this.vector_scene_active() {
+                            this.command("vector-scene", window, cx)
+                        } else {
+                            this.inspector_visible = true;
+                            this.focus.focus(window, cx);
+                            cx.notify();
+                        }
+                    }
+                    Workspace::Create => this.command("create-workspace", window, cx),
+                    Workspace::Assistant => this.command("ask-omuse", window, cx),
+                    Workspace::Photo => {
                         if this.busy || this.dialog != Dialog::None || this.inline_text.is_some() {
                             return;
                         }
-                        if matches!(
-                            this.inspector_tab,
-                            InspectorTab::Assistant | InspectorTab::Create
-                        ) {
-                            this.inspector_tab = InspectorTab::Layers;
+                        if this.guard_image_trace(cx)
+                            || this.vector_before_inspector(InspectorTab::Develop, window, cx)
+                        {
+                            return;
                         }
+                        this.inspector_tab = InspectorTab::Layers;
                         this.inspector_visible = true;
                         this.focus.focus(window, cx);
                         cx.notify();
@@ -720,7 +740,15 @@ impl EditorView {
             .bg(t.background)
             .border_r_1()
             .border_color(t.divider());
-        for (index, group) in groups.iter().enumerate() {
+        let order: &[usize] = if self.vector_scene_active() {
+            &[0, 4, 2, 1, 3]
+        } else if self.inspector_tab == InspectorTab::Create {
+            &[0, 4, 1, 2, 3]
+        } else {
+            &[0, 1, 2, 3, 4]
+        };
+        for &index in order {
+            let group = groups[index];
             if index > 0 {
                 dock = dock.child(
                     div()

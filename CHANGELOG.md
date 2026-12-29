@@ -6,6 +6,26 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+### 0.15.0 development
+
+- Switch between Photo, Vector and Create on one canvas. Keep the same layers
+  and document undo history. Ask Omuse remains available in the header.
+- In Develop, preview local person, hair, face skin and clothing masks. Use
+  them as selections or add editable masked layers. An optional experimental
+  removal tool reconstructs the selection on a separate layer.
+- In Camera Raw, try High ISO or Fine edges and apply curve presets to one
+  channel at a time. Magnetic Lasso also checks thin strands and soft edges.
+- Edit conic fills, adjust Bézier handles with the keyboard and clean isolated
+  scanner dust before tracing. Keep a copy for older builds before using
+  [project format 21](docs/project-format.md).
+- Open Print & colour from Export to preview print dimensions and set output
+  density with an embedded RGB profile. Large 16-bit PNGs stream by row.
+- Reuse eligible native Camera Raw preview samples and recent thumbnails.
+  Clearing recent history immediately removes pending thumbnail results.
+
+See the [development guide](docs/user-guide/studio-015.md) for controls,
+model setup, compatibility and limits.
+
 ## [0.14.1](https://github.com/Sugata-Software/Omuse/releases/tag/v0.14.1) — 2026-12-29
 
 - Open document now has separate **Browse files** and **Project folder**

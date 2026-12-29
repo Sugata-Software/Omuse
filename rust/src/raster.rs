@@ -459,7 +459,7 @@ fn validate_export(doc: &Document, options: ExportOptions) -> Result<()> {
     Ok(())
 }
 
-fn export_resolution(doc: &Document) -> f64 {
+pub fn export_resolution(doc: &Document) -> f64 {
     doc.metadata
         .get("resolution")
         .and_then(serde_json::Value::as_f64)

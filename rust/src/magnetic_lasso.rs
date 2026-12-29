@@ -45,6 +45,74 @@ pub fn snap(
     let mut best = f32::INFINITY;
     let mut edge = across;
     for x in (across - radius).ceil() as i32..=(across + radius).floor() as i32 {
+        let distance = (x as f32 - across).abs();
+        let continuity = previous.map_or(0., |last| {
+            let (u, v) = if vertical { last } else { (last.1, last.0) };
+            (x as f32 - u - (along - v) * slope).abs().min(radius)
+        });
+        // A single hair has *two* opposite edges. A defocused boundary
+        // has a run of weak slopes. Check both using the same tangent as
+        // the coarse edge search, requiring consistent sign across all rows.
+        if distance <= 3. && x >= 4 && x + 3 < width as i32 {
+            let v = along.floor() as u32;
+            let step = |x: u32| {
+                let a = read(x - 1, v);
+                let b = read(x, v);
+                std::array::from_fn::<_, 4, _>(|c| b[c] - a[c])
+            };
+            let center = step(x as u32);
+            let c = (0..4).max_by_key(|&k| center[k].abs()).unwrap();
+            let sign = center[c].signum();
+            let peak = center[c].abs();
+            if peak >= 2 {
+                let hair = peak >= 18;
+                let mut valid = true;
+                let mut contrast = 0;
+                for offset in -3..=3 {
+                    let u = x + (slope * offset as f32).round() as i32;
+                    if u < 4 || u + 3 >= width as i32 {
+                        valid = false;
+                        break;
+                    }
+                    let value = |k: i32| read((u + k) as u32, (v as i32 + offset) as u32)[c] * sign;
+                    let rise = value(0) - value(-1);
+                    let agrees = if hair {
+                        let reverse = (value(-2) - value(-1)).max(value(0) - value(1));
+                        rise >= 14 && reverse >= 14 && (rise - reverse).abs() <= rise / 3
+                    } else {
+                        let d = std::array::from_fn::<_, 7, _>(|j| {
+                            value(j as i32 - 3) - value(j as i32 - 4)
+                        });
+                        let span = value(3) - value(-4);
+                        contrast += span;
+                        span >= 12
+                            && rise >= 2
+                            && d.iter().all(|&a| a >= 0 && a <= rise)
+                            && d[..3].iter().sum::<i32>() >= 4
+                            && d[4..].iter().sum::<i32>() >= 4
+                            && d[0] < rise
+                            && d[6] < rise
+                    };
+                    if !agrees {
+                        valid = false;
+                        break;
+                    }
+                }
+                if valid {
+                    let score = distance
+                        + 1.6 * continuity
+                        + if hair {
+                            0.35
+                        } else {
+                            0.6 + 42. / contrast as f32
+                        };
+                    if score < best {
+                        best = score;
+                        edge = x as f32;
+                    }
+                }
+            }
+        }
         // Test both shoulders of the edge. Sampling one pixel farther out
         // lets a diagonal boundary step across pixel rows without vanishing.
         let mut sides = [([0; 4], [0; 4]); 7];
@@ -86,15 +154,10 @@ pub fn snap(
         if aligned < 6 || variation as f32 > strength * 2.4 {
             continue;
         }
-        let distance = (x as f32 - across).abs();
         // A long pull needs stronger evidence than a small correction.
         if distance > 3. && (aligned < 7 || variation as f32 > 1.5 * strength) {
             continue;
         }
-        let continuity = previous.map_or(0., |last| {
-            let (u, v) = if vertical { last } else { (last.1, last.0) };
-            (x as f32 - u - (along - v) * slope).abs().min(radius)
-        });
         let score = distance + 1.6 * continuity + 6. / strength;
         if score < best {
             best = score;
@@ -108,6 +171,36 @@ pub fn snap(
 mod tests {
     use super::*;
     use image::Rgba;
+
+    #[test]
+    fn follows_a_single_strand_and_the_peak_of_a_soft_edge() {
+        for horizontal in [false, true] {
+            for hair in [false, true] {
+                let img = RgbaImage::from_fn(64, 64, |x, y| {
+                    let u = if horizontal { y } else { x };
+                    let v = if hair {
+                        if u == 30 {
+                            50
+                        } else if u >= 35 {
+                            10
+                        } else {
+                            170
+                        }
+                    } else {
+                        [110, 111, 113, 116, 121, 124, 126, 127]
+                            [u.saturating_sub(26).min(7) as usize]
+                    };
+                    Rgba([v, v, v, 255])
+                });
+                let p = if horizontal { (20., 28.) } else { (28., 20.) };
+                let d = if horizontal { (1., 0.) } else { (0., 1.) };
+                assert_eq!(
+                    snap(&img, p, d, 1., None),
+                    if horizontal { (20., 30.) } else { (30., 20.) }
+                );
+            }
+        }
+    }
 
     #[test]
     fn pale_subject_competing_edges_and_flat_noise_at_two_zooms() {

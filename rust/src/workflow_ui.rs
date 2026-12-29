@@ -56,6 +56,7 @@ pub(super) struct WorkflowDraft {
     window: gpui_kit::AnyWindowHandle,
     proof_form: Option<[String; 4]>,
     export16_form: Option<[String; 4]>,
+    print_ppi: Option<u16>,
 }
 impl Drop for WorkflowDraft {
     fn drop(&mut self) {
@@ -115,6 +116,7 @@ impl EditorView {
             window: window.window_handle(),
             proof_form: None,
             export16_form: None,
+            print_ppi: None,
         });
         let defaults: &[&str] = match kind {
             WorkflowKind::Raw => &["0", "5000", "0", "1"],
@@ -208,6 +210,7 @@ impl EditorView {
         d.progress_done = Arc::new(AtomicUsize::new(0));
         d.progress_total = Arc::new(AtomicUsize::new(0));
         let job = d.job;
+        let print_ppi = d.print_ppi;
         let generation = self.dialog_generation;
         let layer = d.layer.clone();
         let revision = d.revision.clone();
@@ -263,7 +266,13 @@ impl EditorView {
             proof.enabled = true;
         }
         let target_id = layer.clone();
-        let export_document = (action == Action::Export16).then(|| self.editor.document.clone());
+        let export_document = (action == Action::Export16).then(|| {
+            let mut doc = self.editor.document.clone();
+            if let Some(ppi) = print_ppi {
+                doc.metadata["resolution"] = ppi.into();
+            }
+            doc
+        });
         let canvas_dimensions = (self.editor.document.width, self.editor.document.height);
         self.busy = true;
         self.status = "Running workflow…".into();
@@ -430,6 +439,24 @@ impl EditorView {
             Outcome::Exported => Ok(("Full-precision export saved".into(), false)),
         }
     }
+    pub(super) fn open_print_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.busy {
+            return;
+        }
+        let path = self.path_input.read(cx).value().to_string();
+        self.invalidate_jpeg_preview();
+        self.dialog_generation = self.dialog_generation.wrapping_add(1);
+        self.open_workflow(WorkflowKind::Colour, window, cx);
+        self.choose_workflow_action(Action::Export16, window, cx);
+        if Path::new(&path)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "png" | "tif" | "tiff"))
+        {
+            self.path_input
+                .update(cx, |s, cx| s.set_value(path, window, cx));
+        }
+    }
     fn choose_workflow_action(
         &mut self,
         action: Action,
@@ -537,6 +564,55 @@ impl EditorView {
             .gap_2()
             .text_sm();
         body=body.child(match kind {WorkflowKind::Source=>"Embed or refresh a linked file. Refresh Same Source updates every layer sharing the source identity atomically.",WorkflowKind::Raw=>"Redevelops the embedded RAW original; external files are not substituted.",WorkflowKind::Colour=>"Working-space conversion keeps appearance. ICC proofing affects display only.",WorkflowKind::Automation=>"Recipes create new results and batch never overwrites inputs or existing outputs.",WorkflowKind::Merge=>"Use equal-sized frames in filename order. Panorama aligns adjacent views by translation. HDR estimates stops from brightness or accepts a list."});
+        if let Some(d) = self
+            .workflow_draft
+            .as_ref()
+            .filter(|d| d.action == Action::Export16)
+        {
+            let doc = &self.editor.document;
+            let ppi = d
+                .print_ppi
+                .map(f64::from)
+                .unwrap_or_else(|| raster::export_resolution(doc));
+            let size = format!(
+                "{} × {} px · {:.1} × {:.1} mm at {ppi:.1} ppi · no resampling",
+                doc.width,
+                doc.height,
+                f64::from(doc.width) * 25.4 / ppi,
+                f64::from(doc.height) * 25.4 / ppi
+            );
+            let mut row = div().flex().flex_wrap().gap_1();
+            for (label, value) in [
+                ("Document", None),
+                ("150 ppi", Some(150)),
+                ("240 ppi", Some(240)),
+                ("300 ppi", Some(300)),
+            ] {
+                let id = format!("print-ppi-{}", value.unwrap_or_default());
+                row = row.child(
+                    button(
+                        SharedString::from(id.clone()),
+                        label,
+                        ButtonVariant::Outline,
+                        cx,
+                    )
+                    .debug_selector(move || id.clone())
+                    .selected(d.print_ppi == value)
+                    .disabled(self.busy)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if !this.busy
+                            && let Some(d) = this.workflow_draft.as_mut()
+                        {
+                            d.print_ppi = value;
+                            cx.notify();
+                        }
+                    })),
+                );
+            }
+            body = body.child(size).child(row).child(
+                "16-bit RGB · embedded profile · colours outside sRGB may clip during compositing",
+            );
+        }
         if !matches!(kind, WorkflowKind::Raw | WorkflowKind::Colour) {
             body = body.child(
                 input("workflow-path", &self.path_input, window, cx)

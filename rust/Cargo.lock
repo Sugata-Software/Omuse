@@ -4744,7 +4744,7 @@ dependencies = [
 
 [[package]]
 name = "omuse"
-version = "0.14.1"
+version = "0.15.0"
 dependencies = [
  "anyhow",
  "cosmic-text",

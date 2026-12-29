@@ -115,7 +115,7 @@ pub fn decode_scene_with_report(input: &[u8]) -> Result<ImportedScene> {
     );
     let scene = VectorScene {
         version: if objects.iter().any(|object| !object.svg_metadata.is_empty()) {
-            crate::vector_scene::VECTOR_SCENE_VERSION
+            crate::vector_scene::VECTOR_SCENE_QUALITY_VERSION
         } else if objects
             .iter()
             .any(|object| object.is_clip || object.clip_to.is_some())
@@ -191,13 +191,18 @@ pub fn encode_scene(scene: &VectorScene) -> Result<String> {
     let raster_count = scene
         .objects
         .iter()
-        .filter(|o| !o.is_clip && o.fill_gradient.as_ref().is_some_and(|g| g.dither))
+        .filter(|o| {
+            !o.is_clip
+                && o.fill_gradient
+                    .as_ref()
+                    .is_some_and(|g| g.raster_exchange())
+        })
         .count() as u64;
     if raster_count > 0 {
         let pixels = u64::from(scene.width) * u64::from(scene.height);
         ensure!(
             pixels <= 4_194_304 && pixels.saturating_mul(raster_count) <= 16_777_216,
-            "Dithered SVG/PDF object conversion exceeds the 4-megapixel per-object or 16-megapixel total export budget; disable Dither or export a smaller raster copy"
+            "Conic or dithered SVG/PDF object conversion exceeds the 4-megapixel per-object or 16-megapixel total export budget; choose a simpler fill or export a smaller raster copy"
         );
     }
     let mut output = String::new();
@@ -210,7 +215,11 @@ pub fn encode_scene(scene: &VectorScene) -> Result<String> {
         ),
     )?;
     for object in &scene.objects {
-        if let Some(gradient) = object.fill_gradient.as_ref().filter(|g| !g.dither) {
+        if let Some(gradient) = object
+            .fill_gradient
+            .as_ref()
+            .filter(|g| !g.raster_exchange())
+        {
             write_gradient(&mut output, &object.id, gradient)?;
         }
     }
@@ -279,7 +288,11 @@ pub fn encode_scene(scene: &VectorScene) -> Result<String> {
                 &format!("<g clip-path=\"url(#clip-{})\">", xml(id)),
             )?;
         }
-        if object.fill_gradient.as_ref().is_some_and(|g| g.dither) {
+        if object
+            .fill_gradient
+            .as_ref()
+            .is_some_and(|g| g.raster_exchange())
+        {
             write_dithered_object(&mut output, scene, object, &mut metadata_bytes)?;
             if object.clip_to.is_some() {
                 push(&mut output, "</g>\n")?;
@@ -1697,6 +1710,7 @@ fn stroke_options(
 
 fn write_gradient(out: &mut String, id: &str, gradient: &GradientFill) -> Result<()> {
     let (tag, geometry) = match gradient.kind {
+        GradientKind::Conic { .. } => bail!("Conic paint needs raster exchange"),
         GradientKind::Linear { start, end } => (
             "linearGradient",
             format!(
@@ -1799,7 +1813,7 @@ fn write_dithered_object(
     }
     ensure!(
         bytes.len().div_ceil(3).saturating_mul(4) <= MAX_OUTPUT_BYTES.saturating_sub(out.len()),
-        "Dithered SVG/PDF embedded image exceeds the 4 MiB export budget"
+        "Conic or dithered SVG/PDF embedded image exceeds the 4 MiB export budget"
     );
     push(
         out,

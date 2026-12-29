@@ -65,15 +65,21 @@ impl CompatibilityReport {
             let dithered = scene
                 .objects
                 .iter()
-                .filter(|o| !o.is_clip && o.fill_gradient.as_ref().is_some_and(|g| g.dither))
+                .filter(|o| {
+                    !o.is_clip
+                        && o.fill_gradient
+                            .as_ref()
+                            .is_some_and(|g| g.raster_exchange())
+                })
                 .count();
             if dithered > 0 {
                 report.preserved[0]="Geometry of objects that remain vector, plus supported artwork appearance and transparency; raster conversions are listed below.".into();
-                report.converted.push(format!("{dithered} dithered gradient objects (including their strokes) converted to embedded pixels at the artwork's source-pixel resolution. Clipping and opacity remain in the exported appearance; edit the original geometry and paint in .omuse. Editable SVG import does not reconstruct these image objects."));
+                report.converted.push(format!("{dithered} conic or dithered gradient objects (including their strokes) converted to embedded pixels at the artwork's source-pixel resolution. Clipping and opacity remain in the exported appearance; edit the original geometry and paint in .omuse. Editable SVG import does not reconstruct these image objects."));
             }
             if scene.objects.iter().any(|o| {
                 o.fill_gradient.as_ref().is_some_and(|g| {
-                    g.method == crate::vector_scene::GradientMethod::Perceptual && !g.dither
+                    g.method == crate::vector_scene::GradientMethod::Perceptual
+                        && !g.raster_exchange()
                 })
             }) {
                 report.converted.push("Perceptual gradient colour curves approximated by bounded classic vector stops. Original method and editable stop count remain in .omuse; SVG reimport can exceed the editable 16-stop limit.".into());

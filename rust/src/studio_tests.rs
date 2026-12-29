@@ -398,6 +398,7 @@ fn studio_navigation_preserves_canvas_and_focus_at_header_breakpoints(cx: &mut T
         let mut right = px(0.);
         for id in [
             "workspace-editor",
+            "workspace-vector",
             "workspace-create",
             "workspace-assistant",
             "new",
@@ -690,5 +691,61 @@ fn magnetic_lasso_snaps_bypasses_and_preserves_selection_on_escape(cx: &mut Test
     view.update(cx, |v, _| {
         assert!(v.editor.undo());
         assert!(v.editor.selection.as_ref().unwrap().contains(31, 22));
+    });
+}
+
+#[gpui_kit::test]
+fn workspace_switch_keeps_layers_and_undo_on_one_canvas(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let temp = tempfile::tempdir().unwrap();
+    let (view, cx) = cx.add_window_view(|w, cx| {
+        let mut v = EditorView::new(None, w, cx);
+        v.recovery = Recovery::at(temp.path().to_owned());
+        v.editor = Editor::new(studio_document());
+        v.dialog = Dialog::None;
+        v.refresh(cx);
+        v
+    });
+    cx.simulate_resize(size(px(1280.), px(900.)));
+    let id = view.update(cx, |v, _| v.editor.instance_id());
+    draw(cx);
+    click(cx, "workspace-vector");
+    cx.run_until_parked();
+    draw(cx);
+    view.update(cx, |v, _| assert!(v.vector_scene_active()));
+    click(cx, "scene-rectangle");
+    cx.run_until_parked();
+    draw(cx);
+    click(cx, "workspace-create");
+    cx.run_until_parked();
+    draw(cx);
+    view.update(cx, |v, _| {
+        assert_eq!(
+            v.inspector_tab,
+            studio_ui::InspectorTab::Create,
+            "{}",
+            v.status
+        );
+        assert_eq!(v.editor.instance_id(), id);
+        assert_eq!(v.editor.undo_depth(), 1);
+        assert!(
+            v.editor
+                .document
+                .layers
+                .iter()
+                .any(|l| l.vector_scene.is_some())
+        );
+    });
+    click(cx, "workspace-editor");
+    click(cx, "undo");
+    cx.run_until_parked();
+    view.update(cx, |v, _| {
+        assert_eq!(v.editor.instance_id(), id);
+        assert_eq!(v.editor.document.layers.len(), 1);
+        assert_eq!(v.editor.undo_depth(), 0);
+        assert_eq!(
+            raster::composite(&v.editor.document),
+            raster::composite(&studio_document())
+        );
     });
 }

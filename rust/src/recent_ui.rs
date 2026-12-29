@@ -2,6 +2,7 @@
 use super::*;
 use gpui_kit::{Keystroke, ScrollHandle};
 use omuse::recent_projects::RecentProjects;
+use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(all(test, feature = "ui-test"))]
 #[path = "recent_upgrade_tests.rs"]
 mod tests;
@@ -45,6 +46,7 @@ pub(super) struct RecentState {
     store: Option<PathBuf>,
     pending: std::collections::VecDeque<Update>,
     running: bool,
+    obsolete: Arc<AtomicBool>,
     message: String,
 }
 impl RecentState {
@@ -66,6 +68,7 @@ impl RecentState {
             store: (!cfg!(test)).then(|| omuse::identity::config_file_path("recent-projects.json")),
             pending: Default::default(),
             running: false,
+            obsolete: Default::default(),
             message: String::new(),
         }
     }
@@ -107,6 +110,11 @@ impl EditorView {
         self.start_recent_update(cx);
     }
     fn clear_recent(&mut self, cx: &mut Context<Self>) {
+        self.recent.obsolete.store(true, Ordering::Release);
+        self.clear_recent_previews(cx);
+        self.recent.history.paths.clear();
+        self.recent.selected = 0;
+        cx.notify();
         self.recent.pending.clear();
         self.recent.pending.push_back(Update::Clear);
         self.start_recent_update(cx);
@@ -119,6 +127,14 @@ impl EditorView {
             return;
         };
         self.recent.running = true;
+        let obsolete = Arc::new(AtomicBool::new(false));
+        self.recent.obsolete = obsolete.clone();
+        let stop = obsolete.clone();
+        let mut cached = if matches!(op, Update::Note(_)) {
+            self.recent.previews.clone()
+        } else {
+            Default::default()
+        };
         let store = self.recent.store.clone();
         let memory = self.recent.history.clone();
         let task = cx.background_executor().spawn(async move {
@@ -137,17 +153,28 @@ impl EditorView {
             };
             match op {
                 Update::Refresh => history.refresh(),
-                Update::Note(path) => history.note(&path)?,
+                Update::Note(path) => {
+                    history.note(&path)?;
+                    if let Some(first) = history.paths.first() {
+                        cached.remove(first);
+                    }
+                }
                 Update::Clear => history.paths.clear(),
             }
             if let Some(path) = &store {
                 history.save(path)?;
             }
             drop(_guard);
-            let previews = history
+            let previews: std::collections::HashMap<_, _> = history
                 .paths
                 .iter()
-                .filter_map(|p| saved_preview(p).map(|img| (p.clone(), img)))
+                .take_while(|_| !stop.load(Ordering::Acquire))
+                .filter_map(|p| {
+                    cached
+                        .remove(p)
+                        .or_else(|| saved_preview(p))
+                        .map(|img| (p.clone(), img))
+                })
                 .collect();
             Ok::<_, anyhow::Error>((history, previews))
         });
@@ -155,9 +182,17 @@ impl EditorView {
             let result = task.await;
             let _ = view.update(cx, |this, cx| {
                 this.recent.running = false;
+                if obsolete.load(Ordering::Acquire) {
+                    this.start_recent_update(cx);
+                    return;
+                }
                 match result {
                     Ok((history, previews)) => {
-                        this.clear_recent_previews(cx);
+                        for (p, old) in this.recent.previews.drain() {
+                            if !previews.get(&p).is_some_and(|new| Arc::ptr_eq(new, &old)) {
+                                cx.drop_image(old, None);
+                            }
+                        }
                         this.recent.previews = previews;
                         this.recent.history = history;
                         this.recent.message.clear();

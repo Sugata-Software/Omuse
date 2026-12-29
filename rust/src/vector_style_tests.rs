@@ -50,6 +50,25 @@ fn gradient_quality_controls_are_reversible_in_the_shared_inspector(cx: &mut Tes
             omuse::vector_scene::GradientMethod::Perceptual
         );
     });
+    click_inspector_id(cx, "vector-paint-conic");
+    view.update(cx, |v, _| {
+        let scene = v.vector_draft.as_ref().unwrap().scene_snapshot().unwrap();
+        assert!(scene.has_conic());
+        assert_eq!(scene.version, 7);
+        let svg = omuse::vector_svg_scene::encode_scene(&scene).unwrap();
+        assert!(svg.contains("data:image/png;base64,"));
+        let mut legacy = scene.clone();
+        legacy.version = 6;
+        assert!(legacy.validate().is_err());
+        let mut doc = Document::new(scene.width, scene.height);
+        doc.layers[0].image = Some(scene.render(&AtomicBool::new(false)).unwrap().into());
+        doc.layers[0].vector_scene = Some(Arc::new(scene.clone()));
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Sweep.omuse");
+        document::save(&doc, &path).unwrap();
+        let reopened = document::open(&path).unwrap();
+        assert_eq!(reopened.layers[0].vector_scene.as_deref(), Some(&scene));
+    });
     click_inspector_id(cx, "vector-paint-radial");
     view.update(cx, |view, _| {
         let scene = view.vector_draft.as_ref().unwrap().scene.as_ref().unwrap();

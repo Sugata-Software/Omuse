@@ -396,7 +396,7 @@ impl EditorView {
                         })),
                 );
         }
-        div().flex().flex_col().gap_2().child(fields).child(actions).child(inspector_ui::panel_note("Arrow keys nudge · Shift+Arrow moves 10 px · Nodes: Shift snaps direction · Alt breaks handle symmetry", cx)).into_any_element()
+        div().flex().flex_col().gap_2().child(fields).child(actions).child(inspector_ui::panel_note("Arrow keys nudge · Shift+Arrow moves 10 px · Nodes · Alt+Arrow edits the outgoing handle · Alt+Shift+Arrow edits incoming", cx)).into_any_element()
     }
 }
 

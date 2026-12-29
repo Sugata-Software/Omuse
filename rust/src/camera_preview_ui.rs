@@ -53,6 +53,7 @@ pub(super) struct CameraPreviewState {
     window: Option<gpui_kit::AnyWindowHandle>,
     display_scale: f32,
     cache: Option<Arc<omuse::camera_raw::preview::DraftSource>>,
+    native_cache: Option<(SourceKey, Arc<omuse::precision::TiledImage16>)>,
     draft_visible: bool,
     inspection: Option<inspection::Inspection>,
     xmp: xmp::XmpImportState,
@@ -70,6 +71,7 @@ enum Output {
     Inspection(DisplaySurface),
     NativeDraft {
         pixels: image::RgbaImage,
+        source: Arc<omuse::precision::TiledImage16>,
     },
     NativePreview {
         pixels: image::RgbaImage,
@@ -207,6 +209,7 @@ impl EditorView {
         }
         self.camera_preview.queued = None;
         self.camera_preview.cache = None;
+        self.camera_preview.native_cache = None;
         self.camera_preview.native_sample = None;
         self.camera_preview.draft_visible = false;
         self.camera_gestures = Default::default();
@@ -532,14 +535,27 @@ impl EditorView {
         self.camera_preview.active = Some(request.clone());
         let worker = request.clone();
         let cached = self.camera_preview.cache.clone();
+        // Cache only the pre-grade sample. Display warnings, settings and full
+        // resolution refinements are always computed from their own request.
+        let native_cache = self
+            .camera_preview
+            .native_cache
+            .as_ref()
+            .filter(|(key, img)| {
+                key == &worker.key && worker.draft_size == Some((img.width(), img.height()))
+            })
+            .map(|(_, img)| img.clone());
         let task = cx.background_executor().spawn(async move {
             if let Some(native) = &worker.native {
                 if let Some(size) = worker.draft_size {
-                    let source = omuse::camera_raw::native::sampled_source(
-                        &native.state.result,
-                        size,
-                        &worker.cancel,
-                    )?;
+                    let source = match native_cache {
+                        Some(sample) => sample,
+                        None => Arc::new(omuse::camera_raw::native::sampled_source(
+                            &native.state.result,
+                            size,
+                            &worker.cancel,
+                        )?),
+                    };
                     let result = omuse::camera_raw::native::apply(
                         &source,
                         &worker.settings,
@@ -558,8 +574,10 @@ impl EditorView {
                     document.height = size.1;
                     document.layers[0].advanced = None;
                     document.layers[0].image = Some(pixels.into());
-                    return worker
-                        .composite_preview(&document, |pixels| Output::NativeDraft { pixels });
+                    return worker.composite_preview(&document, |pixels| Output::NativeDraft {
+                        pixels,
+                        source,
+                    });
                 }
                 let visualize =
                     worker.preview && worker.settings.mixer.points.iter().any(|p| p.visualize);
@@ -816,7 +834,8 @@ impl EditorView {
                     );
                 }
             }
-            Ok(Output::NativeDraft { pixels }) => {
+            Ok(Output::NativeDraft { pixels, source }) => {
+                self.camera_preview.native_cache = Some((request.key.clone(), source));
                 self.display.replace(&pixels);
                 self.camera_preview.draft_visible = true;
                 self.camera_scopes = None;
@@ -865,6 +884,7 @@ impl EditorView {
                     Ok(changed) => {
                         self.camera_preview.xmp = Default::default();
                         self.camera_preview.cache = None;
+                        self.camera_preview.native_cache = None;
                         self.camera_preview.native_sample = None;
                         self.camera_preview.draft_visible = false;
                         self.dialog = Dialog::None;
@@ -942,6 +962,7 @@ impl EditorView {
                 Ok(changed) => {
                     self.camera_preview.xmp = Default::default();
                     self.camera_preview.cache = None;
+                    self.camera_preview.native_cache = None;
                     self.camera_preview.native_sample = None;
                     self.camera_preview.draft_visible = false;
                     self.dialog = Dialog::None;

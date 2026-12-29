@@ -136,12 +136,7 @@ pub fn export16_with_options_cancellable(
             .write(true)
             .create_new(true)
             .open(&temporary)?;
-        let resolution = doc
-            .metadata
-            .get("resolution")
-            .and_then(Value::as_f64)
-            .filter(|x| x.is_finite() && (1.0..=9600.0).contains(x))
-            .unwrap_or(72.0);
+        let resolution = super::export_resolution(doc);
         if extension == "png" {
             let mut info = png::Info::with_size(doc.width, doc.height);
             info.color_type = png::ColorType::Rgba;
@@ -158,14 +153,19 @@ pub fn export16_with_options_cancellable(
             let mut writer = encoder.write_header()?;
             // PNG stores sixteen-bit samples in network byte order.  The
             // image crate's `u16` backing storage is native-endian.
-            let mut bytes = Vec::with_capacity(image.as_raw().len() * 2);
+            use std::io::Write;
+            let mut stream = writer.stream_writer_with_size(64 * 1024)?;
+            let mut bytes = Vec::with_capacity(image.width() as usize * 8);
             for row in image.as_raw().chunks(image.width() as usize * 4) {
                 check_cancel(cancel)?;
+                bytes.clear();
                 for value in row {
                     bytes.extend_from_slice(&value.to_be_bytes());
                 }
+                stream.write_all(&bytes)?;
             }
-            writer.write_image_data(&bytes)?;
+            stream.finish()?;
+            writer.finish()?;
         } else {
             let mut encoder = tiff::encoder::TiffEncoder::new(&mut output)?;
             let mut encoded =

@@ -356,3 +356,105 @@ fn camera_clipping_lost_focus_releases_a_held_key(cx: &mut TestAppContext) {
         assert_eq!(v.editor.undo_depth(), 0);
     });
 }
+
+#[gpui_kit::test]
+fn detail_and_channel_presets_keep_native_words_and_undo(cx: &mut TestAppContext) {
+    let (view, cx, _temp) = setup(cx);
+    cx.run_until_parked();
+    let original = view.update_in(cx, |v, w, cx| {
+        let original = v
+            .editor
+            .editable_state(&v.editor.active_layer)
+            .unwrap()
+            .result
+            .to_rgba16();
+        v.camera_section = 5;
+        v.load_camera_form(w, cx);
+        v.camera_preset("High ISO", w, cx).unwrap();
+        original
+    });
+    cx.run_until_parked();
+    view.update_in(cx, |v, w, cx| {
+        v.camera_section = 2;
+        v.camera_curve_channel = 1;
+        v.load_camera_form(w, cx);
+        v.camera_preset("Lift shadows", w, cx).unwrap();
+    });
+    cx.run_until_parked();
+    view.update(cx, |v, cx| {
+        let s: Settings = serde_json::from_value(v.camera_draft.clone()).unwrap();
+        assert!(s.detail.adaptive);
+        assert_eq!(s.curve.red.len(), 5);
+        assert_eq!(s.curve.green.len(), 2);
+        assert_eq!(v.editor.undo_depth(), 0);
+        v.start_camera_raw(s, false, cx);
+    });
+    cx.run_until_parked();
+    view.update(cx, |v, _| {
+        let kept = v
+            .editor
+            .editable_state(&v.editor.active_layer)
+            .unwrap()
+            .result
+            .to_rgba16();
+        assert_ne!(kept, original);
+        assert!(
+            kept.pixels()
+                .zip(original.pixels())
+                .all(|(a, b)| a[3] == b[3])
+        );
+        assert!(v.editor.undo());
+        assert_eq!(
+            v.editor
+                .editable_state(&v.editor.active_layer)
+                .unwrap()
+                .result
+                .to_rgba16(),
+            original
+        );
+    });
+}
+
+#[gpui_kit::test]
+fn native_draft_cache_is_reused_for_grades_and_cleared_on_cancel(cx: &mut TestAppContext) {
+    let (view, cx, _temp) = setup(cx);
+    cx.run_until_parked();
+    view.update_in(cx, |v, w, cx| {
+        v.cancel_camera_raw();
+        let image = Rgba16Image::from_pixel(576, 512, image::Rgba([12345, 22777, 40001, 65535]));
+        let state = LayerState::from_rgba16(&image, "Native").unwrap();
+        let mut d = Document::new(576, 512);
+        d.layers[0].image = Some(state.proxy().unwrap().into());
+        d.layers[0].advanced = Some(Arc::new(state));
+        v.editor = Editor::new(d);
+        v.open_camera_raw(w, cx);
+        v.zoom = 0.25;
+        v.camera_preview.display_scale = 1.;
+        let mut s: Settings = serde_json::from_value(v.camera_draft.clone()).unwrap();
+        s.exposure = 0.5;
+        v.start_camera_raw(s, true, cx);
+    });
+    cx.run_until_parked();
+    let cache = view.update(cx, |v, cx| {
+        let sample = v
+            .camera_preview
+            .native_cache
+            .as_ref()
+            .expect("native draft")
+            .1
+            .clone();
+        let mut s: Settings = serde_json::from_value(v.camera_draft.clone()).unwrap();
+        s.exposure = 0.75;
+        v.start_camera_raw(s, true, cx);
+        sample
+    });
+    cx.run_until_parked();
+    view.update(cx, |v, _| {
+        assert!(Arc::ptr_eq(
+            &cache,
+            &v.camera_preview.native_cache.as_ref().unwrap().1
+        ));
+        v.cancel_camera_raw();
+        assert!(v.camera_preview.native_cache.is_none());
+    });
+}

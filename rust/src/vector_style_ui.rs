@@ -34,6 +34,16 @@ impl EditorView {
         };
         if let Some(gradient) = &mut edited_gradient {
             gradient.kind = match gradient.kind {
+                GradientKind::Conic { .. } => GradientKind::Conic {
+                    start: VectorPoint {
+                        x: number(8)?,
+                        y: number(9)?,
+                    },
+                    end: VectorPoint {
+                        x: number(10)?,
+                        y: number(11)?,
+                    },
+                },
                 GradientKind::Linear { .. } => GradientKind::Linear {
                     start: VectorPoint {
                         x: number(8)?,
@@ -125,7 +135,9 @@ impl EditorView {
         if let Some(gradient) = &object.fill_gradient {
             scene.gradient_stop = scene.gradient_stop.min(gradient.stops.len() - 1);
             let coordinates = match gradient.kind {
-                GradientKind::Linear { start, end } => [start.x, start.y, end.x, end.y, 0.],
+                GradientKind::Conic { start, end } | GradientKind::Linear { start, end } => {
+                    [start.x, start.y, end.x, end.y, 0.]
+                }
                 GradientKind::Radial {
                     center,
                     focus,
@@ -184,7 +196,7 @@ impl EditorView {
             let object = &mut artwork.objects[*index];
             match action {
                 "solid" => object.fill_gradient = None,
-                "linear" | "radial" | "fit" => {
+                "linear" | "conic" | "radial" | "fit" => {
                     let (low, high) = object
                         .path
                         .bounds()
@@ -199,7 +211,21 @@ impl EditorView {
                                 .fill_gradient
                                 .as_ref()
                                 .is_some_and(|g| matches!(g.kind, GradientKind::Radial { .. }));
-                    let kind = if radial {
+                    let kind = if action == "conic"
+                        || action == "fit"
+                            && object
+                                .fill_gradient
+                                .as_ref()
+                                .is_some_and(GradientFill::is_conic)
+                    {
+                        GradientKind::Conic {
+                            start: center,
+                            end: VectorPoint {
+                                x: high.x.max(center.x + 1.),
+                                y: center.y,
+                            },
+                        }
+                    } else if radial {
                         GradientKind::Radial {
                             center,
                             focus: center,
@@ -349,6 +375,9 @@ impl EditorView {
         artwork.version = artwork
             .version
             .max(omuse::vector_scene::VECTOR_SCENE_STYLE_VERSION);
+        if artwork.has_conic() {
+            artwork.version = omuse::vector_scene::VECTOR_SCENE_CONIC_VERSION;
+        }
         if artwork.objects.iter().any(|o| {
             o.fill_gradient
                 .as_ref()
@@ -427,6 +456,13 @@ impl EditorView {
                         cx,
                     ))
                     .child(action_button(
+                        "conic",
+                        "Conic",
+                        gradient.is_some_and(GradientFill::is_conic),
+                        disabled,
+                        cx,
+                    ))
+                    .child(action_button(
                         "radial",
                         "Radial",
                         gradient.is_some_and(|g| matches!(g.kind, GradientKind::Radial { .. })),
@@ -439,7 +475,7 @@ impl EditorView {
                 .child(action_button("classic","Classic",gradient.method==GradientMethod::Classic,disabled,cx))
                 .child(action_button("perceptual","Perceptual",gradient.method==GradientMethod::Perceptual,disabled,cx))
                 .child(action_button("dither","Dither",gradient.dither,disabled,cx)))
-                .child(inspector_ui::panel_note(if gradient.dither {"Dither hides banding. SVG/PDF converts this object to pixels; keep .omuse for editable artwork."}else if gradient.method==GradientMethod::Perceptual {"Perceptual blends colours in OKLab. SVG/PDF expands the colour curve; keep .omuse for its original stops."}else{"Classic keeps existing gradient appearance."},cx));
+                .child(inspector_ui::panel_note(if gradient.is_conic(){"Drag the centre and angle handle. SVG/PDF embeds pixels. Keep .omuse to edit the sweep."}else if gradient.dither {"Dither hides banding. SVG/PDF converts this object to pixels; keep .omuse for editable artwork."}else if gradient.method==GradientMethod::Perceptual {"Perceptual blends colours in OKLab. SVG/PDF expands the colour curve; keep .omuse for its original stops."}else{"Classic keeps existing gradient appearance."},cx));
             let mut stops = div().flex().flex_wrap().gap_1();
             for (index, stop) in gradient.stops.iter().enumerate() {
                 let id = format!("vector-gradient-stop-{index}");

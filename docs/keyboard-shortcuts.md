@@ -320,6 +320,7 @@ These temporary gestures are fixed so they remain available while other shortcut
 | Action | Gesture |
 |---|---:|
 | Cancel pending Blur, Smudge or Liquify | Escape or Cancel · Esc while the stroke is processing; Undo after it applies |
+| Edit a Bézier handle in Vector Nodes mode | Alt+Arrow moves the outgoing handle. Alt+Shift+Arrow moves the incoming handle. |
 | Temporarily pan the canvas | Hold Space and drag |
 | Pan the canvas from any tool | Middle-button drag |
 | Zoom around the pointer | Scroll over the canvas |

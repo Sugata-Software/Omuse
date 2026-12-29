@@ -37,7 +37,9 @@ fn inverse(p: VectorPoint, m: [f32; 6]) -> Option<VectorPoint> {
 }
 pub(super) fn handles(g: &GradientFill) -> Vec<(Handle, VectorPoint, [u8; 4])> {
     let (start, end, focus) = match g.kind {
-        GradientKind::Linear { start, end } => (start, end, None),
+        GradientKind::Conic { start, end } | GradientKind::Linear { start, end } => {
+            (start, end, None)
+        }
         GradientKind::Radial {
             center,
             focus,
@@ -92,7 +94,7 @@ fn changed(
     let mut selected = None;
     match drag.handle {
         Handle::Start => match &mut g.kind {
-            GradientKind::Linear { start, end } => {
+            GradientKind::Conic { start, end } | GradientKind::Linear { start, end } => {
                 let delta = snap_vector(
                     VectorPoint {
                         x: p.x - end.x,
@@ -112,7 +114,7 @@ fn changed(
             }
         },
         Handle::End => match &mut g.kind {
-            GradientKind::Linear { start, end } => {
+            GradientKind::Conic { start, end } | GradientKind::Linear { start, end } => {
                 let delta = snap_vector(
                     VectorPoint {
                         x: p.x - start.x,
@@ -164,7 +166,9 @@ fn changed(
         }
         Handle::Stop(index) => {
             let (a, b) = match g.kind {
-                GradientKind::Linear { start, end } => (start, end),
+                GradientKind::Conic { start, end } | GradientKind::Linear { start, end } => {
+                    (start, end)
+                }
                 GradientKind::Radial { center, radius, .. } => (
                     center,
                     VectorPoint {
@@ -316,7 +320,8 @@ impl EditorView {
         // Constrain the visible axis, including rotated/nonuniform gradients
         // and placed vector layers, rather than snapping in gradient-local space.
         if event.modifiers.shift
-            && let GradientKind::Linear { start, end } = drag.original.kind
+            && let GradientKind::Linear { start, end } | GradientKind::Conic { start, end } =
+                drag.original.kind
         {
             let fixed = match drag.handle {
                 Handle::Start => Some(end),

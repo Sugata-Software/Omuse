@@ -26,6 +26,7 @@ struct TraceDraft {
     generation: u64,
     inputs: Vec<Entity<InputState>>,
     mode: TraceMode,
+    clean_scan: bool,
     omit_white: bool,
     omit_background: bool,
     removal_scope: TraceRemovalScope,
@@ -171,6 +172,7 @@ impl EditorView {
             generation: 0,
             inputs,
             mode: options.mode,
+            clean_scan: options.clean_scan,
             omit_white: options.omit_white,
             omit_background: options.omit_background,
             removal_scope: options.removal_scope,
@@ -228,6 +230,7 @@ impl EditorView {
             max_points: value(7)
                 .parse()
                 .map_err(|_| anyhow::anyhow!("Point limit must be 4–100000"))?,
+            clean_scan: draft.clean_scan,
             omit_white: draft.omit_white,
             omit_background: draft.omit_background,
             removal_scope: draft.removal_scope,
@@ -456,6 +459,7 @@ impl EditorView {
         }
         if let Some(d) = self.image_trace.draft.as_mut() {
             d.mode = options.mode;
+            d.clean_scan = options.clean_scan;
             d.omit_white = options.omit_white;
             d.omit_background = options.omit_background;
             d.removal_scope = options.removal_scope;
@@ -618,6 +622,21 @@ impl EditorView {
                     })),
             );
         }
+        omit = omit.child(
+            button(
+                "trace-clean",
+                "Clean scan · remove dust",
+                ButtonVariant::Outline,
+                cx,
+            )
+            .selected(d.clean_scan)
+            .on_click(cx.listener(|this, _, _, cx| {
+                if let Some(d) = this.image_trace.draft.as_mut() {
+                    d.clean_scan = !d.clean_scan;
+                }
+                this.schedule_image_trace(cx);
+            })),
+        );
         let mut scope = div().flex().gap_1();
         for (id, label, value) in [
             (

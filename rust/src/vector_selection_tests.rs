@@ -1105,3 +1105,27 @@ fn grid_repeat_spacing_changes_undo_and_cancel_without_touching_originals(cx: &m
         assert_eq!(v.editor.undo_depth(), depth);
     });
 }
+
+#[gpui_kit::test]
+fn keyboard_edits_curve_handles_independently_with_undo(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    view.update_in(cx, |v, w, cx| {
+        v.set_scene_mode(scene::SceneMode::Nodes, w, cx);
+        v.vector_draft.as_mut().unwrap().selected = Some((0, 0));
+        v.focus.focus(w, cx);
+    });
+    let base = snapshot(&view, cx);
+    cx.simulate_keystrokes("alt-right");
+    let first = snapshot(&view, cx);
+    let anchor = &first.objects[0].path.subpaths[0].anchors[0];
+    assert_eq!(anchor.outgoing.unwrap().x, anchor.position.x + 1.);
+    cx.simulate_keystrokes("alt-shift-down");
+    let second = snapshot(&view, cx);
+    let changed = &second.objects[0].path.subpaths[0].anchors[0];
+    assert_eq!(changed.outgoing, anchor.outgoing);
+    assert_eq!(changed.incoming.unwrap().y, anchor.position.y + 1.);
+    cx.simulate_keystrokes("ctrl-z");
+    assert_eq!(snapshot(&view, cx), first);
+    cx.simulate_keystrokes("ctrl-z");
+    assert_eq!(snapshot(&view, cx), base);
+}

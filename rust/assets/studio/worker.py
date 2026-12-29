@@ -76,6 +76,81 @@ def transcribe():
     Path(output).write_text("\n".join(cues), encoding="utf8")
 
 
+def local_edit():
+    import hashlib
+    import cv2 as cv
+    import numpy as np
+    import onnxruntime as ort
+
+    cv.setNumThreads(2)
+    erase = task == "erase"
+    model = root / ("lama.onnx" if erase else "portrait.onnx")
+    expected = ("1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6" if erase
+                else "35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0")
+    if not model.is_file():
+        raise ValueError("Run scripts/install-studio-models.sh --portrait-tools")
+    with model.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != expected:
+            raise ValueError("Unexpected model checksum. Reinstall portrait tools.")
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 4
+    options.log_severity_level = 3
+    session = ort.InferenceSession(str(model), options, providers=["CPUExecutionProvider"])
+    photo = cv.imread(source, cv.IMREAD_UNCHANGED)
+    h, w, channels = photo.shape
+    if channels != 4 or h*w > 16000000:
+        raise ValueError("Use an RGBA image up to 16 MP")
+    rgb = cv.cvtColor(photo, cv.COLOR_BGRA2RGB)
+    rgb[photo[:, :, 3] == 0] = 0
+    if not erase:
+        small = cv.resize(rgb, (256, 256), interpolation=cv.INTER_AREA)
+        logits = session.run(None, {"input_29": small[None].astype(np.float32)/255})[0][0]
+        p = np.exp(logits - logits.max(axis=2, keepdims=True))
+        p /= p.sum(axis=2, keepdims=True)
+        coverage = (1-p[:, :, 0] if task == "person"
+                    else p[:, :, {"hair": 1, "face": 3, "clothes": 4}[task]])
+        if not np.isfinite(coverage).all() or coverage.max() < .4:
+            raise ValueError("No confident match. Try a closer portrait.")
+        # The six-way classifier leaves a probability floor even in solid
+        # background. Map confident areas to exact black/white for reuse.
+        coverage = np.clip((coverage - .12) / .74, 0, 1)
+        result = cv.resize(np.rint(coverage * 255).astype(np.uint8), (w, h))
+        result[photo[:, :, 3] == 0] = 0
+    else:
+        mask = cv.imread(str(Path(source).with_name("mask.png")), cv.IMREAD_GRAYSCALE)
+        if mask is None or mask.shape != (h, w) or not mask.any() or mask.all():
+            raise ValueError("Select an object and leave some background")
+        x, y, mw, mh = cv.boundingRect(mask)
+        # Keep local context at model resolution even on a large canvas.
+        side = min(max(w, h), max(128, 2*max(mw, mh)))
+        if side > 4096:
+            raise ValueError("Select a smaller object for local repair (up to 2048 px)")
+        x = max(0, min(w-side, x-(side-mw)//2))
+        y = max(0, min(h-side, y-(side-mh)//2))
+        roi = np.s_[y:y+side, x:x+side]
+        rh, rw = mask[roi].shape
+        def square(data):
+            patch = cv.copyMakeBorder(data[roi], 0, side-rh, 0, side-rw, cv.BORDER_REPLICATE)
+            return cv.resize(patch.astype(np.float32), (512, 512), interpolation=cv.INTER_AREA)
+        hole = cv.dilate((square(mask) > 0).astype(np.float32), np.ones((3, 3), np.uint8))
+        if hole.all():
+            raise ValueError("Select a smaller area to leave more context")
+        filled = session.run(None, {"image": square(rgb).transpose(2, 0, 1)[None]/255,
+                                    "mask": hole[None, None]})[0][0]
+        if not np.isfinite(filled).all():
+            raise ValueError("Invalid reconstruction")
+        patch = np.rint(filled.transpose(1, 2, 0)).clip(0, 255).astype(np.uint8)
+        # Resize directly to the unpadded region. Bound memory on panoramas.
+        patch = cv.resize(patch, (side, side))[:rh, :rw] if rw == rh else cv.warpAffine(
+            patch, np.array([[side/512, 0, 0], [0, side/512, 0]]), (rw, rh),
+            borderMode=cv.BORDER_REPLICATE)
+        result = np.zeros_like(photo)
+        result[roi][:, :, :3] = patch[:, :, ::-1]
+        result[:, :, 3] = cv.multiply(photo[:, :, 3], mask, scale=1/255)
+    if not cv.imwrite(output, result):
+        raise ValueError("Could not write preview")
+
+
 def develop():
     import cv2 as cv
     import numpy as np
@@ -157,6 +232,8 @@ def develop():
 
 if task == "transcribe":
     transcribe()
+elif task in ("person", "hair", "face", "clothes", "erase"):
+    local_edit()
 elif task in ("restore","enlarge","left","right","depth"):
     develop()
 else:

@@ -145,3 +145,37 @@ fn recent_upgrade_clear_repairs_corrupt_history_without_deleting_projects(cx: &m
     assert!(document::open(&project).is_ok());
     cx.update(|_, cx| assert!(view.read(cx).recent.message.is_empty()));
 }
+
+#[gpui_kit::test]
+fn recent_clear_invalidates_pending_decodes_and_keeps_later_notes(cx: &mut TestAppContext) {
+    cx.update(crate::init_test_theme);
+    let temp = tempfile::tempdir().unwrap();
+    let a = temp.path().join("A.omuse");
+    let b = temp.path().join("B.omuse");
+    for p in [&a, &b] {
+        document::save(&Document::new(8, 8), p).unwrap();
+    }
+    let (view, cx) = cx.add_window_view(|w, cx| EditorView::new(None, w, cx));
+    cx.run_until_parked();
+    view.update(cx, |v, cx| v.note_recent(a.clone(), cx));
+    cx.run_until_parked();
+    let cached = view.update(cx, |v, _| {
+        v.recent.previews[&recorded_project_path(&a)].clone()
+    });
+    view.update(cx, |v, cx| v.note_recent(b.clone(), cx));
+    cx.run_until_parked();
+    view.update(cx, |v, cx| {
+        assert!(Arc::ptr_eq(
+            &cached,
+            &v.recent.previews[&recorded_project_path(&a)]
+        ));
+        v.refresh_recent(cx);
+        v.clear_recent(cx);
+        assert!(v.recent.history.paths.is_empty() && v.recent.previews.is_empty());
+        v.note_recent(b.clone(), cx);
+    });
+    cx.run_until_parked();
+    view.update(cx, |v, _| {
+        assert_eq!(v.recent.history.paths, vec![recorded_project_path(&b)])
+    });
+}

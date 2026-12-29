@@ -18,6 +18,10 @@ pub enum GradientKind {
         start: Point,
         end: Point,
     },
+    Conic {
+        start: Point,
+        end: Point,
+    },
     Radial {
         center: Point,
         focus: Point,
@@ -110,8 +114,14 @@ pub fn matrix(t: sk::Transform) -> [f32; 6] {
 }
 
 impl GradientFill {
+    pub fn is_conic(&self) -> bool {
+        matches!(self.kind, GradientKind::Conic { .. })
+    }
+    pub fn raster_exchange(&self) -> bool {
+        self.dither || self.is_conic()
+    }
     pub fn requires_extended_format(&self) -> bool {
-        self.method != GradientMethod::Classic || self.dither
+        self.method != GradientMethod::Classic || self.raster_exchange()
     }
 
     /// Bounded classic stops approximating the perceptual curve. The editable
@@ -207,7 +217,7 @@ impl GradientFill {
             p.x.is_finite() && p.y.is_finite() && p.x.abs() <= 1_000_000. && p.y.abs() <= 1_000_000.
         };
         match self.kind {
-            GradientKind::Linear { start, end } => ensure!(
+            GradientKind::Linear { start, end } | GradientKind::Conic { start, end } => ensure!(
                 valid(start) && valid(end) && (start.x - end.x).hypot(start.y - end.y) >= 0.001,
                 "Gradient endpoints must be different"
             ),
@@ -261,6 +271,8 @@ impl GradientFill {
         };
         let t = object_to_tile.pre_concat(transform(self.transform));
         match self.kind {
+            // For angular fills the path supplies coverage, then we sample the ramp per pixel.
+            GradientKind::Conic { .. } => Some(sk::Shader::SolidColor(sk::Color::WHITE)),
             GradientKind::Linear { start, end } => sk::LinearGradient::new(
                 sk::Point::from_xy(start.x, start.y),
                 sk::Point::from_xy(end.x, end.y),
@@ -348,7 +360,7 @@ fn perceptual(a: [u8; 4], b: [u8; 4], t: f32) -> [f32; 4] {
     ]
 }
 
-fn dither_fill(
+fn sample_fill(
     pixmap: &mut sk::Pixmap,
     object_to_tile: sk::Transform,
     gradient: &GradientFill,
@@ -374,6 +386,11 @@ fn dither_fill(
             "Dithered gradient coordinates exceed rendering limits"
         );
         let t = match gradient.kind {
+            GradientKind::Conic { start, end } => {
+                let angle = (position.y - start.y).atan2(position.x - start.x);
+                let zero = (end.y - start.y).atan2(end.x - start.x);
+                f64::from(((angle - zero) / std::f32::consts::TAU).rem_euclid(1.))
+            }
             GradientKind::Linear { start, end } => {
                 let dx = f64::from(end.x) - f64::from(start.x);
                 let dy = f64::from(end.y) - f64::from(start.y);
@@ -405,6 +422,15 @@ fn dither_fill(
             }
         } as f32;
         let colour = ramp_sample(&stops, t);
+        if gradient.is_conic() {
+            pixel[3] = (f32::from(pixel[3]) * colour[3]).round() as u8;
+            if !gradient.dither {
+                for c in 0..3 {
+                    pixel[c] = (colour[c] * f32::from(pixel[3])).round() as u8;
+                }
+                continue;
+            }
+        }
         inverse.map_point(&mut point);
         let seed = (point.x.floor() as i64 as u64).wrapping_mul(0x9e3779b97f4a7c15)
             ^ (point.y.floor() as i64 as u64).wrapping_mul(0xbf58476d1ce4e5b9);
@@ -548,8 +574,12 @@ pub(super) fn render_tile(
                 sk::Transform::identity(),
                 None,
             );
-            if let Some(gradient) = object.fill_gradient.as_ref().filter(|g| g.dither) {
-                dither_fill(&mut pixmap, object_to_tile, gradient)?;
+            if let Some(gradient) = object
+                .fill_gradient
+                .as_ref()
+                .filter(|g| g.raster_exchange())
+            {
+                sample_fill(&mut pixmap, object_to_tile, gradient)?;
             }
         }
         if let Some(stroke) = object.stroke {
@@ -575,4 +605,40 @@ pub(super) fn render_tile(
         target.0 = [color.red(), color.green(), color.blue(), color.alpha()];
     }
     Ok(output)
+}
+
+#[cfg(test)]
+mod conic_tests {
+    use super::*;
+    #[test]
+    fn conic_starts_at_handle_and_respects_coverage() {
+        let g = GradientFill {
+            kind: GradientKind::Conic {
+                start: Point { x: 2.5, y: 2.5 },
+                end: Point { x: 4.5, y: 2.5 },
+            },
+            stops: vec![
+                GradientStop {
+                    offset: 0.,
+                    color: [255, 0, 0, 128],
+                },
+                GradientStop {
+                    offset: 1.,
+                    color: [0, 0, 255, 128],
+                },
+            ],
+            method: GradientMethod::Classic,
+            dither: false,
+            spread: GradientSpread::Pad,
+            transform: [1., 0., 0., 1., 0., 0.],
+        };
+        let mut p = sk::Pixmap::new(5, 5).unwrap();
+        p.fill(sk::Color::from_rgba8(255, 255, 255, 128));
+        sample_fill(&mut p, sk::Transform::identity(), &g).unwrap();
+        assert_eq!(p.pixel(4, 2).unwrap().alpha(), 64);
+        assert_eq!(p.pixel(4, 2).unwrap().red(), 64);
+        assert_eq!(p.pixel(2, 4).unwrap().red(), 48);
+        assert_eq!(p.pixel(0, 2).unwrap().red(), 32);
+        assert_eq!(p.pixel(2, 0).unwrap().red(), 16);
+    }
 }

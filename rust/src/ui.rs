@@ -5121,6 +5121,59 @@ impl EditorView {
         self.camera_draft = self.camera_form_value(cx)?;
         Ok(())
     }
+    fn camera_preset(
+        &mut self,
+        preset: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<()> {
+        use omuse::camera_raw::{CurvePoint, DetailSettings, Settings};
+        let mut settings: Settings = serde_json::from_value(self.camera_form_value(cx)?)?;
+        match preset {
+            "High ISO" => {
+                settings.detail = DetailSettings {
+                    adaptive: true,
+                    noise_luminance: 70.,
+                    noise_color: 82.,
+                    sharpen_amount: 30.,
+                    sharpen_masking: 42.,
+                    ..Default::default()
+                }
+            }
+            "Fine edges" => {
+                settings.detail = DetailSettings {
+                    adaptive: true,
+                    sharpen_amount: 80.,
+                    sharpen_detail: 65.,
+                    sharpen_masking: 8.,
+                    ..Default::default()
+                }
+            }
+            "Reset detail" => settings.detail = DetailSettings::default(),
+            _ => {
+                let curve = &mut settings.curve;
+                let channel = match self.camera_curve_channel {
+                    1 => &mut curve.red,
+                    2 => &mut curve.green,
+                    3 => &mut curve.blue,
+                    _ => &mut curve.rgb,
+                };
+                let values: &[(f32, f32)] = match preset {
+                    "Contrast" => &[(0., 0.), (0.25, 0.19), (0.5, 0.5), (0.75, 0.81), (1., 1.)],
+                    "Lift shadows" => {
+                        &[(0., 0.035), (0.18, 0.26), (0.5, 0.54), (0.8, 0.8), (1., 1.)]
+                    }
+                    _ => &[(0., 0.), (1., 1.)],
+                };
+                *channel = values.iter().map(|&(x, y)| CurvePoint { x, y }).collect();
+            }
+        }
+        omuse::camera_raw::validate(&settings)?;
+        self.camera_draft = serde_json::to_value(&settings)?;
+        self.load_camera_form(window, cx);
+        self.start_camera_raw(settings, true, cx);
+        Ok(())
+    }
     fn edit_camera_array(&mut self, add: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.busy {
             return;
@@ -7725,6 +7778,38 @@ impl EditorView {
                     .get(self.camera_section)
                     .map(|section| section.0)
                     .unwrap_or("");
+                if matches!(section_key, "detail" | "curve") {
+                    let mut row = div().flex().flex_wrap().gap_1();
+                    for label in if curve_section {
+                        ["Contrast", "Lift shadows", "Linear"]
+                    } else {
+                        ["High ISO", "Fine edges", "Reset detail"]
+                    } {
+                        let id = format!("camera-preset-{label}");
+                        row = row.child(
+                            button(
+                                SharedString::from(id.clone()),
+                                label,
+                                ButtonVariant::Outline,
+                                cx,
+                            )
+                            .debug_selector(move || id.clone())
+                            .disabled(self.busy)
+                            .on_click(cx.listener(
+                                move |this, _, w, cx| {
+                                    if this.busy {
+                                        return;
+                                    }
+                                    if let Err(e) = this.camera_preset(label, w, cx) {
+                                        this.status = e.to_string();
+                                        cx.notify();
+                                    }
+                                },
+                            )),
+                        );
+                    }
+                    body = body.child(row);
+                }
                 body = body.child(self.camera_gesture_controls(cx));
                 if matches!(section_key, "mixer" | "geometry") {
                     body = body
@@ -9041,7 +9126,22 @@ impl EditorView {
                         } else {
                             body.child(browse)
                         };
-                        body=body.child(div().text_sm().text_color(t.secondary).child(match self.dialog{Dialog::Export=>"PNG · JPEG · WebP · TIFF · PSD. Choose with the extension. PSD exports converted 8-bit pixel layers; keep .omuse for editable text, vectors and full precision.",Dialog::Save=>"Omuse project folder (.omuse). Layers and collection pages remain editable. The extension is added automatically.",Dialog::Open=>"Browse files for an image, or choose a project folder (.omuse or .comp).",_=>"The image will be added as a new layer."}));
+                        if self.dialog == Dialog::Export {
+                            body = body.child(
+                                button(
+                                    "print-export",
+                                    "Print & colour · 16-bit PNG/TIFF",
+                                    ButtonVariant::Outline,
+                                    cx,
+                                )
+                                .debug_selector(|| "print-export".into())
+                                .disabled(self.busy)
+                                .on_click(
+                                    cx.listener(|this, _, w, cx| this.open_print_export(w, cx)),
+                                ),
+                            );
+                        }
+                        body=body.child(div().text_sm().text_color(t.secondary).child(match self.dialog{Dialog::Export=>"Standard export · 8-bit PNG, JPEG, WebP, TIFF or PSD. Use Print & colour for 16-bit output and an RGB profile.",Dialog::Save=>"Omuse project folder (.omuse). Layers and collection pages remain editable. The extension is added automatically.",Dialog::Open=>"Browse files for an image, or choose a project folder (.omuse or .comp).",_=>"The image will be added as a new layer."}));
                     }
                 }
             }
@@ -9512,6 +9612,15 @@ impl Render for EditorView {
                         this.focus.focus(window, cx);
                         cx.notify();
                     }
+                    return;
+                }
+                if this.focus.is_focused(window)
+                    && modifiers.alt
+                    && !modifiers.control
+                    && !modifiers.platform
+                    && this.curve_key(&event.keystroke.key, modifiers.shift, cx)
+                {
+                    cx.stop_propagation();
                     return;
                 }
                 if !this.focus.is_focused(window)
