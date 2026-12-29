@@ -14,6 +14,7 @@ pub(super) struct CreateSession {
     pub project: Project,
     pub(super) generation: u64,
     editors: BTreeMap<String, Editor>,
+    views: BTreeMap<String, (f32, (f32, f32))>,
     dirty: bool,
     undo: VecDeque<CollectionUndo>,
     redo: VecDeque<CollectionUndo>,
@@ -32,6 +33,7 @@ impl CreateSession {
             project,
             generation: 0,
             editors: BTreeMap::new(),
+            views: BTreeMap::new(),
             dirty: false,
             undo: VecDeque::new(),
             redo: VecDeque::new(),
@@ -443,14 +445,19 @@ impl EditorView {
         self.finish_interaction(cx);
         self.ensure_create()?;
         let session = self.create.session.as_mut().unwrap();
+        let switching_page = session.project.active_page_id() != project.active_page_id();
         session.checkpoint();
         session.project = project;
         session.editors.clear();
+        session.views.clear();
         self.editor = Editor::new(document);
         self.create.epoch = self.create.epoch.wrapping_add(1);
         self.layer_selection.ids.clear();
         self.selection_box = None;
         self.changed(cx);
+        if switching_page {
+            self.fit_canvas_view(cx);
+        }
         Ok(())
     }
     /// The ordinary editor history remains the first undo target. Collection
@@ -870,6 +877,8 @@ impl EditorView {
         next.set_history_limit(64 * 1024 * 1024);
         let mut old = std::mem::replace(&mut self.editor, next);
         old.set_history_limit(64 * 1024 * 1024);
+        let saved_view = session.views.remove(id);
+        session.views.insert(old_id.clone(), (self.zoom, self.pan));
         session.editors.insert(old_id, old);
         // Pixel storage remains shared with the project. Keep at most three
         // inactive histories so long carousels cannot grow an unbounded undo pool.
@@ -879,13 +888,19 @@ impl EditorView {
                 session.dirty = true;
             }
             session.editors.remove(&key);
+            session.views.remove(&key);
         }
         self.create.epoch = self.create.epoch.wrapping_add(1);
         self.selection_box = None;
         self.layer_selection.ids.clear();
-        self.pan = (0., 0.);
         self.status = format!("Page: {}", self.editor.document.name);
         self.changed(cx);
+        if let Some((zoom, pan)) = saved_view {
+            self.zoom = zoom;
+            self.pan = pan;
+        } else {
+            self.fit_canvas_view(cx);
+        }
         Ok(())
     }
     pub(super) fn create_error(&mut self, result: anyhow::Result<()>, cx: &mut Context<Self>) {
@@ -1034,6 +1049,7 @@ impl EditorView {
                 }
             } else {
                 session.editors.clear();
+                session.views.clear();
                 self.editor = Editor::new(doc);
             }
             session.dirty = true;
@@ -1162,9 +1178,14 @@ impl EditorView {
                 if let Some(session) = &self.create.session {
                     pages = pages.child(note(
                         format!(
-                            "{} · {} pages",
+                            "{} · {} {}",
                             session.project.title,
-                            session.project.page_ids().len()
+                            session.project.page_ids().len(),
+                            if session.project.page_ids().len() == 1 {
+                                "page"
+                            } else {
+                                "pages"
+                            }
                         ),
                         cx,
                     ));
@@ -1567,10 +1588,17 @@ impl EditorView {
         cx.spawn_in(window, async move |view, cx| {
             let result = task.await;
             let _ = view.update_in(cx, |this, _, cx| {
-                if let Ok(Ok(Some(path))) = result {
-                    let result = this.start_content_export(path, cx);
-                    this.create_error(result, cx);
-                }
+                let result = match result {
+                    Ok(Ok(Some(path))) => this.start_content_export(path, cx),
+                    Ok(Ok(None)) => return,
+                    Ok(Err(error)) => Err(anyhow::anyhow!(
+                        "Could not choose export destination: {error}"
+                    )),
+                    Err(_) => Err(anyhow::anyhow!(
+                        "Export destination chooser disconnected. Try again."
+                    )),
+                };
+                this.create_error(result, cx);
             });
         })
         .detach();
@@ -1649,6 +1677,32 @@ impl EditorView {
     }
 }
 
+fn phone_thumbnail(pixels: &image::RgbaImage) -> image::RgbaImage {
+    let (w, h) = pixels.dimensions();
+    let scale = (768.0 / w as f64).min(1024.0 / h as f64).min(1.0);
+    image::imageops::thumbnail(
+        pixels,
+        (w as f64 * scale).round().max(1.) as u32,
+        (h as f64 * scale).round().max(1.) as u32,
+    )
+}
+
+#[test]
+fn phone_preview_preserves_proportions() {
+    for (w, h, expected) in [
+        (1280, 720, (768, 432)),
+        (1080, 1080, (768, 768)),
+        (1080, 1920, (576, 1024)),
+        (64, 32, (64, 32)),
+        (1, 3000, (1, 1024)),
+    ] {
+        assert_eq!(
+            phone_thumbnail(&image::RgbaImage::new(w, h)).dimensions(),
+            expected
+        );
+    }
+}
+
 impl EditorView {
     pub(super) fn phone_preview_view(&self, cx: &mut Context<Self>) -> AnyElement {
         let key = (self.create.epoch, self.editor.revision());
@@ -1660,11 +1714,7 @@ impl EditorView {
             if let Some((_, _, previous)) = cache.take() {
                 cx.drop_image(previous, None);
             }
-            *cache = Some((
-                key.0,
-                key.1,
-                render_image(&image::imageops::thumbnail(&self.pixels, 768, 1024)),
-            ));
+            *cache = Some((key.0, key.1, render_image(&phone_thumbnail(&self.pixels))));
         }
         let image = cache.as_ref().unwrap().2.clone();
         drop(cache);
@@ -2044,6 +2094,35 @@ mod tests {
         assert!(session.snapshot(&editor).is_err());
         session.project.validate().unwrap();
         assert!(session.undo.back().unwrap().expected.is_none());
+    }
+
+    #[gpui_kit::test]
+    fn desktop_page_navigation_restores_independent_views(cx: &mut TestAppContext) {
+        cx.update(crate::init_test_theme);
+        let mut project = Project::new("Views", Document::new(64, 48));
+        project.add_blank_page("Portrait", 48, 64).unwrap();
+        let ids = project.page_ids();
+        let doc = project.active_document().unwrap().clone();
+        let (view, cx) = cx.add_window_view(|w, cx| {
+            let mut v = EditorView::new(None, w, cx);
+            v.install_opened_content(doc, Some(project));
+            v.dialog = Dialog::None;
+            v
+        });
+        cx.simulate_resize(size(px(1920.), px(1080.)));
+        cx.update(|w, cx| w.draw(cx).clear(cx));
+        view.update(cx, |v, cx| {
+            v.activate_page(&ids[0], cx).unwrap();
+            v.zoom = 2.;
+            v.pan = (17., -13.);
+            v.activate_page(&ids[1], cx).unwrap();
+            v.zoom = 3.;
+            v.pan = (4., 12.);
+            v.activate_page(&ids[0], cx).unwrap();
+            assert_eq!((v.zoom, v.pan), (2., (17., -13.)));
+            v.activate_page(&ids[1], cx).unwrap();
+            assert_eq!((v.zoom, v.pan), (3., (4., 12.)));
+        });
     }
 
     #[gpui_kit::test]

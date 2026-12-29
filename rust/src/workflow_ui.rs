@@ -167,6 +167,8 @@ impl EditorView {
             self.path_input
                 .update(cx, |s, cx| s.set_value(monitor, window, cx));
         }
+        self.status.clear();
+        self.dialog_generation = self.dialog_generation.wrapping_add(1);
         self.dialog = Dialog::Workflow;
         self.modal_focus.focus(window, cx);
         cx.notify();
@@ -614,7 +616,32 @@ impl EditorView {
             );
         }
         if !matches!(kind, WorkflowKind::Raw | WorkflowKind::Colour) {
-            body = body.child(
+            let label = match kind {
+                WorkflowKind::Merge => "Input folder · 2–64 equal-sized images in filename order",
+                WorkflowKind::Automation => "Recipe file or batch input folder",
+                _ => "Source file",
+            };
+            let mut row = div().flex().gap_2().items_center();
+            if kind != WorkflowKind::Merge {
+                row = row.child(
+                    button("workflow-file", "Choose file…", ButtonVariant::Outline, cx)
+                        .disabled(self.busy)
+                        .on_click(cx.listener(|this, _, w, cx| this.browse_path(false, w, cx))),
+                );
+            }
+            if kind != WorkflowKind::Source {
+                row = row.child(
+                    button(
+                        "workflow-folder",
+                        "Choose folder…",
+                        ButtonVariant::Outline,
+                        cx,
+                    )
+                    .disabled(self.busy)
+                    .on_click(cx.listener(|this, _, w, cx| this.browse_path(true, w, cx))),
+                );
+            }
+            body = body.child(label).child(row).child(
                 input("workflow-path", &self.path_input, window, cx)
                     .debug_selector(|| "workflow-path".into()),
             );

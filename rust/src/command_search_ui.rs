@@ -501,6 +501,12 @@ impl EditorView {
         if id == "image-trace" {
             return self.trace_unavailable();
         }
+        if id == "vector-export-svg"
+            && !self.vector_scene_active()
+            && self.selected_vector_artwork()
+        {
+            return self.layer_action_unavailable("edit-object");
+        }
         if shortcuts::definition(id).is_some_and(|definition| definition.category == "Vector") {
             return (!self.vector_scene_active())
                 .then_some("Open vector artwork with Shift+P first");

@@ -122,6 +122,20 @@ fn unlocked(layers: &[Layer], id: &str, parent_locked: bool) -> bool {
 }
 
 impl EditorView {
+    pub(super) fn camera_tabs_available(&self) -> bool {
+        !self.busy
+            || (self
+                .camera_preview
+                .active
+                .as_ref()
+                .is_some_and(|r| r.preview)
+                && self
+                    .camera_preview
+                    .queued
+                    .as_ref()
+                    .is_none_or(|r| r.preview))
+    }
+
     fn camera_source_key(&self) -> SourceKey {
         SourceKey {
             editor: self.editor.instance_id(),

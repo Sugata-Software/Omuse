@@ -1,6 +1,6 @@
 # Omuse keyboard shortcuts
 
-This reference is generated from Omuse's command catalog. Press **Ctrl+K** in the editor to search and run any of the 230 commands. 109 commands have a default shortcut; every unbound command remains searchable and executable.
+This reference is generated from Omuse's command catalog. Press **Ctrl+K** in the editor to search and run any of the 231 commands. 109 commands have a default shortcut; every unbound command remains searchable and executable.
 
 Open **Keyboard shortcuts** with **Ctrl+Alt+K** to assign, clear, or reset a binding. Custom bindings are stored per user. Omuse reserves **Super** for Omarchy and other Linux desktop shortcuts, and rejects Linux virtual-terminal chords such as Ctrl+Alt+F3.
 
@@ -200,6 +200,7 @@ Legacy default changes: Export moved from Ctrl+E to **Ctrl+Alt+Shift+S**, Create
 | Resize image | Ctrl+Alt+I | Resize the image and all of its content. |
 | Resize canvas | Ctrl+Alt+C | Change the canvas bounds without scaling content. |
 | Crop canvas | C | Preview a movable crop with photo and social ratios. Enter applies; Escape cancels. Outside pixels are retained. |
+| Expand canvas to artwork | Unbound | Grow the canvas to include visible layer bounds without scaling the artwork. |
 | Trim canvas | Unbound | Trim canvas edges using chosen criteria. |
 | Invert pixels | Ctrl+I | Invert selected pixels or the active mask. |
 | Convert to grayscale | Ctrl+Shift+U | Apply a grayscale pixel adjustment; Undo restores the previous pixels. |

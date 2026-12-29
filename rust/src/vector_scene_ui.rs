@@ -258,6 +258,13 @@ pub(super) fn bake_transforms(artwork: &mut VectorScene) -> Result<()> {
 }
 
 impl EditorView {
+    pub(in crate::ui) fn selected_vector_artwork(&self) -> bool {
+        self.editor
+            .document
+            .find_layer(&self.editor.active_layer)
+            .is_some_and(|l| l.vector_scene.is_some())
+    }
+
     pub(in crate::ui) fn open_vector_scene(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.vector_scene_active() {
             return;

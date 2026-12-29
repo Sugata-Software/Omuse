@@ -1129,3 +1129,66 @@ fn keyboard_edits_curve_handles_independently_with_undo(cx: &mut TestAppContext)
     cx.simulate_keystrokes("ctrl-z");
     assert_eq!(snapshot(&view, cx), base);
 }
+
+#[gpui_kit::test]
+fn desktop_palette_commands_align_isolate_and_rasterize(cx: &mut TestAppContext) {
+    let (view, cx) = open(cx);
+    let run = |cx: &mut VisualTestContext, id: &'static str| {
+        cx.update(|window, cx| {
+            view.update(cx, |v, cx| {
+                assert_eq!(v.command_search_unavailable(id), None, "{id}");
+                v.command(id, window, cx);
+            })
+        });
+        cx.run_until_parked();
+    };
+    run(cx, "vector-same-opacity");
+    assert_eq!(chosen(&view, cx), vec![0, 1, 2]);
+    run(cx, "vector-align-left");
+    let aligned = snapshot(&view, cx);
+    let pos = |i: usize| aligned.objects[i].path.subpaths[0].anchors[0].position;
+    assert_eq!(pos(0).x, pos(1).x);
+    assert_eq!(pos(1).x, pos(2).x);
+    run(cx, "vector-align-bottom");
+    let aligned = snapshot(&view, cx);
+    let y = |i: usize| aligned.objects[i].path.subpaths[0].anchors[0].position.y;
+    assert_eq!(y(0), y(1));
+    run(cx, "vector-group");
+    assert_eq!(snapshot(&view, cx).objects[0].groups.len(), 1);
+    run(cx, "vector-isolate-group");
+    view.update(cx, |v, _| {
+        assert_eq!(
+            v.vector_draft
+                .as_ref()
+                .unwrap()
+                .scene
+                .as_ref()
+                .unwrap()
+                .isolation
+                .len(),
+            1
+        )
+    });
+    run(cx, "vector-isolation-exit");
+    run(cx, "vector-ungroup");
+    assert!(
+        snapshot(&view, cx)
+            .objects
+            .iter()
+            .all(|o| o.groups.is_empty())
+    );
+    draw(cx);
+    click_id(cx, "scene-done");
+    cx.run_until_parked();
+    view.update(cx, |v, _| {
+        assert!(v.selected_vector_artwork());
+        assert_eq!(v.command_search_unavailable("vector-export-svg"), None);
+    });
+    run(cx, "rasterize");
+    view.update(cx, |v, _| {
+        assert!(!v.selected_vector_artwork());
+    });
+    run(cx, "undo");
+    run(cx, "edit-object");
+    view.update(cx, |v, _| assert!(v.vector_scene_active()));
+}

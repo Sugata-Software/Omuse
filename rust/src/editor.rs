@@ -1415,6 +1415,108 @@ impl Editor {
             String::new()
         }
     }
+    /// Place an image from a decoder. Keep the source pixels intact and record
+    /// the new layer and any change in canvas bounds as a single history step.
+    pub fn place_image(&mut self, mut layer: Layer, mode: ImagePlacement) -> anyhow::Result<()> {
+        let image = layer
+            .image
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("Missing source pixels"))?;
+        let (w, h) = image.dimensions();
+        let (cw, ch) = (self.document.width, self.document.height);
+        anyhow::ensure!(
+            w > 0 && h > 0 && valid_insert_tree(&layer),
+            "Invalid source image"
+        );
+        let mut size = None;
+        match mode {
+            ImagePlacement::Expand => size = Some((cw.max(w), ch.max(h))),
+            ImagePlacement::Fit => {
+                let ratio = (cw as f32 / w as f32).min(ch as f32 / h as f32).min(1.);
+                layer.scale_x = ratio;
+                layer.scale_y = ratio;
+                layer.offset_x = (cw as f32 - w as f32 * ratio) * 0.5;
+                layer.offset_y = (ch as f32 - h as f32 * ratio) * 0.5;
+            }
+            ImagePlacement::Clip => {}
+        }
+        anyhow::ensure!(
+            self.insert_prepared_layers_sized(vec![layer], size)?,
+            "Could not place image"
+        );
+        Ok(())
+    }
+
+    /// Conservative world-space bounds, rounded outward to whole pixels.
+    /// Including the current page is important when expanding a composition.
+    pub fn artwork_bounds(
+        &self,
+        selected_only: bool,
+        include_canvas: bool,
+    ) -> Option<(i32, i32, u32, u32)> {
+        let (w, h) = (self.document.width, self.document.height);
+        let mut rect = if include_canvas {
+            [0., 0., w as f32, h as f32]
+        } else {
+            [
+                f32::INFINITY,
+                f32::INFINITY,
+                f32::NEG_INFINITY,
+                f32::NEG_INFINITY,
+            ]
+        };
+        fn visit(layers: &[Layer], bounds: &mut [f32; 4], visible_only: bool) {
+            for layer in layers {
+                if visible_only && (!layer.visible || layer.opacity <= 0.) {
+                    continue;
+                }
+                visit(&layer.children, bounds, visible_only);
+                let Some(image) = layer.image.as_ref() else {
+                    continue;
+                };
+                let (w, h) = image.dimensions();
+                let tr = Transform::of(layer, w, h);
+                for (x, y) in [
+                    (0., 0.),
+                    (w as f32, 0.),
+                    (0., h as f32),
+                    (w as f32, h as f32),
+                ] {
+                    let (x, y) = tr.world(x, y);
+                    bounds[0] = bounds[0].min(x);
+                    bounds[1] = bounds[1].min(y);
+                    bounds[2] = bounds[2].max(x);
+                    bounds[3] = bounds[3].max(y);
+                }
+            }
+        }
+        if selected_only {
+            visit(
+                std::slice::from_ref(self.document.find_layer(&self.active_layer)?),
+                &mut rect,
+                false,
+            );
+        } else {
+            visit(&self.document.layers, &mut rect, true);
+        }
+        if !rect.iter().all(|v| v.is_finite()) {
+            return None;
+        }
+        let left = (rect[0] + 0.0001).floor() as i32;
+        let top = (rect[1] + 0.0001).floor() as i32;
+        let right = (rect[2] - 0.0001).ceil() as i32;
+        let bottom = (rect[3] - 0.0001).ceil() as i32;
+        if right <= left || bottom <= top {
+            return None;
+        }
+        Some((left, top, right.abs_diff(left), bottom.abs_diff(top)))
+    }
+
+    pub fn expanded_bounds(&self) -> Option<(i32, i32, u32, u32)> {
+        self.artwork_bounds(false, true)
+            .filter(|r| *r != (0, 0, self.document.width, self.document.height))
+    }
+
     pub fn import_layer(&mut self, layer: Layer) -> String {
         self.insert_layer(layer)
     }
@@ -5846,6 +5948,14 @@ impl Editor {
     pub fn crop_canvas(&mut self, x: i32, y: i32, width: u32, height: u32) -> bool {
         self.resize_canvas_region(x, y, width, height, None)
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ImagePlacement {
+    #[default]
+    Expand,
+    Fit,
+    Clip,
 }
 
 fn valid_size(width: u32, height: u32) -> bool {

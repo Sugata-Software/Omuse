@@ -324,6 +324,31 @@ mod tests {
     }
 
     #[gpui_kit::test]
+    fn desktop_zoom_rotate_and_effect_deletion_have_visible_results(cx: &mut TestAppContext) {
+        let (view, cx) = editor_view(cx);
+        view.update_in(cx, |v, w, cx| {
+            v.zoom = 1.;
+            v.command("zoom-in-plus", w, cx);
+            assert!(v.zoom > 1.);
+            let id = v.editor.active_layer.clone();
+            v.command("rotate", w, cx);
+            assert_eq!(v.editor.document.find_layer(&id).unwrap().rotation, 90.);
+            let stroke = serde_json::json!({"stroke":{"size":2.}});
+            assert!(v.editor.set_layer_effects(&id, stroke.clone()).unwrap());
+            v.command("clear-effects", w, cx);
+            assert_eq!(
+                v.editor.document.find_layer(&id).unwrap().metadata["effects"],
+                serde_json::json!({})
+            );
+            v.command("undo", w, cx);
+            assert_eq!(
+                v.editor.document.find_layer(&id).unwrap().metadata["effects"],
+                stroke
+            );
+        });
+    }
+
+    #[gpui_kit::test]
     fn layer_keys_follow_panel_order_and_reuse_reorder_transaction(cx: &mut TestAppContext) {
         let (view, cx) = editor_view(cx);
         view.update_in(cx, |view, window, cx| {
@@ -348,7 +373,10 @@ mod tests {
                 .collect();
             assert_eq!(order, [bottom.as_str(), top.as_str(), middle.as_str()]);
             assert_eq!(view.editor.undo_depth(), depth + 1);
-            assert_eq!(view.selected_layer_ids(), vec![middle]);
+            assert_eq!(view.selected_layer_ids(), vec![middle.clone()]);
+            view.command("reorder-layer-down", window, cx);
+            assert_eq!(view.editor.document.layers[1].id, middle);
+            assert_eq!(view.editor.undo_depth(), depth + 2);
         });
     }
 

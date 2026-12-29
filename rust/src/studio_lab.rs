@@ -203,8 +203,8 @@ fn process(
     ensure!(!cancel.load(Ordering::Acquire), "Preview cancelled");
     let pixels = image::open(out)?.into_rgba8();
     let thumbnail = |pixels: &image::RgbaImage| {
-        let scale = (300.0 / pixels.width() as f64)
-            .min(205.0 / pixels.height() as f64)
+        let scale = (560.0 / pixels.width() as f64)
+            .min(480.0 / pixels.height() as f64)
             .min(1.);
         image::imageops::thumbnail(
             pixels,
@@ -221,6 +221,20 @@ fn process(
         }
         let mut layer = workflow_ui::layer_from_pixels(label, original)?;
         layer.mask = Some(pixels.into());
+        // Bake the transparency grid only into the inspection thumbnail.
+        // It must never reach the editable pixels or the saved matte.
+        for (x, y, p) in cutout.enumerate_pixels_mut() {
+            let base = if (x / 16 + y / 16) % 2 == 0 {
+                184u32
+            } else {
+                224
+            };
+            let alpha = u32::from(p[3]);
+            for channel in &mut p.0[..3] {
+                *channel = ((u32::from(*channel) * alpha + base * (255 - alpha) + 127) / 255) as u8;
+            }
+            p[3] = 255;
+        }
         (layer, cutout)
     } else {
         let thumb = if task == "erase" {
@@ -481,7 +495,11 @@ impl EditorView {
                         .child(
                             gpui_kit::img(img.clone())
                                 .w_full()
-                                .h(px(156.))
+                                .h(if self.viewport.get().size.height >= px(780.) {
+                                    px(264.)
+                                } else {
+                                    px(156.)
+                                })
                                 .object_fit(gpui_kit::ObjectFit::Contain),
                         )
                         .child(panel_note(format!("{w} × {h} · canvas fits output"), cx));

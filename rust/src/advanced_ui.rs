@@ -2020,7 +2020,12 @@ impl EditorView {
         let retouch = d.retouch;
         let removal_algorithm = d.removal_algorithm;
         let overlay_bounds = bounds.clone();
+        let spacious = window.viewport_size().height >= px(900.)
+            && window.viewport_size().width >= px(1300.)
+            && kind != Kind::Remove;
+        let preview_height = px(if spacious { 208. } else { 128. });
         let source_view = range_ui::range_image("pro-source", Some(source), dims, Some(bounds))
+            .h(preview_height)
             .relative()
             .on_mouse_down(
                 MouseButton::Left,
@@ -2095,7 +2100,7 @@ impl EditorView {
         let result_view = if kind == Kind::Remove && removal_detail {
             removal_detail_image("pro-preview", detail_result, cx.omarchy().normal_fill())
         } else {
-            range_ui::range_image("pro-preview", preview, preview_dims, None)
+            range_ui::range_image("pro-preview", preview, preview_dims, None).h(preview_height)
         };
         let previews = if kind == Kind::Remove {
             let t = cx.omarchy().clone();
@@ -2235,7 +2240,7 @@ impl EditorView {
             div()
                 .id("pro-review-panel")
                 .debug_selector(|| "pro-review-panel".into())
-                .w(px(220.))
+                .w(px(if spacious { 300. } else { 220. }))
                 .flex_shrink_0()
                 .flex()
                 .flex_col()

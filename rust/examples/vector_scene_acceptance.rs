@@ -119,8 +119,12 @@ fn main() -> Result<()> {
     let layer = reopened
         .find_layer(&layer_id)
         .context("Reopened vector layer is missing")?;
+    // Plain artwork is written at the oldest compatible schema. Compare every
+    // object and the actual on-disk schema, without changing the original.
+    let mut expected_scene = scene.clone();
+    expected_scene.version = scene.storage_version();
     ensure!(
-        layer.vector_scene.as_deref() == Some(&scene),
+        layer.vector_scene.as_deref() == Some(&expected_scene),
         "Reopened vector geometry changed"
     );
     ensure!(

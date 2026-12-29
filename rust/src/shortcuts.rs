@@ -191,6 +191,7 @@ define_commands! {
     command!("resize-image", "Resize image", "ctrl-alt-i", "Image", "dimensions resample scale resolution", "Resize the image and all of its content.");
     command!("resize", "Resize canvas", "ctrl-alt-c", "Image", "dimensions crop extend anchor", "Change the canvas bounds without scaling content.");
     command!("crop", "Crop canvas", "c", "Image", "trim selection canvas ratio square portrait social", "Preview a movable crop with photo and social ratios. Enter applies; Escape cancels. Outside pixels are retained.");
+    command!("expand-artwork", "Expand canvas to artwork", "", "Image", "fit photo image whole layer uncrop reveal", "Grow the canvas to include visible layer bounds without scaling the artwork.");
     command!("trim", "Trim canvas", "", "Image", "remove transparent border", "Trim canvas edges using chosen criteria.");
     command!("invert", "Invert pixels", "ctrl-i", "Image", "negative adjustment", "Invert selected pixels or the active mask.");
     command!("gray", "Convert to grayscale", "ctrl-shift-u", "Image", "black white desaturate monochrome", "Apply a grayscale pixel adjustment; Undo restores the previous pixels.");
@@ -487,6 +488,7 @@ impl Shortcuts {
     /// Every whitespace-separated query term must match. Results are stable and
     /// prefer exact labels/IDs, then prefixes, aliases, categories and chords.
     pub fn search(&self, query: &str) -> Vec<CommandMatch> {
+        let literal = query.trim();
         let query = normalize_query(query);
         let terms: Vec<&str> = query.split_whitespace().collect();
         let mut matches: Vec<_> = CATALOG
@@ -502,8 +504,12 @@ impl Shortcuts {
             })
             .collect();
         matches.sort_by(|a, b| {
-            a.score
-                .cmp(&b.score)
+            // Punctuation is meaningful in command labels such as Zoom in (+).
+            b.definition
+                .label
+                .eq_ignore_ascii_case(literal)
+                .cmp(&a.definition.label.eq_ignore_ascii_case(literal))
+                .then_with(|| a.score.cmp(&b.score))
                 .then_with(|| {
                     a.definition
                         .label
@@ -892,6 +898,14 @@ pub fn settings_path() -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn literal_command_names_win_over_normalized_matches() {
+        let shortcuts = Shortcuts::default();
+        for command in CATALOG {
+            assert_eq!(shortcuts.search(command.label)[0].definition.id, command.id);
+        }
+    }
 
     #[test]
     fn catalog_ids_and_default_chords_are_unique_and_valid() {

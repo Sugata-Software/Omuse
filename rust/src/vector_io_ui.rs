@@ -528,7 +528,11 @@ impl EditorView {
         cx.notify();
     }
 
-    pub(super) fn choose_vector_export(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::ui) fn choose_vector_export(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.choose_vector_export_format(false, window, cx);
     }
 

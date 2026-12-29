@@ -572,14 +572,30 @@ impl EditorView {
                     .gap(px(2.))
                     .flex_shrink_0()
                     .child(self.studio_icon_action("new", "New document", "file-plus-2", cx))
-                    .child(self.studio_icon_action("open", "Open document", "folder-open", cx))
+                    .child(if width >= 1450. {
+                        self.control("open", "Open…", cx)
+                            .disabled(self.studio_action_disabled("open"))
+                            .h(px(28.))
+                            .py_0()
+                            .px_2()
+                    } else {
+                        self.studio_icon_action("open", "Open document", "folder-open", cx)
+                    })
                     .child(self.studio_icon_action(
                         "open-recent",
                         "Open recent projects",
                         "clock",
                         cx,
                     ))
-                    .child(self.studio_icon_action("import", "Import image", "image", cx)),
+                    .child(if width >= 1450. {
+                        self.control("import", "Add as layer…", cx)
+                            .disabled(self.studio_action_disabled("import"))
+                            .h(px(28.))
+                            .py_0()
+                            .px_2()
+                    } else {
+                        self.studio_icon_action("import", "Import image", "image", cx)
+                    }),
             )
             .child(with_tooltip(
                 div()
@@ -1643,6 +1659,7 @@ impl EditorView {
                                 &[
                                     ("resize", "Canvas size"),
                                     ("resize-image", "Image size"),
+                                    ("expand-artwork", "Expand canvas"),
                                     ("trim", "Trim canvas"),
                                     ("import-report", "Import report"),
                                 ],
@@ -1797,6 +1814,42 @@ impl EditorView {
                     )
                 },
             )
+            .when(self.viewport.get().size.width >= px(880.), |bar| {
+                let layer = self.editor.document.find_layer(&self.editor.active_layer);
+                let target = if self.vector_scene_active() {
+                    "Vector artwork"
+                } else if self.paint_mask {
+                    "Layer mask"
+                } else {
+                    self.tool.studio_label()
+                };
+                let mut state = format!(
+                    "{target} · {}",
+                    layer.map_or("No layer", |l| l.name.as_str())
+                );
+                if let Some(session) = self.create.session.as_ref() {
+                    if let Some(page) = session
+                        .project
+                        .page_summaries()
+                        .into_iter()
+                        .find(|p| p.id == session.project.active_page_id())
+                    {
+                        state = format!("{}  /  {state}", page.name);
+                    }
+                }
+                bar.child(
+                    div()
+                        .max_w(px(330.))
+                        .truncate()
+                        .text_color(if self.paint_mask {
+                            t.warning
+                        } else {
+                            t.foreground
+                        })
+                        .child(state),
+                )
+                .child(rule(cx))
+            })
             .child(
                 div()
                     .flex_shrink_0()
@@ -1824,10 +1877,16 @@ impl EditorView {
                 self.studio_icon_action("zoom-in", "Zoom in", "plus", cx)
                     .size(px(24.)),
             )
-            .child(
+            .child(if self.viewport.get().size.width >= px(700.) {
+                self.control("fit", "Fit view", cx)
+                    .h(px(24.))
+                    .py_0()
+                    .px_2()
+                    .text_size(px(11.))
+            } else {
                 self.studio_icon_action("fit", "Fit to window", "maximize", cx)
-                    .size(px(24.)),
-            )
+                    .size(px(24.))
+            })
             .into_any_element()
     }
 }

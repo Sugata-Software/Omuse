@@ -595,7 +595,18 @@ impl EditorView {
             body = body.child(self.ai_task_controls(window, cx));
         }
         if self.ai.connections_visible {
-            body = body.child(label("Set your preferred assistant and image provider. Auto uses these when they support the task; a pinned task always keeps its own choice.", cx));
+            body = body.child(button("ai-show-local", "Open local photo tools",ButtonVariant::Outline,cx)
+                .disabled(self.busy)
+                .on_click(cx.listener(|this,_,window,cx| {
+                    if this.busy || this.vector_before_inspector(super::studio_ui::InspectorTab::Develop,window,cx) {return;}
+                    this.finish_interaction(cx);
+                    this.inspector_tab=super::studio_ui::InspectorTab::Develop;
+                    this.focus.focus(window,cx);
+                    this.status="Local AI · choose a tool in Develop. Photo tools use installed models on this computer.".into();
+                    cx.notify();
+                })))
+                .child(label("Mask, restore, enlarge or relight with local models. No provider sign-in is needed.",cx))
+                .child(label("Set your preferred assistant and image provider. Auto uses these when they support the task; a pinned task always keeps its own choice.", cx));
             for status in &self.ai.providers {
                 let provider = status.provider;
                 let assistant_selected = self.ai.routing.assistant == provider;

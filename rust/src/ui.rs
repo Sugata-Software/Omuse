@@ -448,6 +448,7 @@ pub struct EditorView {
     clone_aligned_draft: bool,
     clone_all_layers_draft: bool,
     dialog_generation: u64,
+    image_placement: omuse::editor::ImagePlacement,
     save_confirmation: Option<SaveConfirmation>,
     save_again: bool,
     jpeg_preview: Option<(Arc<RenderImage>, usize, u32, u32)>,
@@ -1047,6 +1048,7 @@ impl EditorView {
             clone_aligned_draft: true,
             clone_all_layers_draft: false,
             dialog_generation: 0,
+            image_placement: Default::default(),
             save_confirmation: None,
             save_again: false,
             jpeg_preview: None,
@@ -1266,8 +1268,32 @@ impl EditorView {
         }
         cx.notify();
     }
+    fn expand_artwork(&mut self, cx: &mut Context<Self>) {
+        if self.busy || self.crop.is_some() {
+            return;
+        }
+        if let Some((x, y, w, h)) = self.editor.expanded_bounds() {
+            if self.editor.crop_canvas(x, y, w, h) {
+                self.changed(cx);
+                self.status =
+                    format!("Canvas expanded to {w} × {h} px · Undo restores the previous bounds");
+            } else {
+                self.status =
+                    "Cannot expand the canvas. Check document limits and locked layout frames."
+                        .into();
+            }
+        } else {
+            self.fit_canvas_view(cx);
+            self.status = "All visible layers already fit inside the canvas".into();
+        }
+        cx.notify();
+    }
+
     fn fit_canvas_view(&mut self, cx: &mut Context<Self>) {
         let bounds = self.viewport.get();
+        if bounds.size.width <= px(48.) || bounds.size.height <= px(48.) {
+            return;
+        }
         self.zoom = ((f32::from(bounds.size.width) - 48.) / self.editor.document.width as f32)
             .min((f32::from(bounds.size.height) - 48.) / self.editor.document.height as f32)
             .clamp(0.02, 16.);
@@ -1435,6 +1461,11 @@ impl EditorView {
         }
     }
     fn changed(&mut self, cx: &mut Context<Self>) {
+        // Refitting belongs to a committed dimension change. A display-only
+        // refresh must preserve the scale chosen for Camera Raw inspection.
+        if self.pixels.dimensions() != (self.editor.document.width, self.editor.document.height) {
+            self.fit_canvas_view(cx);
+        }
         self.note_document_change();
         self.refresh(cx);
         self.schedule_content_recovery();
@@ -1451,6 +1482,9 @@ impl EditorView {
             (self.editor.document.width, self.editor.document.height)
         );
         debug_assert_eq!(display.dimensions(), pixels.dimensions());
+        if self.pixels.dimensions() != (self.editor.document.width, self.editor.document.height) {
+            self.fit_canvas_view(cx);
+        }
         self.note_document_change();
         self.pending_stroke_frame = None;
         self.editor.take_stroke_damage();
@@ -2635,6 +2669,8 @@ impl EditorView {
         self.finish_interaction(cx);
         self.dialog_generation += 1;
         self.save_confirmation = None;
+        self.status.clear();
+        self.image_placement = Default::default();
         self.dialog = if import { Dialog::Import } else { Dialog::Open };
         self.path_input.update(cx, |state, cx| {
             state.set_placeholder("File path", window, cx);
@@ -2648,7 +2684,7 @@ impl EditorView {
     }
 
     fn browse_path(&mut self, project_folder: bool, window: &mut Window, cx: &mut Context<Self>) {
-        if project_folder && self.dialog != Dialog::Open {
+        if project_folder && !matches!(self.dialog, Dialog::Open | Dialog::Workflow) {
             return;
         }
         if self.photo_io.is_some() {
@@ -2659,7 +2695,7 @@ impl EditorView {
         }
         let mode = self.dialog;
         let generation = self.dialog_generation;
-        if mode == Dialog::Open || mode == Dialog::Import {
+        if matches!(mode, Dialog::Open | Dialog::Import | Dialog::Workflow) {
             // Windows treats a mixed file/folder request as FOS_PICKFOLDERS.
             // Keep image files visible and browse directory packages separately.
             let task = cx.prompt_for_paths(PathPromptOptions {
@@ -2667,7 +2703,9 @@ impl EditorView {
                 directories: project_folder,
                 multiple: false,
                 prompt: Some(
-                    if project_folder {
+                    if mode == Dialog::Workflow && project_folder {
+                        "Select input folder"
+                    } else if project_folder {
                         "Select project"
                     } else {
                         "Open in Omuse"
@@ -2678,7 +2716,7 @@ impl EditorView {
             cx.spawn_in(window, async move |view, cx| {
                 let result = task.await;
                 let _ = view.update_in(cx, |this, window, cx| {
-                    if this.dialog != mode || this.dialog_generation != generation {
+                    if this.dialog != mode || this.dialog_generation != generation || this.busy {
                         return;
                     }
                     match result {
@@ -2741,6 +2779,7 @@ impl EditorView {
         self.finish_interaction(cx);
         self.dialog_generation += 1;
         self.save_confirmation = None;
+        self.status.clear();
         self.dialog = if export { Dialog::Export } else { Dialog::Save };
         let default = self
             .path
@@ -3745,6 +3784,17 @@ impl EditorView {
             cx.notify();
             return;
         }
+        // Successful editing actions should not carry an earlier error into
+        // the next tool or modal. Keep progress and draft guidance intact.
+        if self.dialog == Dialog::None
+            && !self.busy
+            && !matches!(
+                name,
+                "command-search" | "fit" | "zoom-in" | "zoom-out" | "actual"
+            )
+        {
+            self.status.clear();
+        }
         match name {
             "command-search" => self.open_command_search(window, cx),
             "auto-layout" => self.open_auto_layout(window, cx),
@@ -3814,6 +3864,12 @@ impl EditorView {
             "vector-nodes" => {
                 self.open_vector_scene(window, cx);
                 self.vector_before_command("vector-nodes", window, cx);
+            }
+            "vector-export-svg" if self.selected_vector_artwork() => {
+                self.open_vector_scene(window, cx);
+                if self.vector_scene_active() {
+                    self.choose_vector_export(window, cx);
+                }
             }
             "vector-mask" => self.open_vector(true, window, cx),
             id if shortcuts::definition(id)
@@ -4795,6 +4851,7 @@ impl EditorView {
                     self.changed(cx);
                 }
             }
+            "expand-artwork" => self.expand_artwork(cx),
             "trim" => {
                 self.dialog = Dialog::Trim;
                 self.trim_options = Default::default();
@@ -5026,6 +5083,7 @@ impl EditorView {
                             }
                         });
                         if let Some(image) = entry {
+                            let mut internal = false;
                             let result = (|| -> anyhow::Result<Layer> {
                                 anyhow::ensure!(
                                     image.bytes.len() <= 128 * 1024 * 1024,
@@ -5049,7 +5107,7 @@ impl EditorView {
                                     if dimensions == pixels.dimensions()
                                         && hash == pixel_fingerprint(&pixels)
                                     {
-                                        layer.offset_x = origin.0;
+                                        internal=true; layer.offset_x = origin.0;
                                         layer.offset_y = origin.1;
                                     }
                                 }
@@ -5058,7 +5116,8 @@ impl EditorView {
                             })();
                             match result {
                                 Ok(layer) => {
-                                    if this.editor.import_layer(layer).is_empty() {
+                                    let failed=if internal {this.editor.import_layer(layer).is_empty()} else { this.editor.place_image(layer,omuse::editor::ImagePlacement::Expand).is_err() };
+                                    if failed {
                                         this.status = "The image could not be pasted within the document limits."
                                             .into();
                                     } else {
@@ -5267,11 +5326,11 @@ impl EditorView {
                             this.path = None;
                             this.live_stamp = None;
                             this.selection_box = None;
-                            this.pan = (0., 0.);
+                            this.fit_canvas_view(cx);
                             this.recovery.clear();
                             this.dialog_generation += 1;
                         } else {
-                            if this.editor.import_layer(layer).is_empty() {
+                            if this.editor.place_image(layer, this.image_placement).is_err() {
                                 this.status = "The developed image could not be added within the document limits."
                                     .into();
                                 cx.notify();
@@ -5579,7 +5638,9 @@ impl EditorView {
                         match this.editor.apply_subject_mask(&id, &refined, false) {
                             Ok(true) => {
                                 this.dialog = Dialog::None;
-                                this.status = "Background hidden with an editable mask".into();
+                                this.status = if this.editor.document.layers.iter().any(|l| l.visible && l.id != this.editor.active_layer) {
+                                    "Mask added. Other visible layers can still show the background. Use Mask view to inspect.".into()
+                                } else { "Background hidden with an editable mask".into() };
                                 this.subject_mask = None;
                                 this.subject_guide = None;
                                 this.subject_layer = None;
@@ -7714,9 +7775,9 @@ impl EditorView {
                             },
                             cx,
                         )
-                        .disabled(self.busy)
+                        .disabled(!self.camera_tabs_available())
                         .on_click(cx.listener(move |this, _, w, cx| {
-                            if this.busy {
+                            if !this.camera_tabs_available() {
                                 return;
                             }
                             match this.read_camera_form(cx) {
@@ -8994,6 +9055,21 @@ impl EditorView {
                         }
                         body = body.child(anchors);
                     }
+                    if let Some((x, y, w, h)) = self.editor.artwork_bounds(true, false) {
+                        body=body.child(button("canvas-to-layer",format!("Canvas to selected layer · {w} × {h} px"), ButtonVariant::Outline,cx)
+                            .debug_selector(||"canvas-to-layer".into()).disabled(self.busy)
+                            .on_click(cx.listener(move |this,_,window,cx| {
+                                if !this.busy && this.editor.crop_canvas(x,y,w,h) {
+                                    this.dialog=Dialog::None;
+                                    this.changed(cx);
+                                    this.status=format!("Canvas matched to layer · {w} × {h} px · Ctrl+Z to undo");
+                                    this.focus.focus(window,cx);
+                                } else {
+                                    this.status="Canvas unchanged. Check the size and layout constraints.".into();
+                                }
+                                cx.notify();
+                            }))).child(div().text_sm().text_color(t.secondary).child("Matching crops other layers to these bounds. Their pixels stay editable."));
+                    }
                     body = body.child("Canvas extension");
                     let mut fills = div().flex().flex_wrap().gap_1();
                     for (index, label) in [
@@ -9079,6 +9155,49 @@ impl EditorView {
                             extension.eq_ignore_ascii_case("jpg")
                                 || extension.eq_ignore_ascii_case("jpeg")
                         });
+                if self.dialog == Dialog::Import {
+                    use omuse::editor::ImagePlacement::*;
+                    let mut choices = div().flex().flex_wrap().gap_1();
+                    for (id, label, mode) in [
+                        ("place-expand", "Expand canvas", Expand),
+                        ("place-fit", "Fit layer inside", Fit),
+                        ("place-clip", "Keep cropped", Clip),
+                    ] {
+                        choices = choices.child(
+                            button(
+                                id,
+                                label,
+                                if self.image_placement == mode {
+                                    ButtonVariant::Primary
+                                } else {
+                                    ButtonVariant::Outline
+                                },
+                                cx,
+                            )
+                            .debug_selector(move || id.into())
+                            .disabled(self.busy)
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    this.image_placement = mode;
+                                    cx.notify();
+                                },
+                            )),
+                        );
+                    }
+                    body=body.child("Add as a layer").child(choices).child(div().text_sm().child(match self.image_placement {
+                        Expand=>"Keep the original size and grow the canvas if needed.",
+                        Fit=>"Center the image and scale it down only if needed. Keep the canvas size.",
+                        Clip=>"Keep the original size. Anything outside the canvas will be cropped on export.",
+                    }));
+                }
+                if self.dialog == Dialog::Export
+                    && let Some((_, _, w, h)) = self.editor.expanded_bounds()
+                {
+                    body=body.child(div().text_color(t.warning).text_sm().child(format!("Visible layers extend outside the {} × {} px canvas. Exporting now crops them.",self.editor.document.width,self.editor.document.height)))
+                        .child(button("export-expand",format!("Expand canvas to {w} × {h} px"),ButtonVariant::Outline,cx)
+                            .debug_selector(|| "export-expand".into()).disabled(self.busy)
+                            .on_click(cx.listener(|this,_,_,cx|this.expand_artwork(cx))));
+                }
                 if is_jpeg {
                     body = body.gap_2().child(self.jpeg_export_form(window, cx));
                 } else {
@@ -9263,6 +9382,11 @@ impl EditorView {
                                             "Replace project"
                                         }
                                         Dialog::Save => "Save",
+                                        Dialog::Export
+                                            if self.editor.expanded_bounds().is_some() =>
+                                        {
+                                            "Export cropped"
+                                        }
                                         Dialog::Export => "Export",
                                         Dialog::New => "Create",
                                         _ => "Apply",
@@ -9303,12 +9427,15 @@ impl EditorView {
         } else {
             560.
         };
-        let dialog_height =
-            if advanced_workspace || matches!(self.dialog, Dialog::CameraRaw | Dialog::Export) {
-                (f32::from(window.viewport_size().height) - 48.).clamp(480., 820.)
-            } else {
-                540.
-            };
+        let dialog_height = if advanced_workspace
+            || matches!(
+                self.dialog,
+                Dialog::CameraRaw | Dialog::Export | Dialog::Resize | Dialog::ResizeImage
+            ) {
+            (f32::from(window.viewport_size().height) - 48.).clamp(480., 820.)
+        } else {
+            540.
+        };
         let mut dialog = div()
             .id("dialog")
             .debug_selector(|| "dialog".into())

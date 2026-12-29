@@ -177,6 +177,7 @@ impl EditorView {
             self.create.epoch,
             self.editor.revision(),
         );
+        let placement = self.image_placement;
         self.status = if import {
             "Importing photograph…"
         } else {
@@ -233,7 +234,7 @@ impl EditorView {
                         this.path = stamp.map(|_| path.components().collect());
                         if let Some(path)=this.path.clone() {this.note_recent(path,cx);}
                         this.selection_box = None;
-                        this.pan = (0., 0.);
+                        this.fit_canvas_view(cx);
                         this.paint_mask = false;
                         this.pending_stroke_frame = None;
                         *this.selection_contour.borrow_mut() = SelectionContourCache::default();
@@ -249,15 +250,16 @@ impl EditorView {
                         report.layers = vec![layer.clone()];
                         this.last_import_compatibility = None;
                         this.import_notes = omuse::import_report::conversion_notes(&report);
-                        if !this.editor.import_layer(layer).is_empty() {
-                            this.changed(cx);
-                            this.status = this.photo_ready_status("Image added as a layer");
-                        } else {
-                            this.status =
-                                "The layer could not be added within the document limits.".into();
+                        if let Err(error) = this.editor.place_image(layer,placement) {
+                            this.status = format!("Cannot add layer. {error}. Try Fit layer inside.");
                             cx.notify();
                             return;
                         }
+                        this.changed(cx);
+                        this.fit_canvas_view(cx);
+                        this.status = this.photo_ready_status(if this.editor.expanded_bounds().is_some() {
+                            "Image added · Some artwork is outside the canvas. Use Canvas → Expand canvas"
+                        } else { "Image added as a layer" });
                     }
                     Ok(_) => unreachable!("photo worker returns exactly one result kind"),
                     Err(error) => {
@@ -473,6 +475,7 @@ impl EditorView {
             cx.notify();
             return;
         }
+        self.image_placement = Default::default();
         if paths.len() == 1 && omuse::svg_import::matches(&paths[0]) {
             self.begin_svg_import(paths[0].clone(), true, window, cx);
             return;
@@ -509,10 +512,7 @@ impl EditorView {
                                 !worker_cancel.load(Ordering::Relaxed),
                                 "Import cancelled"
                             );
-                            anyhow::ensure!(
-                                !staged.import_layer(layer).is_empty(),
-                                "The images could not be added within the document limits"
-                            );
+                            staged.place_image(layer, omuse::editor::ImagePlacement::Expand)?;
                             retained_precision |= layer_retained_precision;
                         }
                         Ok((staged.document, staged.active_layer, retained_precision))
@@ -667,6 +667,42 @@ mod tests {
                 view.path.is_none(),
                 "Saving an imported photo must not target the original image"
             );
+        });
+    }
+
+    #[gpui_kit::test]
+    fn framing_changes_on_commit_and_undo_but_not_a_display_refresh(cx: &mut TestAppContext) {
+        cx.update(crate::init_test_theme);
+        let temp = tempfile::tempdir().unwrap();
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            let mut v = EditorView::new(None, window, cx);
+            v.recovery = Recovery::at(temp.path().join("recovery"));
+            v.dialog = Dialog::None;
+            v
+        });
+        cx.simulate_resize(size(px(1920.), px(1080.)));
+        cx.update(|w, cx| w.draw(cx).clear(cx));
+        view.update_in(cx, |v, w, cx| {
+            v.editor = Editor::new(Document::new(320, 240));
+            v.zoom = 0.4;
+            v.pan = (8., 12.);
+            v.refresh(cx);
+            assert_eq!((v.zoom, v.pan), (0.4, (8., 12.)));
+            v.editor
+                .place_image(
+                    Layer::paint("Photo", 640, 360),
+                    omuse::editor::ImagePlacement::Expand,
+                )
+                .unwrap();
+            v.changed(cx);
+            assert_eq!(v.pan, (0., 0.));
+            let zoom = v.zoom;
+            assert!(zoom > 1.);
+            v.command("undo", w, cx);
+            assert_eq!(v.pixels.dimensions(), (320, 240));
+            assert!(v.zoom > zoom);
+            v.command("redo", w, cx);
+            assert_eq!(v.zoom, zoom);
         });
     }
 
