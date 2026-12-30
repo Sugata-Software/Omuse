@@ -23,7 +23,7 @@ def fetch(cache, folder, name, expected):
         raise ValueError('Invalid MSYS2 archive name')
     path = cache / name
     if not path.exists():
-        for host in ('repo.msys2.org', 'mirror.msys2.org'):
+        for host in ('repo.msys2.org', 'mirror.msys2.org', 'mirror.clarkson.edu/msys2', 'mirror.freedif.org/msys2'):
             result = subprocess.run(['curl.exe' if os.name == 'nt' else 'curl', '-qfsSL',
                                      '--proto', '=https', '--retry', '2', '--max-time', '240',
                                      '-o', path, f'https://{host}/mingw/{folder}/{name}'])
