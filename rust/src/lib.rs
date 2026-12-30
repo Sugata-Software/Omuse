@@ -1,6 +1,5 @@
 pub mod auto_layout;
 pub mod boards;
-pub mod pdf_import;
 pub mod creative_context;
 pub mod document;
 pub mod editor;
@@ -12,6 +11,7 @@ pub mod model;
     dead_code
 )]
 mod onnx_bindings;
+pub mod pdf_import;
 pub mod psd;
 pub mod psd_export;
 mod psd_text;
