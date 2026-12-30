@@ -125,6 +125,33 @@ def main():
     sentinels.append((root_sentinel, digest(root_sentinel)))
     setup(new_exe, 'upgrade')
     payload_matches(candidate)
+    if bundled:
+        import tempfile
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            sample = tmp / 'input.pdf'
+            sample.write_bytes(vector_fixture())
+            print('Scratch',tmp,flush=True)
+            for directory in (root,candidate/'payload'):
+                tools = directory / 'tools/poppler/bin'
+                print('Tools',tools,flush=True)
+                options = dict(env,LC_ALL='C')
+                for stage, cmd in [
+                    ('text', [tools/'pdftotext.exe', '-f', '1', '-l', '1', '-enc', 'UTF-8', sample, tmp/'notice.txt']),
+                    ('info', [tools/'pdfinfo.exe', sample]),
+                    ('svg', [tools/'pdftocairo.exe', '-svg', '-f','1','-l','1',sample,tmp/'page-1.svg']),
+                    ('png', [directory/'omuse.exe', '--export', sample, tmp/'file.png']),
+                ]:
+                    result=subprocess.run(cmd,stdin=subprocess.DEVNULL,capture_output=True,env=options,creationflags=0x08000000,timeout=20)
+                    print('Tool result',stage,hex(result.returncode),result.stderr[:310],result.stdout[:100],flush=True)
+            for extra in ('no-profile', 'normal'):
+                options = os.environ.copy()
+                if extra == 'no-profile':
+                    options['PATH'] = str(Path(os.environ['SystemRoot']) / 'System32')
+                result=subprocess.run([root/'omuse.exe','--export',sample,tmp/(extra+'.png')],capture_output=True,env=options,timeout=40)
+                print('Tool result',extra,hex(result.returncode),result.stderr[:210],flush=True)
+
     check_imports('upgraded')
     registered = registry()
     require(registered['DisplayVersion'] == args.version and Path(registered['InstallLocation']) == root, 'Upgrade registration differs')
