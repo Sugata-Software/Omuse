@@ -1,9 +1,18 @@
-# Omuse 0.16.0 RC1 qualification
+# Omuse 0.16.0 qualification
 
-[Candidate 24d8877](https://github.com/Sugata-Software/Omuse/commit/24d8877ad3474640fc5eaa3442667c55add22e6d)
-was built directly on public 0.15.0 documentation and source at 45ceb95.
-The intended distribution is a Linux x86_64 pre-release and unsigned
-experimental Windows x64 packages. This record covers preparation only.
+[Omuse 0.16.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.16.0)
+was published on 30 December 2026 as a Linux x86_64 pre-release with
+unsigned experimental Windows x64 packages.
+
+## Publication
+
+The [source publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52645201820)
+tagged [the tested RC1 runtime](https://github.com/Sugata-Software/Omuse/commit/24d8877ad3474640fc5eaa3442667c55add22e6d).
+The [archive publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52645346324)
+and [Setup publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52645535952)
+attached seven files. The public downloads matched all seven reviewed files
+byte for byte. The [Sugata Tape Edition](https://sugata.com.au/#omuse) links
+to the verified Linux archive, Windows Setup and portable ZIP.
 
 ## Source and packages
 
@@ -23,7 +32,7 @@ experimental Windows x64 packages. This record covers preparation only.
   repair, downgrade refusal and uninstall. Windows Server 2025 passed 24
   scripted editor checks. The project picker selected folders and the file
   picker listed and opened a PNG. The reviewed Setup executable matches the
-  installer receipt. Seven files are staged, including checksums and receipts.
+  installer receipt.
 
 ## Desktop and project checks
 
