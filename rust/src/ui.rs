@@ -11687,6 +11687,21 @@ mod interaction_tests {
     fn auto_select_preserves_a_multiselection_when_its_union_gap_is_dragged(
         cx: &mut TestAppContext,
     ) {
+        check_union_drag(cx, false, false, (9., 4.));
+    }
+
+    #[gpui_kit::test]
+    fn smart_guides_snap_the_selected_union_as_one_box(cx: &mut TestAppContext) {
+        // Right edge reaches the page edge. The vertical centre stays aligned.
+        check_union_drag(cx, true, false, (10., 0.));
+    }
+
+    #[gpui_kit::test]
+    fn holding_alt_during_union_drag_bypasses_smart_guides(cx: &mut TestAppContext) {
+        check_union_drag(cx, true, true, (9., 4.));
+    }
+
+    fn check_union_drag(cx: &mut TestAppContext, snapping: bool, alt: bool, expected: (f32, f32)) {
         cx.update(crate::init_test_theme);
         let (view, cx) = cx.add_window_view(|window, cx| {
             let mut view = EditorView::new(None, window, cx);
@@ -11706,6 +11721,7 @@ mod interaction_tests {
             view.select_layer_ids(vec![left_id, right_id]);
             view.tool = Tool::Move;
             view.preferences.auto_select = true;
+            view.preferences.snapping = snapping;
             view.preferences.transform_box = true;
             view.zoom = 1.;
             assert_eq!(hit_layer_at(&view.editor, 50., 30.), Some(background));
@@ -11726,14 +11742,18 @@ mod interaction_tests {
         let center = cx.debug_bounds("artwork").unwrap().center();
         let destination = center + point(px(9.), px(4.));
         cx.simulate_mouse_down(center, MouseButton::Left, Modifiers::default());
-        cx.simulate_mouse_move(destination, Some(MouseButton::Left), Modifiers::default());
-        cx.simulate_mouse_up(destination, MouseButton::Left, Modifiers::default());
+        let modifiers = Modifiers {
+            alt,
+            ..Default::default()
+        };
+        cx.simulate_mouse_move(destination, Some(MouseButton::Left), modifiers);
+        cx.simulate_mouse_up(destination, MouseButton::Left, modifiers);
         cx.update(|_, cx| {
             let view = view.read(cx);
             assert_eq!(view.layer_selection.ids, selected);
             for (id, before) in selected.iter().zip(before) {
                 let after = view.editor.layer_placement(id).unwrap();
-                assert_eq!((after.x - before.x, after.y - before.y), (9., 4.));
+                assert_eq!((after.x - before.x, after.y - before.y), expected);
             }
         });
     }
