@@ -93,6 +93,7 @@ proc = subprocess.Popen([exe], env=env)
 try:
     main = wait(lambda: next((h for h in windows() if title(h).endswith(' — Omuse')), None), 90)
     time.sleep(3)
+    initial_title = title(main)
     scale = user.GetDpiForWindow(main) / 96
     user.ShowWindow(main, 9)
     user.SetWindowPos(main, 0, 0, 0, round(1030 * scale), round(740 * scale), 0x0040)
@@ -134,7 +135,12 @@ try:
     wait(lambda: not picker())
     time.sleep(1)
     click(width / 2 + 230, height / 2 + 98)
-    wait(lambda: 'Picker sample' in title(main), seconds=60)
+    # Project::new names the first artboard Page 1. The title follows
+    # the active artboard in a multi-page import and the filename in a PNG.
+    expected_title = 'Page 1' if illustrator else 'Picker sample'
+    wait(lambda: title(main) != initial_title and
+         title(main).removeprefix('● ').split(' — Omuse')[0] == expected_title,
+         seconds=60)
     assert src.read_bytes() == sample.read_bytes()
     print('Native file chooser opened', sample.suffix, 'in Omuse:', title(main), flush=True)
 finally:
