@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-29",
+  "snapshotDate": "2026-12-30",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.15.0 was published on 29 December 2026 from 07d78b4. All seven public files matched the reviewed builds. The Sugata Tape Edition links to all three downloads. Windows x64 remains unsigned and experimental. Conic gradients, retained Clean scan settings and adaptive detail can require format 21. Keep an earlier copy for 0.14.1.",
+  "releaseState": "Omuse 0.16.0 RC1 · 24d8877 · Seven files staged for a pre-release. 0.15.0 remains the published version until promotion. Windows x64 remains unsigned and experimental. Command search was slow after held keys on the software-rendered desktop.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -33,6 +33,18 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "0.16.0 RC1 · candidate",
+      "value": "Photo placement, canvas recovery and desktop editing",
+      "detail": "Add as layer expands by default. Fit layer inside preserves page size. Export flags potentially cropped visible layers. Phone previews preserve proportions. Exact-title search and selected-layer SVG export passed bounded checks. After a held key, search took about 5.6 seconds on RC1 and 3.8 seconds on 0.15.0 in one software-rendered comparison. No physical pen, calibrated print or provider qualification.",
+      "status": "locally-tested"
+    },
+    {
+      "label": "0.16.0 RC1 · verification",
+      "value": "1,992 Linux and 1,948 Windows application tests passed",
+      "detail": "Both portable archives reproduced the manifest. Windows Setup passed 14 lifecycle and 24 desktop checks. Linux passed 24 checks at three display settings and 40 project comparisons at each of four installation stages. See docs/release-0160-rc1-qualification.md. Optional model, PDF, camera and benchmark checks also passed.",
+      "status": "locally-tested"
+    },
     {
       "label": "Published · 29 December",
       "value": "0.15.0 · Photo, Vector and Create",

@@ -6,6 +6,8 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+## [0.16.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.16.0) — 2026-12-30
+
 - Add as layer now offers **Expand canvas**, **Fit layer inside** and **Keep cropped**. Expand is the default. Canvas can recover oversized layers, and image export warns when visible layer bounds cross the canvas edge.
 - Opening photos, creating pages and changing canvas dimensions refit the view. Returning to a cached page restores its zoom and pan. Phone preview keeps the artwork's proportions.
 - On wide desktops, Open and Add as layer have separate text labels. The footer identifies the current tool or mask and layer. The Canvas dialog has more room for anchors and extension options.

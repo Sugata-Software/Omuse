@@ -1,12 +1,12 @@
 # Omuse user manual
 
 **Make, retouch and finish images on Linux.** This manual describes Omuse
-0.15.0 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
+0.16.0 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
 Photoshop exchange, retained layout, Create and optional AI workflows. Windows packages remain
 unsigned experimental with separate desktop and live AI limits. Start with a
 photo, keep an editable project, and export a copy when it is ready.
 
-[Studio tour](../studio-preview.md) · [Install on Linux](../install.md) · [Windows setup](../windows-installer.md) · [Remove objects](remove-objects.md) ·
+[Fit a photo to the page](photo-framing.md) · [Studio tour](../studio-preview.md) · [Install on Linux](../install.md) · [Windows setup](../windows-installer.md) · [Remove objects](remove-objects.md) ·
 [Edit a photo](photo-editing.md) · [Create social content](create-content.md) ·
 [Ask Omuse](../ai-experience.md) · [All shortcuts](../keyboard-shortcuts.md)
 
@@ -14,7 +14,7 @@ Start with the [illustrated 0.10 photo and vector guide](photo-vector-developmen
 for Shape Builder, curve finishing, precise snapping, editable repeats and PSD
 exchange. The [photo chapter](photo-editing.md) covers background retouch, quick
 previews and optional Texture removal; [Create](create-content.md) covers
-targeted page revisions. See [release qualification](../release-0150-rc3-qualification.md)
+targeted page revisions. See [release qualification](../release-0160-rc1-qualification.md)
 and [installation options](../install.md) for exact availability and limits.
 Earlier [retouch and canvas controls](retouch-and-controls.md) remain documented.
 
