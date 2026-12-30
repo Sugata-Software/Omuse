@@ -18,7 +18,7 @@ illustrator = len(sys.argv) == 2
 root = Path(os.environ['RUNNER_TEMP']) / ('omuse-ai-picker' if illustrator else 'omuse-picker')
 root.mkdir()
 env = os.environ.copy()
-env['PATH'] = str(Path(env['SystemRoot']) / 'System32')
+env['PATH'] = str(Path(os.environ['SystemRoot']) / 'System32')
 for key in ['XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME',
             'XDG_CACHE_HOME', 'APPDATA', 'LOCALAPPDATA']:
     (root / key).mkdir()
