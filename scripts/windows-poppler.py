@@ -101,8 +101,13 @@ def assemble(root, cache, packages):
     if {p.name for p in (root / 'bin').glob('*.exe')} != REQUIRED:
         raise ValueError('Incorrect Poppler command set')
     (root / 'packages.json').write_bytes((json.dumps(packages, indent=2, sort_keys=True) + '\n').encode())
+    manifest = LOCK.with_name('poppler.manifest').read_text(encoding='utf-8')
+    (root / 'poppler.manifest').write_bytes(manifest.encode())
     (root / 'README.txt').write_bytes(
-        b'Poppler for Omuse - separate, unmodified command-line programs from MSYS2 UCRT64.\r\n'
+        b'Poppler for Omuse - separate command-line programs from MSYS2 UCRT64.\r\n'
+        b'Omuse changed only the three EXE manifests on 2026-12-30 for UTF-8 paths.\r\n'
+        b'To apply this change to each rebuilt tool from a Windows SDK command prompt:\r\n'
+        b'mt.exe -manifest poppler.manifest -outputresource:bin\\TOOL.exe;#1\r\n'
         b'Poppler is free software under the GNU GPL version 2 or later, without warranty.\r\n'
         b'See share/licenses for terms and attribution for Poppler and its dependencies.\r\n'
         b'Sources including build recipes and patches are in sources (tar.zst archives).\r\n'
@@ -112,6 +117,18 @@ def assemble(root, cache, packages):
         b'This software is based in part on the work of the Independent JPEG Group.\r\n')
 
 
+def enable_utf8(root):
+    # Poppler uses GetModuleFileNameA to locate its data. Without UTF-8 the
+    # MSYS2 helpers abort in paths such as "Installed Omuse - café".
+    sdk = Path(os.environ['ProgramFiles(x86)']) / 'Windows Kits/10/bin'
+    tools = sorted(sdk.glob('10.*/x64/mt.exe'))
+    if not tools:
+        raise ValueError('Windows SDK manifest tool (x64 mt.exe) required for packaging')
+    for name in sorted(REQUIRED):
+        subprocess.run([tools[-1], '-nologo', '-manifest', root / 'poppler.manifest',
+                        f'-outputresource:{root / "bin" / name};#1'], check=True)
+
+
 def stage(payload):
     lock = json.loads(LOCK.read_bytes())
     with tempfile.TemporaryDirectory(dir=payload.parent) as work:
@@ -119,6 +136,8 @@ def stage(payload):
         assemble(root, Path(work), lock['packages'])
         if tree_hash(root) != lock['treeSha256']:
             raise ValueError('Poppler payload differs from the reviewed tree')
+        if os.name == 'nt':
+            enable_utf8(root)
         target = payload / 'tools' / 'poppler'
         target.parent.mkdir(exist_ok=True)
         root.rename(target)
