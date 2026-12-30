@@ -6,6 +6,10 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+## [0.17.1](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.1) — 2026-12-30
+
+- Windows Setup now includes Poppler for PDF and PDF-compatible Illustrator files. Import works offline without changing PATH. The portable ZIP still uses separately installed tools.
+
 ## [0.17.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.0) — 2026-12-30
 
 - Check every SVG and web PNG batch filename before exporting. A conflict names the existing file and leaves the batch untouched.

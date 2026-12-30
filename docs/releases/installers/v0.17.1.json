@@ -1,0 +1,47 @@
+{
+  "binarySha256": "caa0539048a64402e904defd8e98e1e86b25982ea8bae4ee191e634f2295f796",
+  "buildAttempt": 1,
+  "buildRun": 52730504647,
+  "checks": [
+    "bundled-illustrator-import",
+    "bundled-pdf-import",
+    "desktop-shortcut",
+    "downgrade-refusal",
+    "editing-journey",
+    "fresh-install",
+    "installed-payload",
+    "native-version",
+    "poppler-repair",
+    "previous-release-upgrade",
+    "profile-and-project-preservation",
+    "repair",
+    "runtime-library-load",
+    "shortcuts-removed",
+    "start-menu-shortcut",
+    "uninstall",
+    "uninstall-registration"
+  ],
+  "compiler": {
+    "sha256": "1a6ff68241e7f3b18543bb875283788913abbdd7b9d7403ac094598d044def7a",
+    "version": "6.7.1"
+  },
+  "installer": {
+    "fileName": "omuse-0.17.1-windows-x86_64-setup.exe",
+    "sha256": "157a388a19e57ec350a9cad4798786330cd5a7e4696b668ad7021bbe04cce061",
+    "size": 217118864
+  },
+  "limitations": [
+    "Unsigned experimental Windows x64 installer; SmartScreen may warn.",
+    "Native automated checks run on Windows Server 2025; interactive Windows 10/11 and standard-user clean-machine acceptance remain separate.",
+    "The Visual C++ x64 Redistributable, FFmpeg and AI command-line tools are optional external prerequisites, not installed by this package."
+  ],
+  "packagingRevision": "2faea1a595a34eae112264dee9555a9d15bfad92",
+  "portableSha256": "b62babf4c89fde8a3a4a7a4d625aa1d229ecea5ab2be0750c8f1b41285b15300",
+  "qualification": "automated-preview",
+  "schemaVersion": 1,
+  "signed": false,
+  "smokeSha256": "7b8f7524a268d254652e5c4cb1d5bdfe58b954b862bb9aa886cae85524ddc4b2",
+  "sourceRevision": "f991f8a3e8e6cb6c5175df0faa36c4bfbbaabbb0",
+  "upgradeFrom": "0.17.0",
+  "version": "0.17.1"
+}

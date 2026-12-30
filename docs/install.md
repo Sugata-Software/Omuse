@@ -39,13 +39,13 @@ from source**. Reviewed application archives have a separate
 
 ## Tested source channel
 
-### Current source channel — 0.17.0
+### Current source channel — 0.17.1
 
-The installer selects [Omuse 0.17.0 Studio](https://github.com/Sugata-Software/Omuse/commit/cfdeb90cd01f2d4e9a7c8d81bf9e03b15145cb51).
-See the [release notes](releases/v0.17.0.md) and
-[upgrade tests](release-0170-rc2-qualification.md). The Linux archive passed
-an isolated 0.16.0 upgrade, rollback and second upgrade. Windows Setup
-passed all 14 lifecycle checks on Windows Server 2025.
+The installer selects [Omuse 0.17.1 Studio](https://github.com/Sugata-Software/Omuse/commit/f991f8a3e8e6cb6c5175df0faa36c4bfbbaabbb0).
+See the [release notes](releases/v0.17.1.md) and
+[upgrade tests](release-0171-qualification.md). The Linux archive passed
+a same-version reinstall and rollback. Windows Setup passed all 17 checks,
+including upgrade from 0.17.0, on Windows Server 2025.
 
 Keep a separate copy of the entire project directory before using features
 that require [format 21](project-format.md). Rolling back the application

@@ -5,6 +5,7 @@ Start with the [changelog](../../CHANGELOG.md) or
 
 | Version | Date | Scope | Notes |
 | --- | --- | --- | --- |
+| 0.17.1 | 30 December 2026 | Windows Setup includes Poppler for offline PDF and Illustrator import | [Release notes](v0.17.1.md) |
 | 0.17.0 | 30 December 2026 | Artboards, editable type, PDF-compatible Illustrator import and batch export | [Release notes](v0.17.0.md) |
 | 0.16.0 | 30 December 2026 | Photo placement, canvas recovery, desktop navigation and export | [Release notes](v0.16.0.md) |
 | 0.15.0 | 29 December 2026 | Shared workspaces, portrait masks, adaptive detail and conic gradients | [Release notes](v0.15.0.md) |

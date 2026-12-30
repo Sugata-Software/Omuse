@@ -8,6 +8,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 
@@ -15,6 +16,21 @@ SPEC = importlib.util.spec_from_file_location('installer', Path(__file__).with_n
 installer = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(installer)
 require, digest = installer.require, installer.bundle.digest
+
+
+def vector_fixture():
+    """A small PDF with a filled path, also usable as PDF-compatible .ai input."""
+    content = b'1 0 0 rg 10 10 60 40 re f\n'
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>',
+               b'<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 96 72] /Resources << >> /Contents 4 0 R >>',
+               b'<< /Length %d >>\nstream\n' % len(content) + content + b'endstream']
+    pdf = b'%PDF-1.4\n'
+    xref = b'xref\n0 5\n0000000000 65535 f \n'
+    for i, obj in enumerate(objects, 1):
+        xref += b'%010d 00000 n \n' % len(pdf)
+        pdf += b'%d 0 obj\n' % i + obj + b'\nendobj\n'
+    return pdf + xref + b'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % len(pdf)
 
 
 def main():
@@ -65,6 +81,10 @@ def main():
         directory.mkdir(parents=True)
         env[variable] = str(directory)
 
+    bundled = installer.includes_poppler(args.version)
+    if bundled:
+        env['PATH'] = str(Path(os.environ['SystemRoot']) / 'System32')
+
     def run(command, label, expected=0, app=False):
         result = subprocess.run([str(x) for x in command], capture_output=True, timeout=300, env=env if app else None)
         (evidence / f'{label}.stdout.log').write_bytes(result.stdout + result.stderr)
@@ -82,6 +102,19 @@ def main():
         expected = inventory(folder / 'payload')
         require(expected and all((root / name).is_file() and digest(root / name) == h for name, h in expected.items()), 'Installed payload differs from the reviewed archive')
 
+    def check_imports(label):
+        if not bundled:
+            return
+        for suffix in ('ai', 'pdf'):
+            artwork = evidence / f'{label} artwork.{suffix}'
+            output = evidence / f'{label}-{suffix}.png'
+            artwork.write_bytes(vector_fixture())
+            run([root / 'omuse.exe', '--export', artwork, output], f'{label}-{suffix}', app=True)
+            png = output.read_bytes()
+            require(png.startswith(b'\x89PNG\r\n\x1a\n') and struct.unpack('>II', png[16:24]) == (192, 144),
+                    f'{label} {suffix} imported incorrect artboard')
+            require(artwork.read_bytes() == vector_fixture(), 'Import modified original')
+
     old_exe = baseline / installer.setup_name(args.previous_version)
     new_exe = candidate / installer.setup_name(args.version)
     setup(old_exe, 'fresh-install')
@@ -92,6 +125,7 @@ def main():
     sentinels.append((root_sentinel, digest(root_sentinel)))
     setup(new_exe, 'upgrade')
     payload_matches(candidate)
+    check_imports('upgraded')
     registered = registry()
     require(registered['DisplayVersion'] == args.version and Path(registered['InstallLocation']) == root, 'Upgrade registration differs')
     require(str(root / 'unins000.exe') in registered['UninstallString'], 'Uninstall command points elsewhere')
@@ -103,7 +137,13 @@ def main():
                                 env=shortcut_env, capture_output=True, text=True, encoding='utf-8', timeout=30)
         require(result.returncode == 0 and result.stdout.strip().splitlines() == [str(root / 'omuse.exe'), str(root)], 'Shortcut target/workdir differs')
     (root / 'models/u2netp.onnx').unlink()
+    if bundled:
+        (root / 'tools/poppler/bin/pdftotext.exe').unlink()
+        run([root / 'omuse.exe', '--export', evidence / 'upgraded artwork.ai', evidence / 'broken.png'],
+            'missing-pdftotext', expected=1, app=True)
+        require(not (evidence / 'broken.png').exists(), 'Missing pdftotext was silently ignored')
     setup(new_exe, 'repair')
+    check_imports('repaired')
     payload_matches(candidate)
     before_refusal = inventory(root)
     setup(old_exe, 'downgrade-refused', expected=None)
@@ -116,18 +156,21 @@ def main():
          root / 'lib/libraw.dll', root / 'lib/onnxruntime.dll'], 'runtime-load', app=True)
     run([root / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', f'/LOG={evidence / "uninstall.log"}'], 'uninstall')
     require(not (root / 'omuse.exe').exists() and registry() is None, 'Uninstaller left executable or registration')
+    require(not (root / 'tools/poppler').exists(), 'Uninstaller left Poppler')
     require(all(not path.exists() for path in shortcuts), 'Uninstaller left shortcuts')
     # Also qualify the current release from scratch, without a predecessor's
     # uninstall record or files making a broken fresh install look successful.
     root = evidence / 'Fresh current Omuse - café'
     setup(new_exe, 'fresh-current-install')
     payload_matches(candidate)
+    check_imports('fresh')
     require(registry()['DisplayVersion'] == args.version and all(path.is_file() for path in shortcuts), 'Fresh current installation failed')
     require(run([root / 'omuse.exe', '--version'], 'fresh-current-version', app=True) == f'Omuse {args.version}', 'Fresh current executable failed')
     run([root / 'unins000.exe', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', f'/LOG={evidence / "fresh-current-uninstall.log"}'], 'fresh-current-uninstall')
     require(not (root / 'omuse.exe').exists() and registry() is None and all(not path.exists() for path in shortcuts), 'Fresh current uninstall failed')
+    require(not (root / 'tools/poppler').exists(), 'Fresh uninstall left Poppler')
     require(all(path.is_file() and digest(path) == h for path, h in sentinels), 'User data changed during installer lifecycle')
-    result = {'schemaVersion': 1, 'status': 'passed', 'checks': sorted(installer.CHECKS),
+    result = {'schemaVersion': 1, 'status': 'passed', 'checks': installer.checks(args.version),
               'installerSha256': digest(new_exe), 'binarySha256': digest(candidate / 'payload/omuse.exe'),
               'upgradeFrom': args.previous_version, 'platform': 'Windows Server 2025 x64',
               'limits': 'Automated native lifecycle on a disposable runner; no clean standard-user desktop, SmartScreen or interactive GUI claim.'}

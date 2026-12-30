@@ -53,6 +53,15 @@ def version(value):
     return value
 
 
+def includes_poppler(v):
+    return tuple(map(int, version(v).split('.'))) >= (0, 17, 1)
+
+
+def checks(v):
+    extra = {'bundled-illustrator-import', 'bundled-pdf-import', 'poppler-repair'}
+    return sorted(CHECKS | extra if includes_poppler(v) else CHECKS)
+
+
 def release(v):
     return downloads.read_manifest(ROOT / downloads.manifest_path(version(v)))
 
@@ -100,6 +109,8 @@ def stage(v, output, archive=None):
     for key in ('binarySha256', 'inventorySha256', 'dependencyCount'):
         require(actual[key] == expected[key], f'Portable release differs: {key}')
     bundle.extract_verified(archive, 'windows-x86_64', manifest['sourceRevision'], output / 'payload')
+    if includes_poppler(v):
+        sibling('windows-poppler').stage(output / 'payload')
     write_json(output / 'payload.json', actual)
 
 
@@ -115,7 +126,7 @@ def validate(value, manifest):
     require(isinstance(value['packagingRevision'], str) and bundle.SOURCE.fullmatch(value['packagingRevision']), 'Invalid packaging revision')
     require(all(downloads.positive(value[k]) for k in ('buildRun', 'buildAttempt')), 'Invalid build identity')
     require(value['signed'] is False and value['qualification'] == 'automated-preview', 'Unqualified signing/stability claim')
-    require(value['checks'] == sorted(CHECKS) and value['limitations'] == LIMITATIONS, 'Incomplete installer qualification')
+    require(value['checks'] == checks(value['version']) and value['limitations'] == LIMITATIONS, 'Incomplete installer qualification')
     require(tuple(map(int, version(value['upgradeFrom']).split('.'))) < tuple(map(int, version(value['version']).split('.'))), 'Upgrade baseline must be an older release')
     compiler = value['compiler']
     require(isinstance(compiler, dict) and set(compiler) == {'version', 'sha256'} and isinstance(compiler['version'], str) and compiler['version'].startswith('6.'), 'Invalid compiler record')
@@ -148,7 +159,7 @@ def attest(directory, smoke, v):
     manifest = release(v)
     result = bundle.parse_json(smoke.read_bytes())
     exe = directory / setup_name(v)
-    require(result.get('status') == 'passed' and result.get('checks') == sorted(CHECKS), 'Native installer lifecycle did not pass')
+    require(result.get('status') == 'passed' and result.get('checks') == checks(v), 'Native installer lifecycle did not pass')
     require(result.get('installerSha256') == bundle.digest(exe) and result.get('binarySha256') == portable(manifest)['binarySha256'], 'Smoke tested a different installer/payload')
     value = {
         'schemaVersion': 1, 'version': v, 'sourceRevision': manifest['sourceRevision'],

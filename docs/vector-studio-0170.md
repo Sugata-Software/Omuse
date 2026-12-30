@@ -1,10 +1,10 @@
-# Omuse 0.17.0 vector design guide
+# Omuse 0.17.1 vector design guide
 
 Design a logo, apply it to several artboards and export a matching set. Keep a separate copy of older projects before saving new layouts and styles.
 
 ## Open Illustrator artwork
 
-Choose **Open** and select the original `.ai` file. The local Poppler programs `pdfinfo`, `pdftotext` and `pdftocairo` must be on PATH. They are separate from the editor and installer. Illustrator's **Create PDF Compatible File** setting must have been enabled when saving. For a legacy or private-only file, use Illustrator to save a compatible copy or export SVG.
+Choose **Open** and select the original `.ai` file. Windows Setup 0.17.1 includes `pdfinfo`, `pdftotext` and `pdftocairo`. Linux and the portable ZIP use separate Poppler tools. For Windows 0.17.0, follow the [Poppler installation steps](windows-installer.md#open-illustrator-and-pdf-files) and reopen Omuse. Illustrator's **Create PDF Compatible File** setting must have been enabled when saving. For a legacy or private-only file, use Illustrator to save a compatible copy or export SVG.
 
 In **Artboards** (Shift+O), check each page. Layers marked **paths** contain editable vector objects. Double-click a shape to edit its nodes. **Pixels** identifies a rendered page when the artwork cannot be represented as supported paths. Keep the original for live type, native layers, links, effects, spot colours and profiles. Inspect the result before printing. Save edits as a new `.omuse` project. Export PDF or SVG to take the artwork back to Illustrator. Omuse does not write native AI files.
 
@@ -50,7 +50,7 @@ The integration fixtures in `rust/tests/boards.rs` use generated shapes, text, a
 
 ### Open a vector PDF
 
-Choose **Open** and select a PDF. Local Poppler tools (`pdfinfo` and `pdftocairo` on PATH) are optional and required for this import only. Each supported page becomes editable path artwork on an artboard. Use Shift+O to review the pages and save a new .omuse project. Keep the source PDF for live type and press data.
+Choose **Open** and select a PDF. This uses the same local Poppler tools as Illustrator import. Each supported page becomes editable path artwork on an artboard. Use Shift+O to review the pages and save a new .omuse project. Keep the source PDF for live type and press data.
 
 The importer accepts up to 32 pages and 64 MiB per source, with a combined 48 megapixel canvas limit at 144 DPI. It stops if it cannot represent a page, including unsupported embedded images or effects. Use outlined vector-only files. Imported paths do not retain live fonts, spot inks, profiles, forms or links. Review layout and colour before printing. PDF and SVG export work without Poppler.
 

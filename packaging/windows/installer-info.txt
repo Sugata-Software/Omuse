@@ -12,8 +12,10 @@ and recovery data.
 Photo editing, Camera RAW and the local subject-selection model are included.
 Local subject selection also needs Microsoft's Visual C++ Redistributable (x64).
 Video/GIF export needs FFmpeg. AI features use your separately connected provider.
-The setup guide explains these optional requirements. Setup does not download
-or install other software, change your PATH, or connect any accounts.
+Setup includes Poppler for PDF and PDF-compatible Illustrator files.
+It works offline and does not change PATH. Poppler is a separate program
+under the GNU GPL version 2 or later. See tools\poppler for source archives,
+licences and notices for the included tools and libraries.
 
 This Windows release is experimental and unsigned. Windows may display an
 unknown-publisher warning. Download only from Sugata-Software/Omuse on GitHub.

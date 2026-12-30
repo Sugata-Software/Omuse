@@ -29,7 +29,9 @@ WizardStyle=modern
 SetupIconFile=..\..\rust\assets\windows\omuse.ico
 UninstallDisplayIcon={app}\omuse.exe
 LicenseFile={#PayloadDir}\licenses\Omuse-MIT.txt
+#if FileExists(PayloadDir + "\tools\poppler\bin\pdftotext.exe")
 InfoBeforeFile=installer-info.txt
+#endif
 OutputDir={#OutputDir}
 OutputBaseFilename=omuse-{#AppVersion}-windows-x86_64-setup
 Compression=lzma2
@@ -46,7 +48,8 @@ VersionInfoDescription=Omuse Setup
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 
 [Files]
-Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "\tools\poppler\sources\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PayloadDir}\tools\poppler\sources\*.zst"; DestDir: "{app}\tools\poppler\sources"; Flags: ignoreversion nocompression skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\Omuse"; Filename: "{app}\omuse.exe"; WorkingDir: "{app}"

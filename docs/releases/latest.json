@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.17.0",
-  "tag": "v0.17.0",
-  "title": "Omuse 0.17.0 \u2014 One design, many artboards",
+  "version": "0.17.1",
+  "tag": "v0.17.1",
+  "title": "Omuse 0.17.1 \u2014 Open Illustrator files with Windows Setup",
   "date": "2026-12-30",
   "prerelease": true,
-  "sourceRevision": "cfdeb90cd01f2d4e9a7c8d81bf9e03b15145cb51",
-  "notes": "docs/releases/v0.17.0.md",
-  "validationRun": 52683436094
+  "sourceRevision": "f991f8a3e8e6cb6c5175df0faa36c4bfbbaabbb0",
+  "notes": "docs/releases/v0.17.1.md",
+  "validationRun": 52724789824
 }

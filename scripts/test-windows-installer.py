@@ -22,6 +22,41 @@ installer = load('windows-installer')
 fixtures = load('test-release-downloads')
 
 
+class BundledImportTools(unittest.TestCase):
+    def test_private_bundle_only_for_new_installers(self):
+        setup = Path(__file__).resolve().parents[1] / 'packaging/windows/omuse.iss'
+        self.assertNotIn('winget', setup.read_text().lower())
+        self.assertEqual(installer.checks('0.17.0'), sorted(installer.CHECKS))
+        self.assertIn('bundled-illustrator-import', installer.checks('0.17.1'))
+        self.assertIn('poppler-repair', installer.checks('0.18.0'))
+
+    def test_lock_includes_runtime_and_sources(self):
+        poppler = load('windows-poppler')
+        lock = json.loads(poppler.LOCK.read_bytes())
+        packages = lock['packages']
+        tools = {Path(f).name for e in packages.values() for f in e['files'] if f.endswith('.exe')}
+        self.assertEqual(tools, poppler.REQUIRED)
+        for key in ('poppler', 'poppler-data', 'cairo'):
+            self.assertRegex(packages[key]['sourceSha256'], r'^[a-f0-9]{64}$')
+
+    def test_corrupt_package_rejected_before_unpacking(self):
+        poppler = load('windows-poppler')
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'mingw-w64-test.pkg.tar.zst'
+            path.write_bytes(b'bad download')
+            with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+                poppler.fetch(path.parent, 'ucrt64', path.name, 'a' * 64)
+
+    def test_incomplete_bundle_is_never_installed(self):
+        poppler = load('windows-poppler')
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(poppler, 'assemble'):
+            payload = Path(folder) / 'payload'
+            payload.mkdir()
+            with self.assertRaisesRegex(ValueError, 'reviewed tree'):
+                poppler.stage(payload)
+            self.assertFalse((payload / 'tools').exists())
+
+
 class InstallerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
