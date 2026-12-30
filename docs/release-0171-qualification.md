@@ -22,3 +22,13 @@ was unchanged. A separate Linux check covered five files and 22 artboards.
 These checks do not cover all Illustrator features, physical Windows 10/11
 machines, SmartScreen or standard-user prompts. Linux and portable Windows
 users need external Poppler tools. See [import limits](vector-studio-0170.md).
+
+## Publication
+
+[Omuse 0.17.1](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.1)
+was published on 30 December 2026. The [source tag](https://github.com/Sugata-Software/Omuse/actions/runs/52748919699)
+matches the tested runtime. Anonymous downloads of all seven files from the
+[archive](https://github.com/Sugata-Software/Omuse/actions/runs/52749066526)
+and [installer](https://github.com/Sugata-Software/Omuse/actions/runs/52749328992)
+workflows matched the reviewed files byte for byte. All three downloads linked
+from [Sugata](https://sugata.com.au/#omuse) were verified on the Tape Edition.

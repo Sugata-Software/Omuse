@@ -11,7 +11,7 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
-## 0.17.1 — PDF and Illustrator import on Windows
+## Published 0.17.1 — PDF and Illustrator import on Windows
 
 [Release notes](releases/v0.17.1.md) · [Archive manifest](releases/downloads/v0.17.1.json) ·
 [Windows Setup receipt](releases/installers/v0.17.1.json) · [Qualification](release-0171-qualification.md)

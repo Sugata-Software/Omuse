@@ -29,9 +29,9 @@ Start with the [changelog](../../CHANGELOG.md) or
 ## Version numbers
 
 Omuse has its own sequence, beginning at **0.1.0**. Each release matches its
-Rust package version; the current release declaration is **0.17.0**. It does not
+Rust package version; the current release declaration is **0.17.1**. It does not
 inherit another editor's release numbers. This is a qualified source pre-release;
-the broader stable-release gates remain open. The [0.17.0 qualification](../release-0170-rc2-qualification.md)
+the broader stable-release gates remain open. The [0.17.1 qualification](../release-0171-qualification.md)
 records exact-source CI, reviewed packages and publication status; a release
 index entry alone does not establish that assets are publicly downloadable.
 
