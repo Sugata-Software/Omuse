@@ -1,6 +1,6 @@
-# Omuse 0.17.0 candidate guide
+# Omuse 0.17.0 vector design guide
 
-Vector design is the focus for this cycle. Photo and AI feature work is paused. The public version remains 0.16.0.
+Design a logo, apply it to several artboards and export a matching set. Keep a separate copy of older projects before saving new layouts and styles.
 
 ## Open Illustrator artwork
 

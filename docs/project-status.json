@@ -3,7 +3,7 @@
   "snapshotDate": "2026-12-30",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.16.0 was published on 30 December 2026 from 24d8877. All seven public files matched the reviewed builds. The Sugata Tape Edition links to all three packages. Windows x64 remains unsigned and experimental. Command search after held keys was slow on the software-rendered desktop.",
+  "releaseState": "Omuse 0.17.0 is the qualified pre-release for artboards, text and vector work. PDF-compatible Illustrator opening is experimental and requires external Poppler tools. Windows x64 remains unsigned and experimental. Omuse 0.16.0 was published on 30 December 2026 from 24d8877. All seven public files matched the reviewed builds. The Sugata Tape Edition links to all three packages. Windows x64 remains unsigned and experimental. Command search after held keys was slow on the software-rendered desktop.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -33,6 +33,12 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "0.17.0 · 30 December",
+      "value": "Qualified for pre-release",
+      "status": "locally-tested",
+      "detail": "Candidate cfdeb90 passed 2,011 Linux and 1,967 Windows application tests. The six-board job preserved card and A4 sizes. Five Illustrator files reopened with 20 editable boards and two rendered as pixels. See docs/release-0170-rc2-qualification.md."
+    },
     {
       "label": "Published · 30 December",
       "value": "0.16.0 · Keep the whole picture",
@@ -1396,6 +1402,41 @@
       "icon": "pen-tool",
       "summary": "Live type, shape and layout objects now support native branded design while preserving an explicit boundary around full illustration tooling.",
       "items": [
+        {
+          "id": "vector-0170-boards",
+          "name": "Artboards and design tools · 0.17.0",
+          "status": "locally-tested",
+          "current": "Arrange boards on one pasteboard, use physical units, move and copy layers, edit mixed type and link solid colours. Open supported SVGs as paths. Export by board or in batches, including multi-page RGB PDF with outlined type.",
+          "boundary": "On Linux the six-board project retained physical SVG and PDF sizes and exact 1×, 2× and 3× web dimensions. Direct type entry, paste, cancel and undo were exercised. Check fonts and print output separately. No CMYK separations or PDF/X.",
+          "evidence": [
+            "docs/vector-studio-0170.md",
+            "rust/tests/boards.rs",
+            "docs/vector-preflight-0170.md",
+            "docs/release-0170-rc2-qualification.md"
+          ],
+          "modules": [
+            "rust/src/boards.rs",
+            "rust/src/boards_ui.rs",
+            "rust/src/inline_text_ui.rs"
+          ]
+        },
+        {
+          "id": "vector-0170-pdf-investigation",
+          "name": "Illustrator and vector PDF opening",
+          "status": "experimental",
+          "current": "Open PDF-compatible .ai artwork as artboards at 144 DPI. Supported pages open as editable paths. Complex Illustrator pages can fall back to labelled pixels. Five files yielded 20 editable boards out of 22. Ordinary PDF import requires every page to be supported as paths.",
+          "boundary": "Experimental. Install pdfinfo and pdftocairo separately and add pdftotext for Illustrator. Limits include 32 pages, 64 MiB per source and 48 MP combined. Keep originals for native type, layers and effects. No private-only or legacy AI input or native AI output. Save as .omuse and exchange PDF or SVG.",
+          "evidence": [
+            "docs/vector-studio-0170.md",
+            "rust/tests/boards.rs",
+            "docs/release-0170-rc2-qualification.md",
+            "rust/examples/illustrator_proof.rs"
+          ],
+          "modules": [
+            "rust/src/pdf_import.rs",
+            "rust/src/vector_svg_scene.rs"
+          ]
+        },
         {
           "id": "design-live-type",
           "name": "Live text and rich typography",

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.16.0",
-  "tag": "v0.16.0",
-  "title": "Omuse 0.16.0 \u2014 Keep the whole picture",
+  "version": "0.17.0",
+  "tag": "v0.17.0",
+  "title": "Omuse 0.17.0 \u2014 One design, many artboards",
   "date": "2026-12-30",
   "prerelease": true,
-  "sourceRevision": "24d8877ad3474640fc5eaa3442667c55add22e6d",
-  "notes": "docs/releases/v0.16.0.md",
-  "validationRun": 52548648848
+  "sourceRevision": "cfdeb90cd01f2d4e9a7c8d81bf9e03b15145cb51",
+  "notes": "docs/releases/v0.17.0.md",
+  "validationRun": 52683436094
 }

@@ -1,12 +1,12 @@
 # Omuse user manual
 
 **Make, retouch and finish images on Linux.** This manual describes Omuse
-0.16.0 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
+0.17.0 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
 Photoshop exchange, retained layout, Create and optional AI workflows. Windows packages remain
 unsigned experimental with separate desktop and live AI limits. Start with a
 photo, keep an editable project, and export a copy when it is ready.
 
-[Fit a photo to the page](photo-framing.md) · [Studio tour](../studio-preview.md) · [Install on Linux](../install.md) · [Windows setup](../windows-installer.md) · [Remove objects](remove-objects.md) ·
+[Design with artboards and open Illustrator artwork](../vector-studio-0170.md) · [Fit a photo to the page](photo-framing.md) · [Studio tour](../studio-preview.md) · [Install on Linux](../install.md) · [Windows setup](../windows-installer.md) · [Remove objects](remove-objects.md) ·
 [Edit a photo](photo-editing.md) · [Create social content](create-content.md) ·
 [Ask Omuse](../ai-experience.md) · [All shortcuts](../keyboard-shortcuts.md)
 

@@ -1,12 +1,12 @@
 # Install Omuse on Windows
 
-**[Download Omuse 0.16.0 Setup](https://github.com/Sugata-Software/Omuse/releases/download/v0.16.0/omuse-0.16.0-windows-x86_64-setup.exe)**
-— 20.5 MB (20,465,305 bytes), Windows x64, unsigned experimental.
-[Checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.16.0/omuse-0.16.0-windows-x86_64-setup.exe.sha256) ·
-[Portable ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.16.0/omuse-0.16.0-windows-x86_64.zip)
+**[Download Omuse 0.17.0 Setup](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.0/omuse-0.17.0-windows-x86_64-setup.exe)**
+— 20.7 MB (20,676,226 bytes), Windows x64, unsigned experimental.
+[Checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.0/omuse-0.17.0-windows-x86_64-setup.exe.sha256) ·
+[Portable ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.0/omuse-0.17.0-windows-x86_64.zip)
 
-The 0.16.0 setup wizard passed all 14 automated native lifecycle checks on
-29 December 2026. Windows remains unsigned experimental.
+The 0.17.0 setup wizard passed all 14 automated native lifecycle checks on
+30 December 2026. Windows remains unsigned experimental.
 
 ## Setup experience
 
@@ -63,24 +63,26 @@ Installing or removing Omuse leaves the project format unchanged.
 
 ## Build and verification
 
-The installer wraps the [reviewed portable ZIP](releases/downloads/v0.16.0.json)
-from [runtime `24d8877ad3`](https://github.com/Sugata-Software/Omuse/commit/24d8877ad3474640fc5eaa3442667c55add22e6d). The build verifies
+The installer wraps the [reviewed portable ZIP](releases/downloads/v0.17.0.json)
+from [runtime `cfdeb90cd0`](https://github.com/Sugata-Software/Omuse/commit/cfdeb90cd01f2d4e9a7c8d81bf9e03b15145cb51). The build verifies
 the ZIP and its executable before compiling Setup with Inno Setup 6.7.1.
 
-[Windows run 52553948471](https://github.com/Sugata-Software/Omuse/actions/runs/52553948471) passed 14 lifecycle checks
-including upgrade from 0.15.0, repair, downgrade refusal and uninstall.
+[Windows run 52689185386](https://github.com/Sugata-Software/Omuse/actions/runs/52689185386) passed 14 lifecycle checks
+including upgrade from 0.16.0, repair, downgrade refusal and uninstall.
 The hosted desktop also passed 24 editor checks. Physical Windows 10/11,
 standard-user prompts, SmartScreen and live providers remain unqualified.
 
-The native Windows picker test listed and opened a PNG using **Browse files**.
+The native Windows picker test listed and opened PNG and PDF-compatible Illustrator files using **Browse files**.
 **Project folder** opened the folder selector separately.
 
-The [published Setup files](https://github.com/Sugata-Software/Omuse/actions/runs/52645535952)
-matched the reviewed installer, checksums and receipt after download.
-The [reviewed receipt](releases/installers/v0.16.0.json) records the
-20,465,305-byte Setup file and its SHA-256 digest
-`ab4d2c37d69ea371bf7728aed515eea36e50e27dc418c41209318e1895ebabda`. See the
-[previous installer receipt](releases/installers/v0.15.0.json) for 0.15.0.
+Illustrator import needs Poppler installed separately. Make sure
+`pdfinfo`, `pdftocairo` and `pdftotext` are on PATH before opening Omuse.
+See the [artboard guide](vector-studio-0170.md) for compatibility limits.
+
+The [reviewed receipt](releases/installers/v0.17.0.json) records the
+20,676,226-byte Setup file and its SHA-256 digest
+`0caa864e24255d96212fb5e723d0e4a850a54708b120f80e71b567456e2a33b1`. See the
+[previous installer receipt](releases/installers/v0.16.0.json) for 0.16.0.
 
 Publication is a separate, explicit step after reviewing the generated receipt
 under `docs/releases/installers/vX.Y.Z.json`. It adds the installer, its receipt
@@ -90,7 +92,7 @@ notes, tag or other assets.
 Local packaging on Windows with Inno Setup 6 and Python:
 
 ```powershell
-./scripts/package-windows-installer.ps1 -Version 0.16.0 -Output candidate
+./scripts/package-windows-installer.ps1 -Version 0.17.0 -Output candidate
 ```
 
 The builder downloads only the declared portable release; `-Archive PATH` uses

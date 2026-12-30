@@ -11,6 +11,11 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
+## 0.17.0 — One design, many artboards
+
+[Release notes](releases/v0.17.0.md) · [Archive manifest](releases/downloads/v0.17.0.json) ·
+[Windows Setup receipt](releases/installers/v0.17.0.json) · [Qualification](release-0170-rc2-qualification.md)
+
 ## Published 0.16.0 — Keep the whole picture
 
 [Release notes](releases/v0.16.0.md) · [Archive manifest](releases/downloads/v0.16.0.json) ·

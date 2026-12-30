@@ -6,6 +6,8 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+## [0.17.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.0) — 2026-12-30
+
 - Check every SVG and web PNG batch filename before exporting. A conflict names the existing file and leaves the batch untouched.
 
 - Open PDF-compatible Illustrator (.ai) files with optional Poppler. Supported artboards become editable paths and complex pages can fall back to labelled pixels. Save a separate Omuse master.
