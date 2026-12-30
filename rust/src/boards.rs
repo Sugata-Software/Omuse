@@ -679,8 +679,7 @@ pub fn batch(project: &mut Project, base: &Path, web: bool) -> Result<usize> {
         .file_stem()
         .context("Choose a filename prefix")?
         .to_string_lossy();
-    let mut pending = vec![];
-    let mut bytes = 0;
+    let mut plan = Vec::new();
     for (i, page) in project.page_summaries().into_iter().enumerate() {
         let label: String = page
             .name
@@ -688,7 +687,7 @@ pub fn batch(project: &mut Project, base: &Path, web: bool) -> Result<usize> {
             .take(40)
             .map(|c| if c.is_alphanumeric() { c } else { '-' })
             .collect();
-        let doc = project.page_document(&page.id)?;
+        let mut outputs = Vec::new();
         for scale in 1..=if web { 3 } else { 1 } {
             let ext = if web {
                 format!("@{scale}x.png")
@@ -696,6 +695,27 @@ pub fn batch(project: &mut Project, base: &Path, web: bool) -> Result<usize> {
                 ".svg".to_owned()
             };
             let path = base.with_file_name(format!("{stem}-{:02}-{label}{ext}", i + 1));
+            // Check every name before rendering. Even a dangling symlink
+            // occupies a name. Publication still uses atomic no-clobber links.
+            match std::fs::symlink_metadata(&path) {
+                Ok(_) => bail!(
+                    "{} already exists. Choose a new prefix or folder. No files exported.",
+                    path.file_name().unwrap_or_default().to_string_lossy()
+                ),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => {
+                    return Err(e).with_context(|| format!("Cannot check {}", path.display()));
+                }
+            }
+            outputs.push((scale, path));
+        }
+        plan.push((page.id, outputs));
+    }
+    let mut pending = Vec::new();
+    let mut bytes = 0;
+    for (id, outputs) in plan {
+        let doc = project.page_document(&id)?;
+        for (scale, path) in outputs {
             let data = if web {
                 web_png(doc, scale)?
             } else {

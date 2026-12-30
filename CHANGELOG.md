@@ -6,6 +6,8 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+- Check every SVG and web PNG batch filename before exporting. A conflict names the existing file and leaves the batch untouched.
+
 - Open PDF-compatible Illustrator (.ai) files with optional Poppler. Supported artboards become editable paths and complex pages can fall back to labelled pixels. Save a separate Omuse master.
 - Keep physical page sizes through SVG exchange, native save and artboard PDF export. Preserve pixel-only SVGs and the resolution of Omuse artboards.
 - Double-click inside letters to edit type and type directly into the editor. Generated layer labels follow wording changes while custom names stay intact.

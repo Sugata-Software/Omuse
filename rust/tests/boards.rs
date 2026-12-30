@@ -410,3 +410,33 @@ fn auto_named_text_tracks_wording_and_custom_names_survive() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn last_batch_name_conflict_leaves_no_earlier_exports() -> Result<()> {
+    let mut p = Project::new("Campaign", brand()?);
+    let first = p.active_page_id().to_string();
+    p.duplicate_page(&first)?;
+    for web in [false, true] {
+        let dir = tempfile::tempdir()?;
+        let base = dir.path().join("Launch");
+        let mut files = Vec::new();
+        boards::batch(&mut p, &base, web)?;
+        for entry in std::fs::read_dir(dir.path())? {
+            let path = entry?.path();
+            std::fs::remove_file(&path)?;
+            files.push(path);
+        }
+        assert_eq!(files.len(), if web { 6 } else { 2 });
+        files.sort();
+        let last = files.last().unwrap();
+        std::fs::write(last, b"keep")?;
+        let error = boards::batch(&mut p, &base, web).unwrap_err().to_string();
+        assert!(
+            error.contains(last.file_name().unwrap().to_str().unwrap()),
+            "{error}"
+        );
+        assert_eq!(std::fs::read_dir(dir.path())?.count(), 1);
+        assert_eq!(std::fs::read(last)?, b"keep");
+    }
+    Ok(())
+}

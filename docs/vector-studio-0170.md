@@ -28,7 +28,7 @@ Under **Styles**, save a named six-digit RGB swatch, choose the source fill in m
 
 Artboard export preserves explicit physical sizes in SVG and PDF. Reopening an Omuse artboard SVG restores its working DPI. A pixel-only SVG keeps pixel dimensions. Web PNGs at 1×, 2× and 3× use the working pixels independently of print size.
 
-**Artboards → Export** offers one SVG or PDF, an ordered multi-page PDF, numbered SVGs and PNG sets at 1×, 2× and 3×. For a batch, supply a filename prefix. Use a fresh destination. A collision during publication can leave earlier files in place, and the error reports how many were published.
+**Artboards → Export** offers one SVG or PDF, an ordered multi-page PDF, numbered SVGs and PNG sets at 1×, 2× and 3×. For a batch, supply a filename prefix. Omuse checks all names before rendering. If one already exists, choose a fresh prefix or folder. If another program creates a file during publication, the error reports how many were published. Existing files stay intact.
 
 Vector output preserves supported paths and converts text to outlines. Bitmap content remains embedded pixels. Advanced adjustments, masks and unsupported blending require a different export. PDF page dimensions use each board's DPI and pixel bounds. This is RGB output. Check print specifications with the printer before relying on it for CMYK, PDF/X, spot inks, bleed or crop marks. Save the native project for subsequent editing.
 
