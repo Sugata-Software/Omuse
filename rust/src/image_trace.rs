@@ -1287,6 +1287,7 @@ fn vector_object(index: usize, name: String, path: VectorPath, fill: [u8; 4]) ->
         fill_gradient: None,
         stroke_options: None,
         text_path: None,
+        guide_id: None,
         opacity: 1.0,
         visible: true,
         groups: Vec::new(),

@@ -1,4 +1,6 @@
 pub mod auto_layout;
+pub mod boards;
+pub mod pdf_import;
 pub mod creative_context;
 pub mod document;
 pub mod editor;

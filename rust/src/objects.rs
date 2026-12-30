@@ -74,6 +74,8 @@ pub struct RichTextRun {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font_size: Option<f32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tracking: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weight: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub italic: Option<bool>,
@@ -85,6 +87,7 @@ impl RichTextRun {
     fn has_override(&self) -> bool {
         self.font_name.is_some()
             || self.font_size.is_some()
+            || self.tracking.is_some()
             || self.weight.is_some()
             || self.italic.is_some()
             || self.color.is_some()
@@ -231,6 +234,12 @@ pub fn validate_text_style(style: &LiveTextStyle) -> Result<()> {
                 "Invalid rich text font name"
             );
         }
+        if let Some(tracking) = run.tracking {
+            ensure!(
+                tracking.is_finite() && (-100.0..=1000.0).contains(&tracking),
+                "Invalid character spacing"
+            );
+        }
         if let Some(size) = run.font_size {
             ensure!(
                 size.is_finite() && (1. ..=2_000.).contains(&size),
@@ -355,6 +364,7 @@ pub fn edit_text_content(
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RichTextPatch {
+    pub tracking: Option<f32>,
     pub font_name: Option<String>,
     pub font_size: Option<f32>,
     pub weight: Option<u16>,
@@ -366,12 +376,16 @@ impl RichTextPatch {
     fn is_empty(&self) -> bool {
         self.font_name.is_none()
             && self.font_size.is_none()
+            && self.tracking.is_none()
             && self.weight.is_none()
             && self.italic.is_none()
             && self.color.is_none()
     }
 
     fn apply_to(&self, run: &mut RichTextRun) {
+        if let Some(v) = self.tracking {
+            run.tracking = Some(v)
+        }
         if let Some(value) = &self.font_name {
             run.font_name = Some(value.clone());
         }
@@ -492,6 +506,7 @@ pub fn apply_rich_text_patch(
                 start,
                 end,
                 font_name: None,
+                tracking: None,
                 font_size: None,
                 weight: None,
                 italic: None,
@@ -526,6 +541,7 @@ pub fn apply_rich_text_patch(
 fn same_rich_style(left: &RichTextRun, right: &RichTextRun) -> bool {
     left.font_name == right.font_name
         && left.font_size == right.font_size
+        && left.tracking == right.tracking
         && left.weight == right.weight
         && left.italic == right.italic
         && left.color == right.color
@@ -1015,6 +1031,9 @@ fn set_cosmic_text<'a>(
         }
         if let Some(italic) = run.italic {
             attrs = attrs.style(if italic { Style::Italic } else { Style::Normal });
+        }
+        if let Some(spacing) = run.tracking {
+            attrs = attrs.letter_spacing(spacing / run.font_size.unwrap_or(style.size));
         }
         if let Some(run_color) = run.color {
             attrs = attrs.color(Color::rgba(
@@ -1819,6 +1838,7 @@ mod tests {
                 start: 0,
                 end: 4,
                 font_name: None,
+                tracking: None,
                 font_size: None,
                 weight: Some(900),
                 italic: None,
@@ -1828,6 +1848,7 @@ mod tests {
                 start: 5,
                 end: 9,
                 font_name: None,
+                tracking: None,
                 font_size: None,
                 weight: Some(200),
                 italic: Some(true),
@@ -1867,6 +1888,7 @@ mod tests {
             start: 1,
             end: 2,
             font_name: None,
+            tracking: None,
             font_size: None,
             weight: Some(700),
             italic: None,
@@ -1895,6 +1917,7 @@ mod tests {
                 start: 0,
                 end: 3,
                 font_name: None,
+                tracking: None,
                 font_size: None,
                 weight: Some(600),
                 italic: None,
@@ -1904,6 +1927,7 @@ mod tests {
                 start: 2,
                 end: 5,
                 font_name: None,
+                tracking: None,
                 font_size: None,
                 weight: Some(300),
                 italic: None,
@@ -1944,4 +1968,58 @@ mod tests {
         set_text_content(&mut style, "Edited café");
         assert!(style.runs.is_empty());
     }
+}
+
+/// Outline the same shaped glyph runs that paint the live layer, including
+/// fallback fonts, bidirectional placement, wrapping and per-run colours.
+pub(crate) fn outlined_text_svg(s: &LiveTextStyle, w: u32, h: u32) -> Result<String> {
+    use cosmic_text::{Buffer, Command, Metrics};
+    use std::fmt::Write;
+    validate_text_style(s)?;
+    let leading = if s.leading > 0. {
+        s.leading
+    } else {
+        s.font_size * 1.2
+    };
+    let style = TextStyle {
+        family: s.font_name.clone(),
+        size: s.font_size,
+        color: [component(s.red), component(s.green), component(s.blue), 255],
+        x: 12.,
+        y: 12.,
+        tracking: s.tracking,
+        leading,
+        alignment: s.alignment,
+    };
+    TEXT_ENGINE.with(|engine| -> Result<_> {
+        let mut slot=engine.try_borrow_mut().context("Text renderer busy")?;
+        let engine=slot.get_or_insert_with(new_text_engine);
+        let mut buf=Buffer::new(&mut engine.fonts,Metrics::new(s.font_size,leading));
+        buf.set_size(Some((w as f32-12.).max(1.)),Some((h as f32-12.).max(1.)));
+        set_cosmic_text(&mut buf,&s.content,&style,&s.runs);
+        buf.shape_until_scroll(&mut engine.fonts,false);
+        let mut svg=String::new();
+        for run in buf.layout_runs(){
+            for glyph in run.glyphs {
+                if run.text.get(glyph.start..glyph.end).is_some_and(|v|v.trim().is_empty()){continue}
+                let g=glyph.physical((0.,run.line_y),1.);
+                let [r,gc,b,a]=glyph.color_opt.map(|c|c.as_rgba()).unwrap_or(style.color);
+                let commands=engine.cache.get_outline_commands(&mut engine.fonts,g.cache_key).context("This font has no vector outline for a glyph")?;
+                ensure!(!commands.is_empty() && glyph.glyph_id!=0,"Missing glyph outline");
+                write!(svg,"<path fill=\"#{r:02x}{gc:02x}{b:02x}\" fill-opacity=\"{}\" transform=\"translate({} {}) scale(1 -1)\" d=\"",a as f32/255.,12+g.x,12+g.y)?;
+                for cmd in commands {
+                    match cmd {
+                        Command::MoveTo(p)=>write!(svg,"M{} {}",p.x,p.y)?,
+                        Command::LineTo(p)=>write!(svg,"L{} {}",p.x,p.y)?,
+                        Command::QuadTo(p,q)=>write!(svg,"Q{} {} {} {}",p.x,p.y,q.x,q.y)?,
+                        Command::CurveTo(p,q,t)=>write!(svg,"C{} {} {} {} {} {}",p.x,p.y,q.x,q.y,t.x,t.y)?,
+                        Command::Close=>svg.push('Z'),
+                    }
+                }
+                svg.push_str("\"/>");
+                ensure!(svg.len()<=16*1024*1024,"Text outlines exceed 16 MiB");
+            }
+        }
+        Ok(svg)
+    })
 }

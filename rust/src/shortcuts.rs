@@ -191,6 +191,9 @@ define_commands! {
     command!("resize-image", "Resize image", "ctrl-alt-i", "Image", "dimensions resample scale resolution", "Resize the image and all of its content.");
     command!("resize", "Resize canvas", "ctrl-alt-c", "Image", "dimensions crop extend anchor", "Change the canvas bounds without scaling content.");
     command!("crop", "Crop canvas", "c", "Image", "trim selection canvas ratio square portrait social", "Preview a movable crop with photo and social ratios. Enter applies; Escape cancels. Outside pixels are retained.");
+    command!("artboards", "Artboards", "shift-o", "Image", "pasteboard units rulers pages brand swatches typography", "Arrange, size, style and export artboards.");
+    command!("outline-type", "Create outlines", "", "Layer", "text to curves shape path vector", "Convert selected live type or shape into editable vector paths.");
+    command!("export-artboard-pdf", "Export vector PDF", "", "File", "print pages artboards", "Export all artboards with vector paths and outlined text.");
     command!("expand-artwork", "Expand canvas to artwork", "", "Image", "fit photo image whole layer uncrop reveal", "Grow the canvas to include visible layer bounds without scaling the artwork.");
     command!("trim", "Trim canvas", "", "Image", "remove transparent border", "Trim canvas edges using chosen criteria.");
     command!("invert", "Invert pixels", "ctrl-i", "Image", "negative adjustment", "Invert selected pixels or the active mask.");
@@ -751,7 +754,8 @@ fn canonical_chord(id: &str, chord: &str) -> Result<String> {
 }
 
 fn allows_plain_key(id: &str) -> bool {
-    id.starts_with("tool-")
+    id == "artboards"
+        || id.starts_with("tool-")
         || id.starts_with("brush-")
         || matches!(
             id,

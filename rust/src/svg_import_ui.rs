@@ -313,6 +313,31 @@ mod tests {
     }
 
     #[gpui_kit::test]
+    fn normal_open_prefers_editable_svg(cx: &mut TestAppContext) {
+        cx.update(crate::init_test_theme);
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("editable.svg");
+        let src = "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='60'><rect width='80' height='60' fill='red'/></svg>";
+        std::fs::write(&path, src).unwrap();
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            let mut view = EditorView::new(None, window, cx);
+            view.recovery = Recovery::at(temp.path().join("recovery"));
+            view.dialog = Dialog::Open;
+            view
+        });
+        view.update_in(cx, |view, w, cx| {
+            view.open_photo_background(path.clone(), false, w, cx)
+        });
+        cx.run_until_parked();
+        view.read_with(cx, |view, _| {
+            assert!(view.dialog == Dialog::None, "{}", view.status);
+            assert!(view.editor.document.layers[0].vector_scene.is_some());
+            assert!(view.tool == Tool::Move);
+            assert!(view.path.is_none());
+        });
+        assert_eq!(std::fs::read_to_string(path).unwrap(), src);
+    }
+    #[gpui_kit::test]
     fn svg_open_chooses_dimensions_and_never_edits_the_source(cx: &mut TestAppContext) {
         cx.update(crate::init_test_theme);
         let temp = tempfile::tempdir().unwrap();
@@ -326,7 +351,7 @@ mod tests {
             view
         });
         view.update_in(cx, |view, window, cx| {
-            view.open_photo_background(path.clone(), false, window, cx)
+            view.begin_svg_import(path.clone(), false, window, cx)
         });
         cx.run_until_parked();
         view.update_in(cx, |view, window, cx| {
@@ -371,7 +396,7 @@ mod tests {
         });
         let before = view.read_with(cx, |view, _| view.pixels.clone());
         view.update_in(cx, |view, window, cx| {
-            view.open_photo_background(path.clone(), false, window, cx);
+            view.begin_svg_import(path.clone(), false, window, cx);
             assert!(view.cancel_photo_io());
             view.dialog = Dialog::None;
             view.dialog_generation += 1;

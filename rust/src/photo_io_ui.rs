@@ -55,7 +55,11 @@ impl EditorView {
     )> {
         let ((doc, project, pixels), stamp) = omuse::save_guard::read_consistent(path, || {
             anyhow::ensure!(!cancel.load(Ordering::Relaxed), "Open cancelled");
-            let (doc, project) = Self::open_content(path)?;
+            let (doc, project) = if omuse::pdf_import::matches(path) {
+                omuse::pdf_import::open(path, cancel)?
+            } else {
+                Self::open_content(path)?
+            };
             anyhow::ensure!(!cancel.load(Ordering::Relaxed), "Open cancelled");
             let pixels = raster::composite(&doc);
             anyhow::ensure!(!cancel.load(Ordering::Relaxed), "Open cancelled");
@@ -153,7 +157,7 @@ impl EditorView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if omuse::svg_import::matches(&path) {
+        if import && omuse::svg_import::matches(&path) {
             self.begin_svg_import(path, import, window, cx);
             return;
         }
@@ -178,10 +182,13 @@ impl EditorView {
             self.editor.revision(),
         );
         let placement = self.image_placement;
+        let pdf = !import && omuse::pdf_import::matches(&path);
+        let editable = (!import && svg_size.is_none() && omuse::svg_import::matches(&path))
+            .then(|| path.clone());
         self.status = if import {
             "Importing photograph…"
         } else {
-            "Opening photograph…"
+            "Opening document…"
         }
         .into();
         cx.spawn_in(window, async move |view, cx| {
@@ -209,6 +216,10 @@ impl EditorView {
                                 };
                                 (Some((doc, None, pixels, None)), None)
                             }
+                        } else if !import && omuse::svg_import::matches(&path) {
+                            let (doc,_) = omuse::save_guard::read_consistent(&path,||omuse::boards::open_svg(&path))?;
+                            let pixels = raster::composite(&doc);
+                            (Some((doc,None,pixels,None)),None)
                         } else if import {
                             let layer = document::import_image(&path)?;
                             (None, Some(layer))
@@ -228,7 +239,9 @@ impl EditorView {
                 match result {
                     Ok(((Some((doc, project, pixels, stamp)), None), path)) => {
                         this.last_import_compatibility = None;
-                        this.import_notes = omuse::import_report::conversion_notes(&doc);
+                        // Keep the full compatibility report available on the artwork.
+                        // Only interrupt ordinary Open for an actual conversion.
+                        this.import_notes = if editable.is_some() && doc.layers.iter().all(|l|l.metadata["psdConversions"].as_array().is_some_and(Vec::is_empty)){Vec::new()}else{omuse::import_report::conversion_notes(&doc)};
                         this.install_opened_content(doc, project);
                         this.live_stamp = stamp;
                         this.path = stamp.map(|_| path.components().collect());
@@ -243,7 +256,7 @@ impl EditorView {
                         this.pixels = pixels;
                         this.present_pixels(cx);
                         this.recovery.clear();
-                        this.status = this.photo_ready_status("Document opened");
+                        this.status = this.photo_ready_status(if pdf {"PDF opened · Shift+O for artboards"} else if editable.is_some(){"Editable SVG opened · A to edit nodes"}else{"Document opened"});
                     }
                     Ok(((None, Some(layer)), _)) => {
                         let mut report = Document::new(1, 1);
@@ -263,6 +276,11 @@ impl EditorView {
                     }
                     Ok(_) => unreachable!("photo worker returns exactly one result kind"),
                     Err(error) => {
+                        if let Some(source)=editable {
+                            this.begin_svg_import(source,false,window,cx);
+                            this.status=format!("Editable SVG unavailable · {error}. Choose a pixel size or cancel.");
+                            return;
+                        }
                         this.status =
                             format!("{} failed: {error}", if import { "Import" } else { "Open" });
                         cx.notify();

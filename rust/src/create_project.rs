@@ -126,6 +126,8 @@ pub struct BrandKit {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectMetadata {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub artboard_positions: BTreeMap<String, [i32; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shared_background_component_id: Option<String>,
     /// Disallow remote AI submission for this project while retaining all
@@ -644,6 +646,18 @@ impl Project {
 
     pub fn validate(&self) -> Result<()> {
         canonical_id(&self.id)?;
+        ensure!(
+            self.metadata.artboard_positions.len() <= MAX_PAGES
+                && self
+                    .metadata
+                    .artboard_positions
+                    .iter()
+                    .all(
+                        |(key, coordinates)| self.pages.iter().any(|page| &page.id == key)
+                            && coordinates.iter().all(|v| v.unsigned_abs() <= 10_000_000)
+                    ),
+            "Invalid artboard position"
+        );
         ensure!(valid_label(&self.title, 2_048), "Invalid project title");
         ensure!(
             !self.pages.is_empty() && self.pages.len() <= MAX_PAGES,
@@ -1063,6 +1077,7 @@ impl Project {
         let source = self.source.clone();
         self.pages[index].load(source.as_ref())?;
         self.pages.remove(index);
+        self.metadata.artboard_positions.remove(id);
         if self.active_page_id == id {
             self.active_page_id = self.pages[index.min(self.pages.len() - 1)].id.clone();
         }

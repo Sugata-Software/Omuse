@@ -115,6 +115,7 @@ pub(crate) fn normalize_record(record: &mut Value, version: u64) -> Result<()> {
             start,
             end,
             font_name,
+            tracking: None,
             font_size: None,
             weight: None,
             italic: None,

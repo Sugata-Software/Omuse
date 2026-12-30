@@ -883,6 +883,7 @@ mod tests {
             start: 0,
             end: 5,
             font_name: None,
+            tracking: None,
             font_size: None,
             weight: None,
             italic: None,

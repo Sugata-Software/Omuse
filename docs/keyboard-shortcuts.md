@@ -1,6 +1,6 @@
 # Omuse keyboard shortcuts
 
-This reference is generated from Omuse's command catalog. Press **Ctrl+K** in the editor to search and run any of the 231 commands. 109 commands have a default shortcut; every unbound command remains searchable and executable.
+This reference is generated from Omuse's command catalog. Press **Ctrl+K** in the editor to search and run any of the 234 commands. 110 commands have a default shortcut; every unbound command remains searchable and executable.
 
 Open **Keyboard shortcuts** with **Ctrl+Alt+K** to assign, clear, or reset a binding. Custom bindings are stored per user. Omuse reserves **Super** for Omarchy and other Linux desktop shortcuts, and rejects Linux virtual-terminal chords such as Ctrl+Alt+F3.
 
@@ -44,6 +44,7 @@ Legacy default changes: Export moved from Ctrl+E to **Ctrl+Alt+Shift+S**, Create
 | Export conversion report | Unbound | Show what the last layered PSD, editable SVG or vector PDF export preserved, converted or excluded. |
 | Previous page | Alt+Page Up | Activate the previous page in a Create project. |
 | Next page | Alt+Page Down | Activate the next page in a Create project. |
+| Export vector PDF | Unbound | Export all artboards with vector paths and outlined text. |
 
 ## Edit
 
@@ -103,6 +104,7 @@ Legacy default changes: Export moved from Ctrl+E to **Ctrl+Alt+Shift+S**, Create
 | Select layer above | Alt+] | Select the adjacent layer above. |
 | Reorder layer down | Ctrl+[ | Move selected layers one step down. |
 | Reorder layer up | Ctrl+] | Move selected layers one step up. |
+| Create outlines | Unbound | Convert selected live type or shape into editable vector paths. |
 
 ## Mask
 
@@ -200,6 +202,7 @@ Legacy default changes: Export moved from Ctrl+E to **Ctrl+Alt+Shift+S**, Create
 | Resize image | Ctrl+Alt+I | Resize the image and all of its content. |
 | Resize canvas | Ctrl+Alt+C | Change the canvas bounds without scaling content. |
 | Crop canvas | C | Preview a movable crop with photo and social ratios. Enter applies; Escape cancels. Outside pixels are retained. |
+| Artboards | Shift+O | Arrange, size, style and export artboards. |
 | Expand canvas to artwork | Unbound | Grow the canvas to include visible layer bounds without scaling the artwork. |
 | Trim canvas | Unbound | Trim canvas edges using chosen criteria. |
 | Invert pixels | Ctrl+I | Invert selected pixels or the active mask. |

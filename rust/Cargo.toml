@@ -1,6 +1,6 @@
 [package]
 name = "omuse"
-version = "0.16.0"
+version = "0.17.0"
 edition = "2024"
 license = "MIT"
 
@@ -16,6 +16,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4", "serde"] }
 anyhow = "1"
+base64 = "0.22"
+pdf-writer = "=0.12.1"
 i_overlay = { version = "=1.9.4", default-features = false }
 kurbo = "=0.13.1"
 linesweeper = "=0.4.0"

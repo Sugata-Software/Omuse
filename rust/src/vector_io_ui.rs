@@ -561,7 +561,11 @@ impl EditorView {
         let artwork = match (|| -> Result<EditableSvg> {
             if self.vector_scene_active() {
                 self.update_vector_style(cx)?;
-                let scene = self.vector_draft.as_ref().unwrap().scene_snapshot()?;
+                let mut scene = self.vector_draft.as_ref().unwrap().scene_snapshot()?;
+                omuse::vector_scene::text::reflow_linked(
+                    &mut scene,
+                    &std::sync::atomic::AtomicBool::new(false),
+                )?;
                 vector_svg_scene::encode_scene(&scene)?;
                 Ok(EditableSvg::Scene(vector_svg_scene::ImportedScene {
                     scene,

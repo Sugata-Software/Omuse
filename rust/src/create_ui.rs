@@ -841,6 +841,9 @@ impl EditorView {
         self.transform_draft = None;
         self.distort_draft = None;
         self.guide_drag = None;
+        if prefers_move_tool(&doc) {
+            self.tool = Tool::Move;
+        }
         self.create.session = project.map(CreateSession::new);
         self.create.epoch = self.create.epoch.wrapping_add(1);
         self.editor = Editor::new(doc);
@@ -848,6 +851,9 @@ impl EditorView {
     pub(crate) fn open_content(
         path: &std::path::Path,
     ) -> anyhow::Result<(Document, Option<Project>)> {
+        if omuse::pdf_import::matches(path) {
+            return omuse::pdf_import::open(path, &AtomicBool::new(false));
+        }
         if path.join("project.json").is_file() {
             let mut project = Project::open(path)?;
             let doc = project.active_document()?.clone();
@@ -969,7 +975,7 @@ impl EditorView {
         cx.notify();
         Ok(())
     }
-    fn remove_create_page(&mut self, cx: &mut Context<Self>) -> anyhow::Result<()> {
+    pub(super) fn remove_create_page(&mut self, cx: &mut Context<Self>) -> anyhow::Result<()> {
         self.finish_interaction(cx);
         self.sync_create()?;
         let session = self.create.session.as_mut().unwrap();

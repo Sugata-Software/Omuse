@@ -127,6 +127,7 @@ pub(super) fn new_object(name: &str, path: VectorPath, color: [u8; 4]) -> Vector
         fill_gradient: None,
         stroke_options: None,
         text_path: None,
+        guide_id: None,
         opacity: 1.,
         visible: true,
         groups: Vec::new(),
@@ -518,6 +519,7 @@ impl EditorView {
         scene.preview_cancel = Some(cancel.clone());
         scene.running = true;
         let task = cx.background_executor().spawn(async move {
+            omuse::vector_scene::text::reflow_linked(&mut artwork, &cancel)?;
             // Coalesce rapid pointer/style changes. All expensive work stays off
             // the UI thread; the main canvas wireframe follows the pointer immediately.
             let pixels = omuse::vector_scene_preview::composite_at_scale(
@@ -820,11 +822,34 @@ impl EditorView {
                 ),
             );
         }
+        let mut combine = div().flex().flex_wrap().gap_1();
+        for (cmd, title) in [
+            ("vector-union", "Unite"),
+            ("vector-subtract", "Subtract"),
+            ("vector-intersect", "Intersect"),
+            ("vector-exclude", "Exclude"),
+            ("vector-divide", "Divide"),
+            ("vector-shape-builder", "Shape Builder"),
+        ] {
+            combine = combine.child(
+                button(cmd, title, ButtonVariant::Outline, cx)
+                    .disabled(self.busy || scene.selected_objects.len() < 2)
+                    .on_click(
+                        cx.listener(move |this, _, window, cx| this.command(cmd, window, cx)),
+                    ),
+            );
+        }
         div()
             .flex()
             .flex_col()
             .gap_2()
             .child(div().text_sm().child(label))
+            .child(div().text_xs().child(if scene.selected_objects.len() < 2 {
+                "Pathfinder · Shift-click two shapes"
+            } else {
+                "Pathfinder"
+            }))
+            .child(combine)
             .child(actions)
             .into_any_element()
     }
@@ -878,6 +903,8 @@ impl EditorView {
         self.busy = true;
         self.status = "Rendering vector artwork…".into();
         let task = cx.background_executor().spawn(async move {
+            let mut artwork = artwork;
+            omuse::vector_scene::text::reflow_linked(&mut artwork, &cancel)?;
             let pixels = artwork.render(&cancel)?;
             Ok::<_, anyhow::Error>((artwork, pixels))
         });

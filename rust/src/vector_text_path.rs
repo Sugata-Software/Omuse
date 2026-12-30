@@ -404,3 +404,41 @@ mod tests {
         );
     }
 }
+
+/// Runs on a disposable preview / commit snapshot, with the scene's transforms baked.
+pub fn reflow_linked(scene: &mut super::VectorScene, cancel: &AtomicBool) -> Result<()> {
+    if !scene.objects.iter().any(|o| o.guide_id.is_some()) {
+        return Ok(());
+    }
+    let by_id: std::collections::HashMap<_, _> = scene
+        .objects
+        .iter()
+        .enumerate()
+        .map(|(i, o)| (o.id.clone(), i))
+        .collect();
+    for i in 0..scene.objects.len() {
+        check_cancel(cancel)?;
+        let object = &scene.objects[i];
+        let Some(id) = object.guide_id.as_ref() else {
+            continue;
+        };
+        let Some(guide) = by_id
+            .get(id)
+            .map(|j| &scene.objects[*j])
+            .filter(|o| o.text_path.is_none())
+        else {
+            scene.objects[i].guide_id = None;
+            continue;
+        };
+        let Some(mut recipe) = object.text_path.clone() else {
+            scene.objects[i].guide_id = None;
+            continue;
+        };
+        let old = recipe.guide.clone();
+        recipe.set_world_guide(&guide.path)?;
+        if recipe.guide != old {
+            scene.objects[i] = update_object(object, &recipe, cancel)?;
+        }
+    }
+    scene.validate()
+}

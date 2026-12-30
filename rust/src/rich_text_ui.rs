@@ -271,6 +271,7 @@ impl EditorView {
         };
         Ok(RichTextPatch {
             font_name: (!font.is_empty()).then_some(font),
+            tracking: None,
             font_size: size,
             weight: Some(weight),
             italic: Some(italic),

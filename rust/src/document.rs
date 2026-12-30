@@ -597,6 +597,11 @@ pub fn open(path: &Path) -> Result<Document> {
         return crate::psd::open(path);
     }
     if !path.is_dir() {
+        if crate::svg_import::matches(path)
+            && let Ok(doc) = crate::boards::open_svg(path)
+        {
+            return Ok(doc);
+        }
         let layer = import_image(path)?;
         let image = layer.image.as_ref().unwrap();
         return Ok(Document {

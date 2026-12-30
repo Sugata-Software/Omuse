@@ -4744,9 +4744,10 @@ dependencies = [
 
 [[package]]
 name = "omuse"
-version = "0.16.0"
+version = "0.17.0"
 dependencies = [
  "anyhow",
+ "base64",
  "cosmic-text",
  "dirs 6.0.0",
  "dunce",
@@ -4760,6 +4761,7 @@ dependencies = [
  "lcms2-sys",
  "libloading",
  "linesweeper",
+ "pdf-writer",
  "photocraft-psd",
  "png 0.18.1",
  "resvg 0.46.0",

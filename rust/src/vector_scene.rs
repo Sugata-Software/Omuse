@@ -81,6 +81,9 @@ pub struct VectorObject {
     pub stroke_options: Option<StrokeOptions>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text_path: Option<TextOnPath>,
+    /// Guide in this artwork. The embedded recipe remains usable after deletion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guide_id: Option<String>,
     pub opacity: f32,
     pub visible: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -685,6 +688,7 @@ impl VectorObject {
             fill_gradient: None,
             stroke_options: None,
             text_path: None,
+            guide_id: None,
             opacity: 1.,
             visible: true,
             groups: Vec::new(),
@@ -796,6 +800,12 @@ impl VectorObject {
     }
 
     fn validate(&self) -> Result<()> {
+        if let Some(id) = &self.guide_id {
+            ensure!(
+                !id.is_empty() && id.len() <= 256 && id != &self.id,
+                "Invalid type guide"
+            );
+        }
         crate::svg_metadata::validate(&self.svg_metadata)?;
         ensure!(
             !self.id.is_empty() && self.id.len() <= MAX_OBJECT_ID_BYTES,

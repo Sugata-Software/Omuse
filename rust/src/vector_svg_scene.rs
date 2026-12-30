@@ -433,6 +433,11 @@ fn collect_nodes(
                 .pre_concat(clip.transform())
                 .pre_concat(path.abs_transform());
             let mut geometry = convert_path(path.data(), transform)?;
+            // Cairo can append an isolated move after closing a clip. It
+            // paints no area and is not a second open masking contour.
+            geometry
+                .subpaths
+                .retain(|sub| sub.closed || sub.anchors.len() != 1);
             geometry.fill_rule = path
                 .fill()
                 .map_or(FillRule::NonZero, |fill| match fill.rule() {
@@ -549,6 +554,7 @@ fn collect_nodes(
                         fill_gradient,
                         stroke_options,
                         text_path: None,
+                        guide_id: None,
                         opacity: object_opacity,
                         visible,
                         groups: ancestry.clone(),
@@ -769,6 +775,7 @@ fn expanded_stroke(
         fill_gradient: gradient,
         stroke_options: None,
         text_path: None,
+        guide_id: None,
         opacity,
         visible,
         groups: groups.to_vec(),

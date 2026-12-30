@@ -1,0 +1,187 @@
+//! Optional, all-or-nothing import of vector PDF pages using local Poppler.
+use crate::{boards, create_project::Project, model::Document, vector_svg_scene};
+use anyhow::{Context, Result, bail, ensure};
+use std::{
+    fs,
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    sync::atomic::{AtomicBool, Ordering},
+    time::{Duration, Instant},
+};
+
+pub fn matches(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("pdf"))
+        && !path.is_dir()
+}
+
+fn tool(name: &str) -> Result<PathBuf> {
+    let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+        .filter(|p| p.is_absolute())
+        .map(|dir| dir.join(&file))
+        .find(|p| p.is_file())
+        .with_context(|| format!("Install Poppler ({file}) to open vector PDF files"))
+}
+
+fn run(
+    mut command: Command,
+    out: &Path,
+    limit: u64,
+    cancel: &AtomicBool,
+    deadline: Instant,
+) -> Result<()> {
+    ensure!(!cancel.load(Ordering::Relaxed), "PDF import cancelled");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x08000000);
+    }
+    let mut child = command
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .env("LC_ALL", "C")
+        .spawn()?;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                ensure!(
+                    status.success(),
+                    "Poppler could not read the PDF. Check that it is valid and unlocked"
+                );
+                break;
+            }
+            Ok(None) => {}
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e.into());
+            }
+        }
+        if cancel.load(Ordering::Relaxed)
+            || Instant::now() >= deadline
+            || out.metadata().is_ok_and(|m| m.len() > limit)
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+            bail!("PDF import cancelled or exceeded the time or size limit");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    ensure!(
+        out.metadata()?.len() <= limit,
+        "Converted PDF page is too complex"
+    );
+    Ok(())
+}
+
+// Preserve the PDF's point dimensions to within half a working pixel at 144 DPI.
+// Cairo uses fractional point lengths, while Omuse requires whole pixel canvases.
+fn normalise(mut svg: String) -> Result<String> {
+    let start = svg.find("<svg ").context("Missing PDF artwork")?;
+    for name in ["width", "height"] {
+        let end = start + svg[start..].find('>').context("Invalid SVG root")?;
+        let key = format!(" {name}=\"");
+        let a = start
+            + svg[start..end]
+                .find(&key)
+                .context("Missing PDF page dimensions")?
+            + key.len();
+        let b = a + svg[a..end].find('"').context("Invalid PDF dimension")?;
+        let points = svg[a..b]
+            .strip_suffix("pt")
+            .context("Expected PDF points")?
+            .parse::<f64>()?;
+        let px = (points * 2.).round();
+        ensure!((1.0..=30000.).contains(&px), "Unsupported PDF page size");
+        svg.replace_range(a..b, &(px as u32).to_string());
+    }
+    Ok(svg)
+}
+
+pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Project>)> {
+    ensure!(!cancel.load(Ordering::Relaxed), "PDF import cancelled");
+    let scratch = tempfile::tempdir()?;
+    let input = scratch.path().join("input.pdf");
+    let mut src = fs::File::open(path)?;
+    let meta = src.metadata()?;
+    ensure!(
+        meta.is_file() && meta.len() <= 64 * 1024 * 1024,
+        "Choose a PDF up to 64 MiB"
+    );
+    let mut signature = [0; 5];
+    src.read_exact(&mut signature)?;
+    ensure!(&signature == b"%PDF-", "Invalid PDF signature");
+    let mut file = fs::File::create(&input)?;
+    file.write_all(&signature)?;
+    let copied = std::io::copy(&mut src.take(meta.len()), &mut file)?;
+    drop(file);
+    ensure!(copied + 5 == meta.len(), "PDF changed during import");
+    let deadline = Instant::now() + Duration::from_secs(45);
+    let info = scratch.path().join("info");
+    let mut cmd = Command::new(tool("pdfinfo")?);
+    cmd.arg(&input).stdout(fs::File::create(&info)?);
+    run(cmd, &info, 256 * 1024, cancel, deadline)?;
+    let n = String::from_utf8_lossy(&fs::read(info)?)
+        .lines()
+        .rev()
+        .find_map(|l| l.strip_prefix("Pages:")?.trim().parse::<u32>().ok())
+        .context("Missing PDF page count")?;
+    ensure!((1..=32).contains(&n), "Open a PDF of 1–32 pages");
+    let cairo = tool("pdftocairo")?;
+    let name = path.file_stem().and_then(|v| v.to_str()).unwrap_or("PDF");
+    let mut pages = Vec::new();
+    let mut pixels = 0u64;
+    for i in 1..=n {
+        let out = scratch.path().join(format!("page-{i}.svg"));
+        let mut cmd = Command::new(&cairo);
+        let page = i.to_string();
+        cmd.args(["-svg", "-f", &page, "-l", &page])
+            .arg(&input)
+            .arg(&out)
+            .stdout(Stdio::null());
+        run(cmd, &out, 4 * 1024 * 1024, cancel, deadline)?;
+        let svg = normalise(fs::read_to_string(&out)?)?;
+        let imported=vector_svg_scene::decode_scene_with_report(svg.as_bytes()).with_context(||format!("Page {i} cannot be preserved as editable paths. Export outlined vector artwork without embedded images or effects"))?;
+        pixels += u64::from(imported.scene.width) * u64::from(imported.scene.height);
+        ensure!(
+            pixels <= 48_000_000,
+            "PDF exceeds the combined 48 MP canvas limit"
+        );
+        let mut doc = boards::scene_document(path, imported, cancel)?;
+        doc.metadata["resolution"] = serde_json::json!(144);
+        let layer = &mut doc.layers[0];
+        layer.name = format!("PDF page {i}");
+        layer.metadata["psdConversions"].as_array_mut().unwrap().push(serde_json::json!(format!("PDF page {i} of {n} imported as paths at 144 DPI. Text is outlined. Check colours and layout before printing.")));
+        pages.push(doc);
+    }
+    let mut pages = pages.into_iter();
+    let first = pages.next().context("PDF contains no pages")?;
+    if n == 1 {
+        return Ok((first, None));
+    }
+    let mut project = Project::new(name, first);
+    for (i, d) in pages.enumerate() {
+        project.add_page(format!("Page {}", i + 2), d)?;
+    }
+    project.validate()?;
+    Ok((project.active_document()?.clone(), Some(project)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn normalises_only_canvas_units() {
+        let s = normalise(
+            r#"<svg width="255.118pt" height="155.906pt"><rect width="10pt"/></svg>"#.into(),
+        )
+        .unwrap();
+        assert_eq!(
+            s,
+            r#"<svg width="510" height="312"><rect width="10pt"/></svg>"#
+        );
+        assert!(normalise(r#"<svg width="nanpt" height="10pt"/>"#.into()).is_err());
+    }
+}

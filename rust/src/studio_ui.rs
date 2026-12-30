@@ -493,6 +493,17 @@ impl EditorView {
                 }));
             switcher = switcher.child(with_tooltip(item, label));
         }
+        if width >= 1280. {
+            switcher = switcher.child(
+                control_style::button(
+                    "workspace-boards",
+                    "Artboards",
+                    ButtonVariant::Secondary,
+                    cx,
+                )
+                .on_click(cx.listener(|this, _, window, cx| this.command("artboards", window, cx))),
+            );
+        }
         switcher
     }
 

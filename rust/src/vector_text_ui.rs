@@ -150,6 +150,7 @@ impl EditorView {
                 );
                 for index in &selected {
                     source.objects[*index].text_path = None;
+                    source.objects[*index].guide_id = None;
                 }
                 self.replace_scene_artwork(source, selected, window, cx)?;
                 self.status =
@@ -158,6 +159,7 @@ impl EditorView {
                 return Ok(());
             }
             let active = scene.active;
+            let mut replacement = None;
             let (target, recipe) = if action == "replace-guide" {
                 ensure!(
                     selected.len() == 2,
@@ -178,6 +180,7 @@ impl EditorView {
                 // settings typed while both objects were selected.
                 let mut recipe = self.vector_text_recipe(Some(base), base.guide.clone(), cx)?;
                 recipe.set_world_guide(&source.objects[guide].path)?;
+                replacement = Some(source.objects[guide].id.clone());
                 (Some(text), recipe)
             } else {
                 ensure!(selected.len() == 1, "Select a single curve or text object");
@@ -196,7 +199,7 @@ impl EditorView {
                 }
                 (base.map(|_| active), recipe)
             };
-            let object = target.map_or_else(
+            let mut object = target.map_or_else(
                 || {
                     let mut object = VectorObject::new(
                         format!(
@@ -208,10 +211,17 @@ impl EditorView {
                         None,
                     );
                     object.groups = source.objects[active].groups.clone();
+                    object.guide_id = Some(source.objects[active].id.clone());
                     object
                 },
                 |index| source.objects[index].clone(),
             );
+            if replacement.is_some() {
+                object.guide_id = replacement;
+            }
+            if action == "reverse" {
+                object.guide_id = None;
+            }
             let token = draft.cancel.clone();
             let task_token = token.clone();
             let task = cx.background_executor().spawn(async move {

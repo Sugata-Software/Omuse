@@ -6,6 +6,13 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+- Open supported vector PDFs as editable artboards with optional local Poppler. Save changes to a separate Omuse project.
+
+- Arrange artboards with Shift+O. Use rulers, physical units, smart guides, spacing hints and layer transfers across boards.
+- Open supported SVGs as editable artwork. Double-click text or vector layers with Move, combine selected shapes with Pathfinder and adjust type directly on the canvas.
+- Save type presets, link solid fills to project swatches, convert text and shapes to outlines and keep curved text attached to its guide.
+- Export individual artboards, multi-page vector PDFs, numbered SVGs and PNG sets at 1×, 2× and 3×. See the [vector design guide](docs/vector-studio-0170.md) for print and compatibility limits.
+
 ## [0.16.0](https://github.com/Sugata-Software/Omuse/releases/tag/v0.16.0) — 2026-12-30
 
 - Add as layer now offers **Expand canvas**, **Fit layer inside** and **Keep cropped**. Expand is the default. Canvas can recover oversized layers, and image export warns when visible layer bounds cross the canvas edge.

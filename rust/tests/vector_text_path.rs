@@ -299,3 +299,26 @@ fn unicode_shaping_retains_combining_marks_and_closes_single_line_limits() {
     // The fallback chain must report a missing glyph, not silently drop it.
     assert!(text::shape(&recipe("Missing \u{10FFFF}"), &cancel).is_err());
 }
+
+#[test]
+fn linked_type_tracks_curve_edits_and_survives_removed_guide() {
+    let r = recipe("Studio");
+    let mut t = object(&r);
+    let guide = VectorObject::new("Guide", r.guide.clone(), Some([1, 2, 3, 255]), None);
+    t.guide_id = Some(guide.id.clone());
+    let mut scene = VectorScene {
+        version: omuse::vector_scene::VECTOR_SCENE_TEXT_VERSION,
+        width: 512,
+        height: 300,
+        objects: vec![guide, t.clone()],
+    };
+    scene.objects[0].path.subpaths[0].anchors[0].position.y += 60.;
+    let cancel = AtomicBool::new(false);
+    text::reflow_linked(&mut scene, &cancel).unwrap();
+    assert_ne!(scene.objects[1].path, t.path);
+    let after = scene.objects[1].path.clone();
+    scene.objects.remove(0);
+    text::reflow_linked(&mut scene, &cancel).unwrap();
+    assert_eq!(scene.objects[0].path, after);
+    assert!(scene.objects[0].guide_id.is_none());
+}

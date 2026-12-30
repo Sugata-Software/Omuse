@@ -82,7 +82,35 @@ pub fn composite(
     );
     check_cancel(cancel)?;
 
-    let preview = crate::raster::composite(&candidate);
+    // An SVG opened as the only layer already has the final transparent
+    // canvas in its render cache. Skip the second full-canvas blend.
+    let preview = if let [layer] = candidate.layers.as_slice()
+        && layer.vector_scene.is_some()
+        && layer.visible
+        && layer.opacity == 1.
+        && candidate.background == [0; 4]
+        && layer.blend_mode.eq_ignore_ascii_case("normal")
+        && layer.scale_x == 1.
+        && layer.scale_y == 1.
+        && layer.rotation == 0.
+        && layer.offset_x == 0.
+        && layer.offset_y == 0.
+        && layer.mask.is_none()
+        && layer.metadata.as_object().is_some_and(|m| {
+            m.keys().all(|k| {
+                matches!(
+                    k.as_str(),
+                    "psdConversions" | crate::compatibility_report::METADATA_KEY
+                )
+            })
+        })
+        && let Some(image) = &layer.image
+        && image.dimensions() == (candidate.width, candidate.height)
+    {
+        image.to_image()
+    } else {
+        crate::raster::composite(&candidate)
+    };
     check_cancel(cancel)?;
     ensure!(
         preview.dimensions() == (candidate.width, candidate.height),

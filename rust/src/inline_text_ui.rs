@@ -394,3 +394,101 @@ impl EditorView {
         self.present_pixels(cx);
     }
 }
+
+impl EditorView {
+    pub(super) fn inline_format_bar(&self, cx: &mut Context<Self>) -> AnyElement {
+        let mut bar = div().flex().items_center().gap_1();
+        for (op, label) in [
+            ("bold", "B"),
+            ("italic", "I"),
+            ("smaller", "A−"),
+            ("larger", "A+"),
+            ("tight", "AV−"),
+            ("loose", "AV+"),
+        ] {
+            bar = bar.child(
+                control_style::button(
+                    SharedString::from(format!("inline-format-{op}")),
+                    label,
+                    ButtonVariant::Secondary,
+                    cx,
+                )
+                .h(px(26.))
+                .px(px(7.))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if let Err(error) = this.format_selection(op, window, cx) {
+                        this.status = error.to_string();
+                        cx.notify()
+                    }
+                })),
+            );
+        }
+        bar.into_any_element()
+    }
+    fn format_selection(
+        &mut self,
+        op: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<()> {
+        self.cancel_inline_font(window, cx);
+        self.sync_inline_text(cx)?;
+        let Some(d) = self.inline_text.as_mut() else {
+            return Ok(());
+        };
+        let sel = d.input.read(cx).selected_range();
+        let mut range = sel.clone();
+        if range.is_empty() {
+            if matches!(op, "tight" | "loose") && range.start > 0 {
+                range.start = d.style.content[..range.start]
+                    .char_indices()
+                    .next_back()
+                    .unwrap()
+                    .0;
+            } else {
+                range = 0..d.style.content.len()
+            }
+        }
+        anyhow::ensure!(!range.is_empty(), "Type some text first");
+        let run = d
+            .style
+            .runs
+            .iter()
+            .find(|r| r.start <= range.start && range.start < r.end);
+        let size = run.and_then(|r| r.font_size).unwrap_or(d.style.font_size);
+        let space = run.and_then(|r| r.tracking).unwrap_or(d.style.tracking);
+        let mut patch = objects::RichTextPatch::default();
+        match op {
+            "bold" => {
+                patch.weight = Some(if run.and_then(|r| r.weight).unwrap_or(400) >= 600 {
+                    400
+                } else {
+                    700
+                })
+            }
+            "italic" => patch.italic = Some(!run.and_then(|r| r.italic).unwrap_or(false)),
+            "larger" | "smaller" => {
+                patch.font_size =
+                    Some((size + if op == "larger" { 2. } else { -2. }).clamp(1., 2000.))
+            }
+            _ => {
+                patch.tracking =
+                    Some((space + if op == "tight" { -0.5 } else { 0.5 }).clamp(-100., 1000.))
+            }
+        }
+        let original = d.style.clone();
+        objects::apply_rich_text_patch(&mut d.style, range, patch)?;
+        d.history.push_back(original);
+        while d.history.len() > 32 {
+            d.history.pop_front();
+        }
+        d.last_selection = sel.clone();
+        d.input.update(cx, |input, cx| {
+            input.set_selected_range(sel, cx);
+            input.focus(window, cx)
+        });
+        self.schedule_inline_preview(cx);
+        cx.notify();
+        Ok(())
+    }
+}

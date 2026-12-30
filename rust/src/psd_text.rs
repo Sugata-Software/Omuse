@@ -279,6 +279,7 @@ pub(super) fn parse(data: &[u8]) -> Result<LiveTextStyle> {
             start: 0,
             end: style.content.len(),
             font_name: None,
+            tracking: None,
             font_size: None,
             weight: bold.then_some(700),
             italic: italic.then_some(true),

@@ -20,6 +20,8 @@ mod ai_ui;
 mod asset_ui;
 #[path = "auto_layout_ui.rs"]
 mod auto_layout_ui;
+#[path = "boards_ui.rs"]
+mod boards_ui;
 #[path = "camera_gesture_ui.rs"]
 mod camera_gesture_ui;
 #[path = "camera_preview_ui.rs"]
@@ -394,6 +396,7 @@ pub struct EditorView {
     inspector_visible: bool,
     sugata_swatches: bool,
     create: create_ui::CreateState,
+    boards: boards_ui::BoardState,
     ai: ai_ui::AiState,
     auto_layout_draft: Option<auto_layout_ui::AutoLayoutDraft>,
     product: product_ui::ProductUiState,
@@ -503,6 +506,8 @@ pub struct EditorView {
     editing_object: Option<String>,
     layer_selection: LayerSelection,
     transform_drag: Option<TransformDrag>,
+    alignment_lines: [Option<f32>; 2],
+    alignment_targets: Vec<[f32; 4]>,
     transform_original_box: Option<omuse::editor::LayerPlacement>,
     transform_draft: Option<omuse::editor::LayerPlacement>,
     distort_draft: Option<[CanvasPoint; 4]>,
@@ -850,6 +855,7 @@ impl EditorView {
         .detach();
         let recovery = Recovery::new();
         let recover = discover_recovery && recovery.available().is_some();
+        let vector_document = prefers_move_tool(&doc);
         let mut editor = Editor::new(doc);
         editor.brush.color = [122, 162, 247, 255];
         let camera_curve = cx.new(|_| {
@@ -981,10 +987,15 @@ impl EditorView {
             stroke_frame_generation: 0,
             focus,
             modal_focus: cx.focus_handle(),
-            tool: Tool::Brush,
+            tool: if vector_document {
+                Tool::Move
+            } else {
+                Tool::Brush
+            },
             inspector_tab: studio_ui::InspectorTab::Layers,
             inspector_visible: true,
             sugata_swatches: false,
+            boards: Default::default(),
             create: create_ui::CreateState::new(project, window, cx),
             ai: ai_ui::AiState::new(window, cx),
             auto_layout_draft: None,
@@ -1104,6 +1115,8 @@ impl EditorView {
                 primary: Some(initial_layer),
             },
             transform_drag: None,
+            alignment_lines: [None; 2],
+            alignment_targets: Vec::new(),
             transform_original_box: None,
             transform_draft: None,
             distort_draft: None,
@@ -1703,6 +1716,30 @@ impl EditorView {
                 .auto_select
                 .then(|| hit_layer_at(&self.editor, x, y))
                 .flatten();
+            if event.click_count == 2
+                && !event.modifiers.shift
+                && !event.modifiers.control
+                && let Some(id) = hit_layer_at(&self.editor, x, y)
+                && let Some(l) = self.editor.document.find_layer(&id)
+                && !l.locked
+            {
+                let is_text = objects::live_text(l).ok().flatten().is_some();
+                let vector = l.vector_scene.is_some();
+                if is_text || vector {
+                    self.layer_selection
+                        .click(id.clone(), SelectionAction::Replace);
+                    self.editor.active_layer = id.clone();
+                    if is_text {
+                        self.begin_inline_text(Some(id), (x, y), None, window, cx)
+                    } else {
+                        self.open_vector_scene(window, cx);
+                        if self.vector_scene_active() {
+                            self.vector_canvas_down(event, window, cx)
+                        }
+                    }
+                    return;
+                }
+            }
             let frontmost_unselected = hit_layer
                 .as_ref()
                 .is_some_and(|id| !self.layer_selection.ids.contains(id));
@@ -1783,6 +1820,22 @@ impl EditorView {
             self.transform_drag = TransformDrag::new(bounds, pointer, mode)
                 .and_then(|drag| drag.with_corners(corners));
             self.distort_draft = matches!(mode, DragMode::Distort(_)).then_some(corners);
+            self.alignment_lines = [None; 2];
+            self.alignment_targets.clear();
+            if mode == DragMode::Move && self.preferences.snapping && bounds.rotation == 0. {
+                let d = &self.editor.document;
+                self.alignment_targets
+                    .push([0., 0., d.width as f32, d.height as f32]);
+                self.alignment_targets.extend(
+                    d.layers
+                        .iter()
+                        .filter(|l| l.visible && !self.layer_selection.ids.contains(&l.id))
+                        .filter_map(|l| self.editor.layer_placement(&l.id))
+                        .filter(|p| p.rotation == 0.)
+                        .take(1024)
+                        .map(|p| [p.x, p.y, p.width, p.height]),
+                );
+            }
             self.transform_original_box = Some(bounds);
             self.transform_draft = Some(bounds);
             self.selection_box = None;
@@ -2172,14 +2225,37 @@ impl EditorView {
                 if matches!(drag.mode, DragMode::Distort(_)) {
                     self.distort_draft = drag.distorted_corners(pointer, event.modifiers.shift);
                 }
-                self.transform_draft = Some(drag.updated(
+                let mut draft = drag.updated(
                     pointer,
                     DragModifiers {
                         shift: event.modifiers.shift,
                         from_center: event.modifiers.alt,
                         lock_ratio: true,
                     },
-                ));
+                );
+                self.alignment_lines = [None; 2];
+                if !self.alignment_targets.is_empty()
+                    && !event.modifiers.alt
+                    && !event.modifiers.shift
+                {
+                    let (pos, lines, gaps) = omuse::boards::align_bounds(
+                        [draft.x, draft.y, draft.width, draft.height],
+                        &self.alignment_targets,
+                        5. / self.zoom,
+                    );
+                    draft.x = pos[0];
+                    draft.y = pos[1];
+                    self.alignment_lines = lines;
+                    self.status = if let Some(gap) = gaps.into_iter().flatten().next() {
+                        format!("Equal spacing · {gap:.1} px")
+                    } else {
+                        format!(
+                            "X {:.1}   Y {:.1}   ·   Alt to bypass smart guides",
+                            draft.x, draft.y
+                        )
+                    };
+                }
+                self.transform_draft = Some(draft);
                 cx.notify();
             }
             return;
@@ -4851,6 +4927,9 @@ impl EditorView {
                     self.changed(cx);
                 }
             }
+            "artboards" | "outline-type" | "export-artboard-pdf" => {
+                self.board_command(name, window, cx)
+            }
             "expand-artwork" => self.expand_artwork(cx),
             "trim" => {
                 self.dialog = Dialog::Trim;
@@ -6758,7 +6837,7 @@ impl EditorView {
             .box_size
             .map(|b| b.width * self.zoom)
             .unwrap_or(420.)
-            .clamp(220., width.max(220.) - 8.);
+            .clamp(310f32.min(width - 8.), width - 8.);
         let left = f32::from(bounds.origin.x)
             + ((width - self.editor.document.width as f32 * self.zoom) / 2.
                 + self.pan.0
@@ -6766,7 +6845,7 @@ impl EditorView {
                 .clamp(4., (width - editor_width - 4.).max(4.));
         // Keep the typing controls below the artwork instead of covering the
         // exact text/effects preview with a second, differently rendered font.
-        let top = f32::from(bounds.origin.y) + (height - 250.).max(4.);
+        let top = f32::from(bounds.origin.y) + (height - 288.).max(4.);
         let input = textarea("inline-text-input", &draft.input, window, cx)
             .debug_selector(|| "inline-text-input".into())
             .min_h(px(56.))
@@ -6838,6 +6917,7 @@ impl EditorView {
                             cx.listener(|this, _, window, cx| this.begin_inline_font(window, cx)),
                         ),
                     )
+                    .child(self.inline_format_bar(cx))
                     .child(
                         div()
                             .flex()
@@ -7036,7 +7116,7 @@ impl EditorView {
         };
         let distort = self.distort_draft;
         let show_rulers = self.preferences.rulers;
-        let guides: Vec<(bool, f32)> = if self.show_guides {
+        let mut guides: Vec<(bool, f32)> = if self.show_guides {
             self.editor
                 .guides()
                 .into_iter()
@@ -7053,6 +7133,13 @@ impl EditorView {
         } else {
             vec![]
         };
+        if self.transform_drag.is_some() {
+            for (axis, v) in self.alignment_lines.into_iter().enumerate() {
+                if let Some(n) = v {
+                    guides.push((axis == 0, n))
+                }
+            }
+        }
         div()
             .id("artwork")
             .debug_selector(|| "artwork".into())
@@ -9481,6 +9568,9 @@ impl EditorView {
 
 impl Render for EditorView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.boards.project.is_some() && self.dialog == Dialog::None {
+            return self.board_view(window, cx);
+        }
         self.discard_obsolete_lab(cx);
         self.validate_guided_mask_context(window, cx);
         self.validate_image_trace(cx);
@@ -9885,7 +9975,7 @@ impl Render for EditorView {
         if self.dialog != Dialog::None && !camera_workspace {
             root = root.child(self.dialog_view(window, cx));
         }
-        root
+        root.into_any_element()
     }
 }
 
@@ -9988,7 +10078,44 @@ fn snap_canvas_point(
     }
 }
 
+// Open illustrations and native designs with an immediately usable pointer.
+// An ordinary image or a newly-created blank document keeps its paint tool.
+fn prefers_move_tool(doc: &Document) -> bool {
+    doc.layers.iter().any(|layer| {
+        layer.visible
+            && (layer.vector_scene.is_some()
+                || objects::live_text(layer).ok().flatten().is_some()
+                || objects::live_shape(layer).ok().flatten().is_some())
+    })
+}
+
 fn hit_layer_at(editor: &Editor, x: f32, y: f32) -> Option<String> {
+    // Transparent margins of a large SVG or text frame should not steal
+    // clicks from visible artwork beneath. Retain the old bounds fallback
+    // so a transparent layer can still be positioned on an empty canvas.
+    fn painted(editor: &Editor, layers: &[Layer], x: f32, y: f32) -> Option<String> {
+        for l in layers.iter().rev().filter(|l| l.visible && l.opacity > 0.) {
+            if l.is_group() {
+                if let Some(id) = painted(editor, &l.children, x, y) {
+                    return Some(id);
+                }
+            } else if let Some(img) = &l.image
+                && let Some((u, v)) = editor.canvas_to_layer(&l.id, x, y)
+                && u >= 0.
+                && v >= 0.
+                && u < img.width() as f32
+                && v < img.height() as f32
+                && img.get_pixel(u as u32, v as u32)[3] > 0
+            {
+                return Some(l.id.clone());
+            }
+        }
+        None
+    }
+    if let Some(id) = painted(editor, &editor.document.layers, x, y) {
+        return Some(id);
+    }
+
     fn visit(editor: &Editor, layers: &[Layer], x: f32, y: f32) -> Option<String> {
         for layer in layers.iter().rev() {
             if !layer.visible || layer.opacity <= 0. {
