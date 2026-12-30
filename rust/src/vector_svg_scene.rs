@@ -53,6 +53,15 @@ pub fn import_scene_with_report(path: &Path) -> Result<ImportedScene> {
 }
 
 pub fn decode_scene_with_report(input: &[u8]) -> Result<ImportedScene> {
+    Ok(decode_with_viewport(input, false)?.0)
+}
+
+/// Document opening also needs the unrounded physical viewport. Embedded scenes
+/// retain their strict integer grid and cannot override their host's DPI.
+pub(crate) fn decode_with_viewport(
+    input: &[u8],
+    document: bool,
+) -> Result<(ImportedScene, Option<[f64; 3]>)> {
     ensure!(
         input.len() <= MAX_INPUT_BYTES,
         "Editable SVG input exceeds 4 MiB"
@@ -65,15 +74,55 @@ pub fn decode_scene_with_report(input: &[u8]) -> Result<ImportedScene> {
     let group_names = group_names(&normalized)?;
     let shape_ids = shape_ids(&normalized)?;
     let font_notices = Arc::new(Mutex::new(Vec::new()));
-    let options = if normalized.contains("<text ") {
+    let mut options = if normalized.contains("<text ") {
         text_options(font_notices.clone())
     } else {
         usvg::Options::default()
     };
+    let physical = if document {
+        let xml = roxmltree::Document::parse(text)?;
+        let root = xml.root_element();
+        ["width", "height"]
+            .iter()
+            .any(|key| {
+                root.attribute(*key).is_some_and(|v| {
+                    let v = v.trim().to_ascii_lowercase();
+                    ["mm", "cm", "in", "pt", "pc"]
+                        .iter()
+                        .any(|unit| v.ends_with(unit))
+                })
+            })
+            .then(|| {
+                root.attribute("data-omuse-dpi")
+                    .and_then(|v| v.parse::<f32>().ok())
+                    .filter(|d| (1.0..=9600.0).contains(d))
+                    .unwrap_or(96.0)
+            })
+    } else {
+        None
+    };
+    if let Some(dpi) = physical {
+        options.dpi = dpi;
+    }
     let tree =
         usvg::Tree::from_str(&normalized, &options).context("Cannot parse editable SVG scene")?;
-    let width = dimension(tree.size().width(), "width")?;
-    let height = dimension(tree.size().height(), "height")?;
+    let size = tree.size();
+    let viewport = physical.map(|dpi| {
+        [
+            size.width() as f64 * 72. / dpi as f64,
+            size.height() as f64 * 72. / dpi as f64,
+            dpi as f64,
+        ]
+    });
+    let grid = |n: f32| {
+        if physical.is_some() {
+            n.round().max(1.)
+        } else {
+            n
+        }
+    };
+    let width = dimension(grid(size.width()), "width")?;
+    let height = dimension(grid(size.height()), "height")?;
     let mut objects = Vec::new();
     let mut group_stack = Vec::new();
     let mut generated = 0usize;
@@ -136,7 +185,7 @@ pub fn decode_scene_with_report(input: &[u8]) -> Result<ImportedScene> {
         objects,
     };
     scene.validate()?;
-    Ok(ImportedScene { scene, warnings })
+    Ok((ImportedScene { scene, warnings }, viewport))
 }
 
 fn warning(warnings: &mut Vec<String>, message: String) {

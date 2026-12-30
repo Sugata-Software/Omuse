@@ -471,7 +471,7 @@ impl EditorView {
                             .spawn(async move {
                                 ensure!(!cancel.load(Ordering::Relaxed), "SVG import cancelled");
                                 ensure!(path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("svg")),
-                                    "Editable vector import supports .svg files. Export AI/PDF/EPS artwork to SVG first, or use Image Trace for a raster image.");
+                                    "Use Open for PDF-compatible Illustrator (.ai) files and PDFs. For this layer, choose an SVG.");
                                 let artwork = if scene {
                                     EditableSvg::Scene(vector_svg_scene::import_scene_with_report(
                                         &path,

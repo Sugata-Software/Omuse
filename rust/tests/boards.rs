@@ -222,6 +222,13 @@ fn investigate_editable_pdf_import() -> Result<()> {
     let ids = p.page_ids();
     boards::export(&mut p, &ids, &pdf)?;
     let before = std::fs::read(&pdf)?;
+    let ai = temp.path().join("Artwork.AI");
+    std::fs::write(&ai, &before)?;
+    let (first, boards) = omuse::pdf_import::open(&ai, &AtomicBool::new(false))?;
+    assert!(first.layers[0].name.contains("Illustrator"));
+    assert!(first.layers[0].vector_scene.is_some());
+    assert_eq!(boards.unwrap().page_ids().len(), 2);
+    assert_eq!(before, std::fs::read(&ai)?);
     let (doc, mut project) = omuse::pdf_import::open(&pdf, &AtomicBool::new(false))?;
     assert_eq!(doc.width, 400);
     assert_eq!(project.as_ref().unwrap().page_ids().len(), 2);
@@ -288,5 +295,118 @@ fn cairo_clip_retains_geometry_and_ignores_trailing_move() -> Result<()> {
     let pixels = scene.render(&AtomicBool::new(false))?;
     assert_eq!(pixels.get_pixel(10, 15)[3], 255);
     assert_eq!(pixels.get_pixel(65, 15)[3], 0);
+    Ok(())
+}
+
+#[test]
+fn svg_size_survives_native_save_and_two_vector_round_trips() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let file = dir.path().join("label.svg");
+    for (i, (width, height, mm)) in [
+        ("90mm", "55mm", [90., 55.]),
+        ("21cm", "29.7cm", [210., 297.]),
+        ("2in", "1in", [50.8, 25.4]),
+        ("144pt", "72pt", [50.8, 25.4]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        std::fs::write(
+            &file,
+            format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 540 280"><circle cx="270" cy="140" r="100" fill="#aa22dd"/></svg>"##
+            ),
+        )?;
+        let mut doc = boards::open_svg(&file)?;
+        let grid = (doc.width, doc.height);
+        let master = dir.path().join(format!("file{i}.omuse"));
+        document::save(&doc, &master)?;
+        doc = document::open(&master)?;
+        for _ in 0..2 {
+            assert!(doc.layers[0].vector_scene.is_some());
+            assert_eq!(grid, (doc.width, doc.height));
+            for (points, expected) in boards::page_points(&doc).into_iter().zip(mm) {
+                assert!((points * 25.4 / 72. - expected).abs() < 0.001);
+            }
+            let svg = boards::page_svg(&doc)?;
+            assert!(svg.contains("mm\"") && svg.contains("viewBox"));
+            std::fs::write(&file, svg)?;
+            doc = boards::open_svg(&file)?;
+        }
+        doc.width += 7;
+        assert_eq!(boards::page_points(&doc)[0], doc.width as f64 * 72. / 96.);
+    }
+    Ok(())
+}
+
+#[test]
+fn external_svg_preserves_pixel_only_and_high_resolution_views() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("screen.svg");
+    for attrs in [r#"width="72px" height="48px""#, r#"viewBox="0 0 72 48""#] {
+        std::fs::write(
+            &path,
+            format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" {attrs}><rect width="60" height="40"/></svg>"#
+            ),
+        )?;
+        let mut doc = boards::open_svg(&path)?;
+        assert_eq!((doc.width, doc.height), (72, 48));
+        assert!(!boards::page_svg(&doc)?.contains("mm\""));
+        doc.metadata["resolution"] = serde_json::json!(300);
+        let mut project = Project::new("Test", doc);
+        let base = dir.path().join(if attrs.starts_with('v') {
+            "view"
+        } else {
+            "pixels"
+        });
+        boards::batch(&mut project, &base, false)?;
+        let exported = base.with_file_name(format!(
+            "{}-01-Page-1.svg",
+            base.file_name().unwrap().to_str().unwrap()
+        ));
+        let again = boards::open_svg(&exported)?;
+        assert_eq!((again.width, again.height), (72, 48));
+        assert_eq!(raster::export_resolution(&again), 300.);
+        assert_eq!(
+            image::load_from_memory(&boards::web_png(&again, 3)?)?.width(),
+            216
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn illustrator_legacy_input_explains_conversion_and_stays_intact() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("Legacy.AI");
+    let input = b"%!PS-Adobe-3.0 EPSF-3.0";
+    std::fs::write(&path, input)?;
+    assert!(omuse::pdf_import::matches(&path));
+    let error = omuse::pdf_import::open(&path, &AtomicBool::new(false))
+        .err()
+        .unwrap();
+    assert!(error.to_string().contains("PDF Compatible"));
+    assert_eq!(std::fs::read(&path)?, input);
+    Ok(())
+}
+
+#[test]
+fn auto_named_text_tracks_wording_and_custom_names_survive() -> Result<()> {
+    for name in ["MUSE", "Wordmark"] {
+        let mut doc = brand()?;
+        doc.layers[1].name = name.to_string();
+        let id = doc.layers[1].id.clone();
+        let mut style = objects::live_text(&doc.layers[1])?.unwrap();
+        objects::set_text_content(&mut style, "New   wording");
+        let mut editor = omuse::editor::Editor::new(doc);
+        assert!(editor.set_live_text(&id, style)?);
+        assert_eq!(
+            editor.document.layers[1].name,
+            if name == "MUSE" { "New wording" } else { name }
+        );
+        assert!(editor.undo());
+        assert_eq!(editor.document.layers[1].name, name);
+    }
     Ok(())
 }

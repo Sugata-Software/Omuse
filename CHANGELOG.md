@@ -6,6 +6,10 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+- Open PDF-compatible Illustrator (.ai) files with optional Poppler. Supported artboards become editable paths and complex pages can fall back to labelled pixels. Save a separate Omuse master.
+- Keep physical page sizes through SVG exchange, native save and artboard PDF export. Preserve pixel-only SVGs and the resolution of Omuse artboards.
+- Double-click inside letters to edit type and type directly into the editor. Generated layer labels follow wording changes while custom names stay intact.
+
 - Open supported vector PDFs as editable artboards with optional local Poppler. Save changes to a separate Omuse project.
 
 - Arrange artboards with Shift+O. Use rulers, physical units, smart guides, spacing hints and layer transfers across boards.

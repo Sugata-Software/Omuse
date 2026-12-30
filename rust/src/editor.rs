@@ -2967,6 +2967,22 @@ impl Editor {
             .as_ref()
             .filter(|mask| mask.width() > 1 || mask.height() > 1)
             .and_then(|_| metadata_placement(&replacement, "maskPlacement").or(Some(old_place)));
+        // Follow wording only when the name still matches the generated label.
+        let label = |text: &str| {
+            text.split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .chars()
+                .take(40)
+                .collect::<String>()
+        };
+        if old
+            .as_ref()
+            .is_some_and(|t| label(&t.content) == layer.name)
+            && !style.content.trim().is_empty()
+        {
+            replacement.name = label(&style.content);
+        }
         crate::objects::set_live_text(&mut replacement, style)?;
         resize_placement_preserving_upper_left(&mut replacement, old_place)?;
         // Changing the source raster must not silently resize an implicitly placed

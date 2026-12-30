@@ -93,13 +93,19 @@ impl EditorView {
             .name;
         let doc = p.active_document()?;
         let dpi = omuse::raster::export_resolution(doc) as f32;
-        let size = |n: u32| {
-            format!("{:.4}", n as f32 / b.unit.factor(dpi))
+        let points = boards::page_points(doc);
+        let size = |axis: usize| {
+            let n = if b.unit == Unit::Px {
+                [doc.width, doc.height][axis] as f32
+            } else {
+                points[axis] as f32 * dpi / 72.
+            };
+            format!("{:.4}", n / b.unit.factor(dpi))
                 .trim_end_matches('0')
                 .trim_end_matches('.')
                 .to_string()
         };
-        let mut values = vec![name, size(doc.width), size(doc.height), dpi.to_string()];
+        let mut values = vec![name, size(0), size(1), dpi.to_string()];
         if b.fields.is_empty() {
             values.extend([
                 "Accent".to_string(),

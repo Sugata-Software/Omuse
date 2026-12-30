@@ -2,6 +2,12 @@
 
 Vector design is the focus for this cycle. Photo and AI feature work is paused. The public version remains 0.16.0.
 
+## Open Illustrator artwork
+
+Choose **Open** and select the original `.ai` file. The local Poppler programs `pdfinfo`, `pdftotext` and `pdftocairo` must be on PATH. They are separate from the editor and installer. Illustrator's **Create PDF Compatible File** setting must have been enabled when saving. For a legacy or private-only file, use Illustrator to save a compatible copy or export SVG.
+
+In **Artboards** (Shift+O), check each page. Layers marked **paths** contain editable vector objects. Double-click a shape to edit its nodes. **Pixels** identifies a rendered page when the artwork cannot be represented as supported paths. Keep the original for live type, native layers, links, effects, spot colours and profiles. Inspect the result before printing. Save edits as a new `.omuse` project. Export PDF or SVG to take the artwork back to Illustrator. Omuse does not write native AI files.
+
 ## Make a set of designs
 
 1. Open a supported SVG, or start with a blank document and choose Vector. With Move selected, double-click artwork to edit paths and double-click live type to change the wording. Shift-click shapes to combine them. Pathfinder offers Unite, Subtract, Intersect, Exclude and Divide. Use Shape Builder to work with regions.
@@ -20,6 +26,8 @@ Under **Styles**, save a named six-digit RGB swatch, choose the source fill in m
 
 ## Deliver files
 
+Artboard export preserves explicit physical sizes in SVG and PDF. Reopening an Omuse artboard SVG restores its working DPI. A pixel-only SVG keeps pixel dimensions. Web PNGs at 1×, 2× and 3× use the working pixels independently of print size.
+
 **Artboards → Export** offers one SVG or PDF, an ordered multi-page PDF, numbered SVGs and PNG sets at 1×, 2× and 3×. For a batch, supply a filename prefix. Use a fresh destination. A collision during publication can leave earlier files in place, and the error reports how many were published.
 
 Vector output preserves supported paths and converts text to outlines. Bitmap content remains embedded pixels. Advanced adjustments, masks and unsupported blending require a different export. PDF page dimensions use each board's DPI and pixel bounds. This is RGB output. Check print specifications with the printer before relying on it for CMYK, PDF/X, spot inks, bleed or crop marks. Save the native project for subsequent editing.
@@ -34,15 +42,11 @@ cargo run --locked --example vector_identity -- ./bloom-proof
 
 Open `bloom-proof/Bloom.omuse` and press **Shift+O**. The five boards contain a flower studio logo, two sides of a 90 × 55 mm card, a label and an A4 flyer. Double-click a board, then double-click a word to change it. Try updating the Poppy colour in Styles and check all five boards. The example also generates a PDF and separate SVGs. Its 127 DPI grid gives exactly five working pixels per millimetre.
 
-## Development checks and limits
+## Qualification and limits
 
-Across the 30 December Linux development builds, 675 distinct library checks, 102 desktop test cases and 37 integration checks passed. This total combines multiple runs by test name. A terminated run was reconciled against the test list and missing vector cases were run separately. Two ignored guided-mask tests, the full desktop suite and Windows are outside this count. Seven relevant desktop checks passed again after the last change to the initial selection tool. Release qualification is still pending.
+Smart guides snap the selected bounds as a group. Hold Alt during a move to bypass alignment to nearby objects and page edges.
 
-The Bloom example reopened with five boards and Move selected. The card read 90 × 55 mm. Poppler reported 255.118 × 155.906 points for both sides of the card and 595.276 × 841.89 points for the A4 flyer, with no embedded images across the five pages. The example also changes the shared Poppy swatch after reopen and verifies that all five boards respond.
-
-The Linux desktop exercise used a private 1920 × 1080 Wayland session. It covered an SVG logo, duplication, moving a board, recolouring one fill in one variant, exporting both pages through the file picker, entering node editing by double-click and exercising the inline type bar. Independent PDF rendering confirmed the two variants and no bitmap objects. A separate four-page generated fixture included an A4 page measuring 595.2 × 841.92 points.
-
-The integration fixtures in `rust/tests/boards.rs` use generated shapes, text, an SVG icon and a small raster trace. They exercise representative parts of the design jobs. They do not qualify real customer artwork, every desktop gesture or professional printing. The overview uses thumbnails and hands off to one full-resolution editor at a time. Detached objects outside all boards and native Illustrator files remain outside this implementation.
+The integration fixtures in `rust/tests/boards.rs` use generated shapes, text, an SVG icon and a small raster trace. They exercise representative parts of the design jobs. They do not qualify real customer artwork, every desktop gesture or professional printing. The overview uses thumbnails and hands off to one full-resolution editor at a time. Detached objects outside all boards and private Illustrator editing data remain outside this implementation.
 
 ### Open a vector PDF
 
@@ -57,5 +61,3 @@ cargo test --locked --features ui-test --test boards --test vector_text_path
 cargo test --locked --features ui-test --bin omuse -- boards_ui svg_import_ui inline_text
 cargo test --locked --features ui-test --test boards investigate_editable_pdf_import -- --ignored --nocapture
 ```
-
-Release work still includes a full build and regression pass on Linux and Windows, normal-size desktop checks on the final binaries, interaction latency measurements on large documents, additional real-world SVG and print proofs and installer qualification.

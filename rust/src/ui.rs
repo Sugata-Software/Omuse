@@ -1719,7 +1719,7 @@ impl EditorView {
             if event.click_count == 2
                 && !event.modifiers.shift
                 && !event.modifiers.control
-                && let Some(id) = hit_layer_at(&self.editor, x, y)
+                && let Some(id) = edit_layer_at(&self.editor, x, y)
                 && let Some(l) = self.editor.document.find_layer(&id)
                 && !l.locked
             {
@@ -6725,6 +6725,19 @@ impl EditorView {
         });
         let font_search = cx.new(|cx| InputState::new(window, cx).placeholder("Search fonts"));
         cx.observe(&font_search, |_, _, cx| cx.notify()).detach();
+        // Canvas focus can settle after the initiating mouse event. Restore
+        // the new input only while this exact draft is still being mounted.
+        let requested = input.entity_id();
+        cx.on_next_frame(window, move |this, window, cx| {
+            if let Some(draft) = this.inline_text.as_ref()
+                && draft.input.entity_id() == requested
+                && this.dialog == Dialog::None
+                && draft.font_edit.is_none()
+                && !draft.color.read(cx).is_open()
+            {
+                draft.input.update(cx, |input, cx| input.focus(window, cx));
+            }
+        });
         self.inline_text = Some(InlineTextDraft {
             layer,
             style,
@@ -9347,7 +9360,7 @@ impl EditorView {
                                 ),
                             );
                         }
-                        body=body.child(div().text_sm().text_color(t.secondary).child(match self.dialog{Dialog::Export=>"Standard export · 8-bit PNG, JPEG, WebP, TIFF or PSD. Use Print & colour for 16-bit output and an RGB profile.",Dialog::Save=>"Omuse project folder (.omuse). Layers and collection pages remain editable. The extension is added automatically.",Dialog::Open=>"Browse files for an image, or choose a project folder (.omuse or .comp).",_=>"The image will be added as a new layer."}));
+                        body=body.child(div().text_sm().text_color(t.secondary).child(match self.dialog{Dialog::Export=>"Standard export · 8-bit PNG, JPEG, WebP, TIFF or PSD. Use Print & colour for 16-bit output and an RGB profile.",Dialog::Save=>"Omuse project folder (.omuse). Layers and collection pages remain editable. The extension is added automatically.",Dialog::Open=>"Open an image, SVG, PDF or PDF-compatible Illustrator (.ai) file, or choose a project folder.",_=>"The image will be added as a new layer."}));
                     }
                 }
             }
@@ -10089,14 +10102,22 @@ fn prefers_move_tool(doc: &Document) -> bool {
     })
 }
 
+fn edit_layer_at(editor: &Editor, x: f32, y: f32) -> Option<String> {
+    // A letter's counter (e.g. O) belongs to the type when double-clicked.
+    // Use painted runs on both axes, never the entire transparent text frame.
+    find_hit(editor, x, y, true)
+}
 fn hit_layer_at(editor: &Editor, x: f32, y: f32) -> Option<String> {
+    find_hit(editor, x, y, false)
+}
+fn find_hit(editor: &Editor, x: f32, y: f32, editing: bool) -> Option<String> {
     // Transparent margins of a large SVG or text frame should not steal
     // clicks from visible artwork beneath. Retain the old bounds fallback
     // so a transparent layer can still be positioned on an empty canvas.
-    fn painted(editor: &Editor, layers: &[Layer], x: f32, y: f32) -> Option<String> {
+    fn painted(editor: &Editor, layers: &[Layer], x: f32, y: f32, editing: bool) -> Option<String> {
         for l in layers.iter().rev().filter(|l| l.visible && l.opacity > 0.) {
             if l.is_group() {
-                if let Some(id) = painted(editor, &l.children, x, y) {
+                if let Some(id) = painted(editor, &l.children, x, y, editing) {
                     return Some(id);
                 }
             } else if let Some(img) = &l.image
@@ -10105,14 +10126,24 @@ fn hit_layer_at(editor: &Editor, x: f32, y: f32) -> Option<String> {
                 && v >= 0.
                 && u < img.width() as f32
                 && v < img.height() as f32
-                && img.get_pixel(u as u32, v as u32)[3] > 0
+                && {
+                    let (a, b) = (u as u32, v as u32);
+                    let ink = |x, y| img.get_pixel(x, y)[3] > 0;
+                    ink(a, b)
+                        || (editing
+                            && objects::live_text(l).ok().flatten().is_some()
+                            && (a.saturating_sub(512)..a).any(|x| ink(x, b))
+                            && (a + 1..(a + 513).min(img.width())).any(|x| ink(x, b))
+                            && (b.saturating_sub(512)..b).any(|y| ink(a, y))
+                            && (b + 1..(b + 513).min(img.height())).any(|y| ink(a, y)))
+                }
             {
                 return Some(l.id.clone());
             }
         }
         None
     }
-    if let Some(id) = painted(editor, &editor.document.layers, x, y) {
+    if let Some(id) = painted(editor, &editor.document.layers, x, y, editing) {
         return Some(id);
     }
 

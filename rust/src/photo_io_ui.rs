@@ -183,6 +183,7 @@ impl EditorView {
         );
         let placement = self.image_placement;
         let pdf = !import && omuse::pdf_import::matches(&path);
+        let illustrator = pdf && omuse::pdf_import::illustrator(&path);
         let editable = (!import && svg_size.is_none() && omuse::svg_import::matches(&path))
             .then(|| path.clone());
         self.status = if import {
@@ -256,7 +257,7 @@ impl EditorView {
                         this.pixels = pixels;
                         this.present_pixels(cx);
                         this.recovery.clear();
-                        this.status = this.photo_ready_status(if pdf {"PDF opened · Shift+O for artboards"} else if editable.is_some(){"Editable SVG opened · A to edit nodes"}else{"Document opened"});
+                        this.status = this.photo_ready_status(if illustrator {"Illustrator PDF content · Shift+O for boards · Check paths and pixels before saving"}else if pdf {"PDF opened · Shift+O for artboards"} else if editable.is_some(){"Editable SVG opened · A to edit nodes"}else{"Document opened"});
                     }
                     Ok(((None, Some(layer)), _)) => {
                         let mut report = Document::new(1, 1);

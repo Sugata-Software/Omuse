@@ -130,11 +130,17 @@ fn bitmap(out: &mut String, img: &image::RgbaImage) -> Result<()> {
     out.push_str("\"/>");
     Ok(())
 }
-fn paint(out: &mut String, layers: &[Layer], alpha: f32, idx: &mut usize) -> Result<()> {
+fn paint(
+    out: &mut String,
+    layers: &[Layer],
+    alpha: f32,
+    idx: &mut usize,
+    canvas: (u32, u32),
+) -> Result<()> {
     for l in layers.iter().filter(|l| l.visible && l.opacity > 0.) {
         let opacity = alpha * l.opacity;
         if l.is_group() {
-            paint(out, &l.children, opacity, idx)?;
+            paint(out, &l.children, opacity, idx, canvas)?;
             continue;
         }
         let image = l.image.as_ref().context("Missing layer image")?;
@@ -142,17 +148,29 @@ fn paint(out: &mut String, layers: &[Layer], alpha: f32, idx: &mut usize) -> Res
         let (x, y) = (w as f32 / 2., h as f32 / 2.);
         *idx += 1;
         let id = *idx;
-        write!(
-            out,
-            "<g opacity=\"{opacity}\" transform=\"translate({} {}) rotate({}) scale({} {}) translate({} {})\"><clipPath id=\"bounds{id}\"><rect width=\"{w}\" height=\"{h}\"/></clipPath><g clip-path=\"url(#bounds{id})\">",
-            l.offset_x + x * l.scale_x.abs(),
-            l.offset_y + y * l.scale_y.abs(),
-            l.rotation,
-            l.scale_x,
-            l.scale_y,
-            -x,
-            -y
-        )?;
+        // The viewport already clips an untransformed full-page layer. A
+        // redundant clip on each pass eventually creates nested masks.
+        let full = (w, h) == canvas
+            && l.rotation == 0.
+            && l.scale_x == 1.
+            && l.scale_y == 1.
+            && l.offset_x == 0.
+            && l.offset_y == 0.;
+        if full {
+            write!(out, r#"<g opacity="{opacity}">"#)?;
+        } else {
+            write!(
+                out,
+                "<g opacity=\"{opacity}\" transform=\"translate({} {}) rotate({}) scale({} {}) translate({} {})\"><clipPath id=\"bounds{id}\"><rect width=\"{w}\" height=\"{h}\"/></clipPath><g clip-path=\"url(#bounds{id})\">",
+                l.offset_x + x * l.scale_x.abs(),
+                l.offset_y + y * l.scale_y.abs(),
+                l.rotation,
+                l.scale_x,
+                l.scale_y,
+                -x,
+                -y
+            )?;
+        }
         if let Some(scene) = &l.vector_scene {
             let svg = vector_svg_scene::encode_scene(scene)?;
             let inner = svg
@@ -176,12 +194,34 @@ fn paint(out: &mut String, layers: &[Layer], alpha: f32, idx: &mut usize) -> Res
         } else {
             bitmap(out, image)?
         }
-        out.push_str("</g></g>");
+        out.push_str(if full { "</g>" } else { "</g></g>" });
         ensure!(out.len() < 96 * 1024 * 1024, "Page exceeds 96 MiB");
     }
     Ok(())
 }
+/// Preserve subpixel page dimensions while the original grid is intact.
+pub fn page_points(doc: &Document) -> [f64; 2] {
+    let dpi = raster::export_resolution(doc);
+    let grid = [doc.width, doc.height];
+    let fallback = grid.map(|n| n as f64 * 72. / dpi);
+    if let Some(v) = doc.metadata.get("physicalViewport")
+        && v["grid"] == serde_json::json!(grid)
+        && v["dpi"].as_f64() == Some(dpi)
+        && let Ok(points) = serde_json::from_value::<[f64; 2]>(v["points"].clone())
+        && points
+            .iter()
+            .zip(grid)
+            .all(|(p, n)| *p > 0. && (*p * dpi / 72. - n as f64).abs() <= 0.501)
+    {
+        return points;
+    }
+    fallback
+}
+
 pub fn page_svg(doc: &Document) -> Result<String> {
+    render_svg(doc, true)
+}
+fn render_svg(doc: &Document, external: bool) -> Result<String> {
     ensure!(raster::validate(doc).is_empty(), "Invalid document");
     ensure!(
         doc.layers.iter().all(compatible),
@@ -189,8 +229,23 @@ pub fn page_svg(doc: &Document) -> Result<String> {
         doc.name
     );
     let (w, h) = (doc.width, doc.height);
+    let bounds = if external
+        && doc
+            .metadata
+            .get("resolution")
+            .and_then(|v| v.as_f64())
+            .is_some()
+    {
+        let [x, y] = page_points(doc).map(|n| n * 25.4 / 72.);
+        let dpi = raster::export_resolution(doc);
+        format!(
+            r#"width="{x:.8}mm" height="{y:.8}mm" viewBox="0 0 {w} {h}" data-omuse-dpi="{dpi}""#
+        )
+    } else {
+        format!(r#"width="{w}" height="{h}""#)
+    };
     let mut out = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"{w}\" height=\"{h}\">"
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" {bounds}>"#
     );
     let [r, g, b, a] = doc.background;
     if a != 0 {
@@ -200,7 +255,7 @@ pub fn page_svg(doc: &Document) -> Result<String> {
             a as f32 / 255.
         )?
     }
-    paint(&mut out, &doc.layers, 1., &mut 0)?;
+    paint(&mut out, &doc.layers, 1., &mut 0, (w, h))?;
     out.push_str("</svg>");
     Ok(out)
 }
@@ -219,10 +274,9 @@ pub fn pdf(project: &mut Project, ids: &[String]) -> Result<Vec<u8>> {
     pdf.catalog(catalog).pages(pages);
     for id in ids {
         let doc = project.page_document(id)?;
-        let dpi = raster::export_resolution(doc) as f32;
-        let (w, h) = (doc.width as f32 * 72. / dpi, doc.height as f32 * 72. / dpi);
+        let [w, h] = page_points(doc).map(|v| v as f32);
         ensure!(w.max(h) <= 14400., "Artboard exceeds 200 inches");
-        let svg = page_svg(doc).with_context(|| format!("Cannot export {}", doc.name))?;
+        let svg = render_svg(doc, false).with_context(|| format!("Cannot export {}", doc.name))?;
         let tree = svg2pdf::usvg::Tree::from_str(&svg, &Default::default())?;
         let (chunk, root) = svg2pdf::to_chunk(
             &tree,
@@ -274,8 +328,15 @@ pub fn export(project: &mut Project, ids: &[String], path: &Path) -> Result<()> 
 }
 
 pub fn open_svg(path: &Path) -> Result<Document> {
-    let imported = vector_svg_scene::import_scene_with_report(path)?;
-    scene_document(path, imported, &std::sync::atomic::AtomicBool::new(false))
+    let bytes = crate::vector_svg::read_bounded(path)?;
+    let (imported, viewport) = vector_svg_scene::decode_with_viewport(&bytes, true)?;
+    let mut doc = scene_document(path, imported, &std::sync::atomic::AtomicBool::new(false))?;
+    if let Some([w, h, dpi]) = viewport {
+        doc.metadata["resolution"] = serde_json::json!(dpi);
+        doc.metadata["physicalViewport"] =
+            serde_json::json!({"grid":[doc.width,doc.height],"dpi":dpi,"points":[w,h]});
+    }
+    Ok(doc)
 }
 pub(crate) fn scene_document(
     path: &Path,
@@ -293,7 +354,12 @@ pub(crate) fn scene_document(
         &imported.warnings,
     );
     if crate::pdf_import::matches(path) {
-        report.operation = "Editable PDF import".into();
+        report.operation = if crate::pdf_import::illustrator(path) {
+            "Illustrator PDF content import"
+        } else {
+            "Editable PDF import"
+        }
+        .into();
         report.converted[0] =
             "Each PDF page becomes an artboard at 144 DPI. Outlined text remains paths.".into();
         report.not_included = vec!["Live PDF text, links, annotations, embedded profiles and print-specific inks. Keep the original PDF.".into()];
@@ -596,7 +662,7 @@ pub fn web_png(doc: &Document, scale: u32) -> Result<Vec<u8>> {
         u64::from(w) * u64::from(h) <= 48_000_000,
         "Web export exceeds 48 megapixels"
     );
-    let svg = page_svg(doc)?;
+    let svg = render_svg(doc, false)?;
     let tree = resvg::usvg::Tree::from_str(&svg, &Default::default())?;
     let mut pixels = resvg::tiny_skia::Pixmap::new(w, h).context("Invalid export dimensions")?;
     resvg::render(
