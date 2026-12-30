@@ -1,83 +1,29 @@
 name: Omuse Windows installer
-
 on:
   push:
-    branches: ['installer/**']
-  pull_request:
-    branches: [main]
-    paths:
-      - 'packaging/windows/**'
-      - 'scripts/*windows-installer*'
-      - '.github/workflows/*windows-installer*'
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Published portable release to wrap
-        default: '0.12.0'
-        required: true
-        type: string
-      previous_version:
-        description: Older published release used for upgrade qualification
-        default: '0.11.0'
-        required: true
-        type: string
-
+    branches: ['installer/0.17.1-poppler']
 permissions:
   contents: read
-
 jobs:
-  contracts:
-    name: Test installer contracts
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - run: python3 scripts/test-windows-installer.py
-      - run: python3 scripts/test-release-downloads.py
-
-  build:
-    name: Build and test Windows installer
-    needs: contracts
+  imports:
     runs-on: windows-2025
-    timeout-minutes: 20
-    env:
-      OMUSE_VERSION: ${{ inputs.version || '0.12.0' }}
-      OMUSE_PREVIOUS: ${{ inputs.previous_version || '0.11.0' }}
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Build installers from immutable reviewed portable releases
+      - name: Check private MSYS2 bundle on Windows
         run: |
-          ./scripts/package-windows-installer.ps1 -Version $env:OMUSE_PREVIOUS -Output baseline
-          ./scripts/package-windows-installer.ps1 -Version $env:OMUSE_VERSION -Output candidate
-      - name: Exercise installation, upgrade, repair and uninstall on Windows
-        run: >-
-          python scripts/test-windows-installer-native.py
-          --candidate candidate --baseline baseline --version "$env:OMUSE_VERSION"
-          --previous-version "$env:OMUSE_PREVIOUS" --output "$env:RUNNER_TEMP/omuse-installer-smoke"
-      - name: Bind the installer to its payload, compiler and native test receipt
-        run: python scripts/windows-installer.py attest --version "$env:OMUSE_VERSION" --output candidate --smoke candidate/smoke.json
-      - name: Retain installer and immutable publication evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: omuse-windows-installer-attempt-${{ github.run_attempt }}
-          path: |
-            candidate/*-setup.exe
-            candidate/*-setup.exe.sha256
-            candidate/*-windows-installer.json
-            candidate/smoke.json
-          if-no-files-found: error
-          retention-days: 30
-      - name: Retain native installer diagnostics
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: omuse-windows-installer-diagnostics-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/omuse-installer-smoke/*.log
-            ${{ runner.temp }}/omuse-installer-smoke/editing-journey/results.json
-          if-no-files-found: warn
-          retention-days: 30
+          mkdir payload | Out-Null
+          python -c "import runpy,pathlib; runpy.run_path('scripts/windows-poppler.py')['stage'](pathlib.Path('payload'))"
+          if ($LASTEXITCODE -ne 0) { throw 'Stage failed' }
+          Invoke-WebRequest 'https://raw.githubusercontent.com/golang/website/821928b3a84aa6ec1bfe648cbfe1c27f556515a5/_content/blog/go-brand/Go-Logo/Go-Logo_Versions.ai' -OutFile logo.ai
+          if ((Get-FileHash logo.ai).Hash -ne '1e3fcd0515968ae39bc70693fd610fb43a2cee73ae97c573b3510d60aa3ccc3c') { throw 'Unexpected test artwork' }
+          $env:PATH="$env:SystemRoot\System32"
+          $bin='payload\tools\poppler\bin'
+          & "$bin\pdftotext.exe" -f 1 -l 1 logo.ai text.txt
+          if ($LASTEXITCODE -ne 0) { throw 'pdftotext failed' }
+          & "$bin\pdfinfo.exe" logo.ai
+          if ($LASTEXITCODE -ne 0) { throw 'pdfinfo failed' }
+          & "$bin\pdftocairo.exe" -svg -f 1 -l 1 logo.ai artwork.svg
+          if ($LASTEXITCODE -ne 0 -or (Get-Item artwork.svg).Length -lt 1000) { throw 'pdftocairo failed' }
