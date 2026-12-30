@@ -21,13 +21,76 @@ pub fn matches(path: &Path) -> bool {
         && !path.is_dir()
 }
 
+// The app may have been started before WinGet updated the user's PATH.
+// Only search absolute paths, never the document or working directory.
+fn find_tool(file: &str, paths: &std::ffi::OsStr, local: Option<&Path>) -> Option<PathBuf> {
+    let from_path = std::env::split_paths(paths)
+        .filter(|p| p.is_absolute())
+        .map(|dir| dir.join(file))
+        .find(|p| p.is_file());
+    if from_path.is_some() {
+        return from_path;
+    }
+    let winget = local.filter(|p| p.is_absolute())?.join("Microsoft/WinGet");
+    let link = winget.join("Links").join(file);
+    if link.is_file() {
+        return Some(link);
+    }
+    // Portable archives can be registered by bin directory instead of aliases.
+    let package =
+        winget.join("Packages/oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe");
+    fs::read_dir(package).ok()?.flatten().find_map(|entry| {
+        let name = entry.file_name();
+        let version = name.to_str()?.strip_prefix("poppler-")?;
+        if version.is_empty()
+            || !version
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b == b'.' || b == b'-')
+        {
+            return None;
+        }
+        let candidate = entry.path().join("Library/bin").join(file);
+        candidate.is_file().then_some(candidate)
+    })
+}
+
+// The installer keeps Poppler and its DLLs separate from Omuse's own
+// libraries. Never mix a damaged installation with unrelated tools on PATH.
+#[cfg(any(windows, test))]
+fn bundled_tool(exe: &Path, file: &str) -> Result<Option<PathBuf>> {
+    let root = exe
+        .parent()
+        .context("Missing application folder")?
+        .join("tools/poppler");
+    if !root.try_exists()? {
+        return Ok(None); // portable Omuse may still use a system Poppler
+    }
+    let path = root.join("bin").join(file);
+    ensure!(
+        path.is_file(),
+        "Omuse is missing {file}. Run Windows Setup again to repair PDF and Illustrator support."
+    );
+    Ok(Some(path))
+}
+
 fn tool(name: &str) -> Result<PathBuf> {
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
-        .filter(|p| p.is_absolute())
-        .map(|dir| dir.join(&file))
-        .find(|p| p.is_file())
-        .with_context(|| format!("Install Poppler ({file}) to open PDF and Illustrator files"))
+    #[cfg(windows)]
+    if let Some(path) = bundled_tool(&std::env::current_exe()?, &file)? {
+        return Ok(path);
+    }
+    let paths = std::env::var_os("PATH").unwrap_or_default();
+    #[cfg(windows)]
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    #[cfg(not(windows))]
+    let local: Option<PathBuf> = None;
+    find_tool(&file, &paths, local.as_deref()).with_context(|| {
+        if cfg!(windows) {
+            format!("Missing {file}. Install Omuse with Windows Setup or add Poppler to PATH for the portable ZIP.")
+        } else {
+            format!("Install Poppler ({file}) to open PDF and Illustrator files")
+        }
+    })
 }
 
 fn run(
@@ -272,6 +335,60 @@ pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Projec
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn installer_uses_its_own_poppler_or_requests_repair() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let app = tmp.path().join("Installed Omuse – café");
+        let exe = app.join("omuse.exe");
+        let bin = app.join("tools/poppler/bin");
+        assert_eq!(bundled_tool(&exe, "pdfinfo.exe")?, None);
+        fs::create_dir_all(&bin)?;
+        for name in ["pdftotext.exe", "pdfinfo.exe", "pdftocairo.exe"] {
+            assert!(
+                bundled_tool(&exe, name)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("repair")
+            );
+            fs::write(bin.join(name), [])?;
+            assert_eq!(bundled_tool(&exe, name)?, Some(bin.join(name)));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn poppler_lookup_handles_a_stale_windows_path() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let local = root.path().join("User Name/AppData/Local");
+        let winget = local.join("Microsoft/WinGet");
+        let package =
+            winget.join("Packages/oschwartz10612.Poppler_Microsoft.Winget.Source_8wekyb3d8bbwe");
+        let links = winget.join("Links");
+        let bin = package.join("poppler-26.09.0/Library/bin");
+        let manual = root.path().join("Portable tools");
+        let stale = std::ffi::OsStr::new("relative");
+        let paths = std::env::join_paths([&manual])?;
+        let other = package.join("poppler-backup/Library/bin");
+        for dir in [&bin, &links, &manual, &other] {
+            fs::create_dir_all(dir)?;
+        }
+        for file in ["pdftotext.exe", "pdfinfo.exe", "pdftocairo.exe"] {
+            fs::write(other.join(file), [])?;
+            assert_eq!(find_tool(file, stale, Some(&local)), None);
+            fs::write(bin.join(file), [])?;
+            assert_eq!(find_tool(file, stale, None), None);
+            assert_eq!(find_tool(file, stale, Some(&local)), Some(bin.join(file)));
+            fs::write(links.join(file), [])?;
+            assert_eq!(find_tool(file, stale, Some(&local)), Some(links.join(file)));
+            fs::write(manual.join(file), [])?;
+            assert_eq!(
+                find_tool(file, &paths, Some(&local)),
+                Some(manual.join(file))
+            );
+        }
+        Ok(())
+    }
+
     #[test]
     fn normalises_only_canvas_units() {
         let s = normalise(
