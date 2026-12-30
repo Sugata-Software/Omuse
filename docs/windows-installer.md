@@ -79,6 +79,8 @@ Illustrator import needs Poppler installed separately. Make sure
 `pdfinfo`, `pdftocairo` and `pdftotext` are on PATH before opening Omuse.
 See the [artboard guide](vector-studio-0170.md) for compatibility limits.
 
+The [published Setup files](https://github.com/Sugata-Software/Omuse/actions/runs/52691178548)
+matched the reviewed installer, checksums and receipt after download.
 The [reviewed receipt](releases/installers/v0.17.0.json) records the
 20,676,226-byte Setup file and its SHA-256 digest
 `0caa864e24255d96212fb5e723d0e4a850a54708b120f80e71b567456e2a33b1`. See the
@@ -105,7 +107,9 @@ registration.
 
 The [native Windows run](https://github.com/Sugata-Software/Omuse/actions/runs/38193823269)
 passed all 14 lifecycle checks, including fresh installs of both versions and
-0.10 to 0.11 upgrade. The [reviewed receipt](releases/installers/v0.11.0.json)
+0.10 to 0.11 upgrade. The [published Setup files](https://github.com/Sugata-Software/Omuse/actions/runs/52691178548)
+matched the reviewed installer, checksums and receipt after download.
+The [reviewed receipt](releases/installers/v0.11.0.json)
 records the 19,563,421-byte installer and exact compiler, payload and test hashes.
 [Publication run 38196166372](https://github.com/Sugata-Software/Omuse/actions/runs/38196166372)
 succeeded. Anonymous downloads of the installer, receipt and checksum file

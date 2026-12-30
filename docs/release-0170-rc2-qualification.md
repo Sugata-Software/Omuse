@@ -1,8 +1,17 @@
-# Omuse 0.17.0 RC2 qualification
+# Omuse 0.17.0 qualification
 
-**30 December 2026 · Qualified for the 0.17.0 pre-release.** Linux x86_64 is primary. Windows x64 remains
-experimental and unsigned. The [vector guide](vector-studio-0170.md)
-explains how to check imported artwork and preserve editable originals.
+[Omuse 0.17.0 — One design, many artboards](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.0)
+was published on 30 December 2026 as a Linux x86_64 pre-release.
+Windows x64 is experimental and unsigned.
+
+## Publication
+
+The [source publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52690898209)
+tagged the tested RC2 runtime. The [archive publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52690995181)
+and [Setup publisher](https://github.com/Sugata-Software/Omuse/actions/runs/52691178548)
+attached seven files. All seven public files matched the reviewed copies byte for byte.
+The [Sugata Tape Edition](https://sugata.com.au/#omuse) links to the three
+verified packages and the [vector guide](vector-studio-0170.md).
 
 ## Candidate and repeatable checks
 
@@ -85,7 +94,7 @@ explains how to check imported artwork and preserve editable originals.
   calibrated print, CMYK separations or PDF/X was tested. The six-board
   interactive sequence ran on Linux. Windows coverage was automated.
 
-## Staged file SHA-256 values
+## Published file SHA-256 values
 
 ```text
 12d879c59a45d9842805b99eed9f00c321c6877ad69717c8e741a28e04e2e899  omuse-0.17.0-SHA256SUMS

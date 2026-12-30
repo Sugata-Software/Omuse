@@ -3,7 +3,7 @@
   "snapshotDate": "2026-12-30",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.17.0 is the qualified pre-release for artboards, text and vector work. PDF-compatible Illustrator opening is experimental and requires external Poppler tools. Windows x64 remains unsigned and experimental. Omuse 0.16.0 was published on 30 December 2026 from 24d8877. All seven public files matched the reviewed builds. The Sugata Tape Edition links to all three packages. Windows x64 remains unsigned and experimental. Command search after held keys was slow on the software-rendered desktop.",
+  "releaseState": "Omuse 0.17.0 was published on 30 December 2026 from cfdeb90. All seven files match the reviewed packages. The Sugata Tape Edition links to Linux, Windows Setup and the portable ZIP. Illustrator opening requires PDF-compatible files and separate Poppler tools. Windows x64 is experimental and unsigned. Omuse 0.16.0 was published on 30 December 2026 from 24d8877. All seven public files matched the reviewed builds. The Sugata Tape Edition links to all three packages. Windows x64 remains unsigned and experimental. Command search after held keys was slow on the software-rendered desktop.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -34,10 +34,10 @@
   ],
   "releaseSnapshot": [
     {
-      "label": "0.17.0 · 30 December",
-      "value": "Qualified for pre-release",
+      "label": "Published · 30 December",
+      "value": "0.17.0 · One design, many artboards",
       "status": "locally-tested",
-      "detail": "Candidate cfdeb90 passed 2,011 Linux and 1,967 Windows application tests. The six-board job preserved card and A4 sizes. Five Illustrator files reopened with 20 editable boards and two rendered as pixels. See docs/release-0170-rc2-qualification.md."
+      "detail": "2,011 Linux and 1,967 Windows tests passed. The six-board job retained card and A4 sizes. Five Illustrator samples yielded 20 editable boards and two pixel boards. See docs/release-0170-rc2-qualification.md."
     },
     {
       "label": "Published · 30 December",
