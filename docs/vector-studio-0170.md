@@ -1,10 +1,10 @@
-# Omuse 0.17.2 vector design guide
+# Omuse 0.17.3 vector design guide
 
 Design a logo, apply it to several artboards and export a matching set. Keep a separate copy of older projects before saving new layouts and styles.
 
 ## Open Illustrator artwork
 
-Choose **Open** and select the original `.ai` file. Windows Setup 0.17.2 includes `pdfinfo`, `pdftotext` and `pdftocairo`. Linux and the portable ZIP use separate Poppler tools. For Windows 0.17.0, follow the [Poppler installation steps](windows-installer.md#open-illustrator-and-pdf-files) and reopen Omuse. Illustrator's **Create PDF Compatible File** setting must have been enabled when saving. For a legacy or private-only file, use Illustrator to save a compatible copy or export SVG.
+Choose **Open** and select the original `.ai` file. Windows Setup 0.17.3 includes `pdfinfo`, `pdftotext` and `pdftocairo`. Linux and the portable ZIP use separate Poppler tools. For Windows 0.17.0, follow the [Poppler installation steps](windows-installer.md#open-illustrator-and-pdf-files) and reopen Omuse. Illustrator's **Create PDF Compatible File** setting must have been enabled when saving. For a legacy or private-only file, use Illustrator to save a compatible copy or export SVG.
 
 In **Artboards** (Shift+O), check each page. Layers marked **paths** contain editable vector objects. Double-click a shape to edit its nodes. **Pixels** identifies a rendered page when the artwork cannot be represented as supported paths. Keep the original for live type, native layers, links, effects, spot colours and profiles. Inspect the result before printing. Save edits as a new `.omuse` project. Export PDF or SVG to take the artwork back to Illustrator. Omuse does not write native AI files.
 

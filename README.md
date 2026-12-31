@@ -15,7 +15,12 @@ reviewed Linux bundles are also available. Windows remains unsigned experimental
 
 **[Install on Linux](#linux)** · **[Download for Windows](#windows-experimental)**
 
-### [Omuse 0.17.2 — Open Illustrator collections and import individual artboards](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.2)
+### [Omuse 0.17.3 — Close documents and return to Welcome](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.3)
+
+Press **Ctrl+W** to close the current document or click **×** on any tab.
+After the last tab closes, choose **New document**, **Open document** or
+**Recent projects** on the Welcome screen. **Ctrl+Q** quits Omuse.
+[How saving works when you close](docs/user-guide/studio-014.md#close-a-document-or-quit-omuse).
 
 [Build a logo, card and flyer on one pasteboard](docs/vector-studio-0170.md).
 Press **Shift+O** to manage artboards. Link a colour across the set, edit
@@ -42,7 +47,7 @@ to restore a photograph, preview new lighting or transcribe a clip.
 [![Omuse Studio on Linux with the Aurora illustration and its sampled palette](docs/media/omuse-0.13-studio.png)](docs/studio-preview.md)
 
 [**Take the Studio tour**](docs/studio-preview.md) ·
-[Release notes](docs/releases/v0.17.2.md) ·
+[Release notes](docs/releases/v0.17.3.md) ·
 [Sample artwork](docs/media/aurora.svg) ·
 [Project overview](docs/project-guide.md)
 
@@ -51,9 +56,9 @@ Resaving in an earlier editor can discard artboard layout and style data.
 Conic gradients, retained Clean scan settings and adaptive detail require
 [project format 21](docs/project-format.md), which older versions cannot open.
 
-The [tested runtime](https://github.com/Sugata-Software/Omuse/commit/29511090cc976fba82b0b86851f40110ffc4a4e3) passed
-[Linux and Windows validation](https://github.com/Sugata-Software/Omuse/actions/runs/52880484765).
-See the [qualification record](docs/release-0172-qualification.md) for desktop checks,
+The [tested runtime](https://github.com/Sugata-Software/Omuse/commit/b5cd29bedf5fbbdca7742ec7df93651fe7565f87) passed
+[Linux and Windows validation](https://github.com/Sugata-Software/Omuse/actions/runs/52905055288).
+See the [qualification record](docs/release-0173-qualification.md) for desktop checks,
 upgrades and limits. Windows x64 remains unsigned and experimental.
 
 **[Read the user manual](docs/user-guide/README.md)** ·
@@ -119,16 +124,16 @@ if system packages need installing.
 Run the command as your normal desktop user; do not prefix it with `sudo`.
 The installer selects a pinned [tested source revision](docs/install.md#tested-source-channel),
 rather than automatically building every application change on `main`.
-The installer selects the **0.17.2** runtime. The Linux package passed
-[reinstall, rollback and profile checks](docs/release-0172-qualification.md).
+The installer selects the **0.17.3** runtime. The Linux package passed
+[reinstall, rollback and profile checks](docs/release-0173-qualification.md).
 
 The installer script itself is downloaded from `main`.
 
 **The current installer builds from source.** Allow time for the first build
 and about 12 GB of free disk space. Later installs reuse the build cache.
 For an already-built application, use the
-[reviewed Linux archive](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-linux-x86_64.tar.gz)
-and [checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-SHA256SUMS)
+[reviewed Linux archive](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.3/omuse-0.17.3-linux-x86_64.tar.gz)
+and [checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.3/omuse-0.17.3-SHA256SUMS)
 with the [archive installation guide](docs/downloadable-releases.md).
 The **39.5 MB** archive is tied to the reviewed build by its SHA-256 checksum. Camera RAW, subject selection and dependency notices stay together.
 The curl command uses the source-build path; you can
@@ -149,26 +154,26 @@ and troubleshooting.
 
 ### Windows (experimental)
 
-**[Download the Windows installer](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-windows-x86_64-setup.exe)** ·
-[Installer checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-windows-x86_64-setup.exe.sha256) ·
+**[Download the Windows installer](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.3/omuse-0.17.3-windows-x86_64-setup.exe)** ·
+[Installer checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.3/omuse-0.17.3-windows-x86_64-setup.exe.sha256) ·
 [Setup guide](docs/windows-installer.md)
 
 For **Windows 10/11 on Intel/AMD x64**. No Rust or Visual Studio required.
 
-1. Download and run **omuse-0.17.2-windows-x86_64-setup.exe** (**217.1 MB**).
+1. Download and run **omuse-0.17.3-windows-x86_64-setup.exe** (**217.1 MB**).
 2. Follow the setup wizard; add a desktop shortcut if you want one.
 3. Open **Omuse** from the Start menu.
 
 Setup installs for your account without requesting administrator rights. To
 update, save your work, close Omuse and run the newer installer. Uninstall through
 Windows **Settings → Apps**; projects, settings and recovery files are preserved.
-The [0.17.2 Setup workflow](https://github.com/Sugata-Software/Omuse/actions/runs/52883260934) passed
-17 lifecycle checks, including upgrade from 0.17.1, repair, downgrade refusal
+The [0.17.3 Setup workflow](https://github.com/Sugata-Software/Omuse/actions/runs/52907782163) passed
+17 lifecycle checks, including upgrade from 0.17.2, repair, downgrade refusal
 and uninstall with project and settings preservation. See the
 [Setup receipt](docs/windows-installer.md#build-and-verification).
 
-Prefer portable? [Download the complete ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-windows-x86_64.zip)
-([ZIP checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-SHA256SUMS)),
+Prefer portable? [Download the complete ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.3/omuse-0.17.3-windows-x86_64.zip)
+([ZIP checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.3/omuse-0.17.3-SHA256SUMS)),
 extract it into a new folder and run **omuse.exe** with **lib**, **models** and
 **licenses** beside it. Keep the previous complete folder when updating.
 The installer wraps the same reviewed portable application. Check the SHA-256 sums
@@ -187,7 +192,7 @@ Photo editing and Camera RAW are included. These features have extra requirement
 The Windows installer and ZIP are **experimental and unsigned**, so SmartScreen may show a
 warning. Live Windows AI generation/editing and clean-machine acceptance remain
 unqualified; detecting a signed-in CLI does not establish that an AI task works.
-Both 0.17.2 packages include their reviewed dependency notices. Optional
+Both 0.17.3 packages include their reviewed dependency notices. Optional
 EfficientSAM-Ti weights remain a separate explicit download.
 
 See the [Windows build notes](rust/README.md#build-on-windows-in-development) for

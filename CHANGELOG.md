@@ -6,6 +6,11 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+## [0.17.3](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.3) — 2026-12-31
+
+- Close a document with **Ctrl+W** or the **×** beside its tab. Closing the last document returns to Welcome, where you can start a new document, open a file or revisit recent projects.
+- **Ctrl+Q** and the window close button quit Omuse and ask about unsaved changes in each document.
+
 ## [0.17.2](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.2) — 2026-12-31
 
 ### Illustrator and PDF artwork

@@ -53,11 +53,19 @@ provider request.
 ## Keep projects open together
 
 Open the clock icon in the header for **Recent projects**. Choose **Open in
-tab** beside a saved project or **+ New tab** for a blank canvas. The tab
-strip appears with the second document. Use up to eight tabs, each with its
-own history, tool state and recovery. A dot marks unsaved changes. Close
-works on the active tab and prompts for unsaved work. The window closes
-when the last tab closes.
+tab** beside a saved project or **+ New tab** for a blank canvas. Use up to
+eight tabs, each with its own history, tools and recovery. A dot marks
+unsaved changes.
+
+### Close a document or quit Omuse
+
+In 0.17.3, press **Ctrl+W** to close the active document or click
+the **×** beside a tab name. Closing the last document returns to Welcome.
+Choose **New document**, **Open document** or **Recent projects** to continue.
+
+**Ctrl+Q** or the window close button quits Omuse. For each document with
+unsaved changes, choose **Save**, **Discard changes** or **Cancel**.
+Cancel stops at that document. Tabs already closed stay closed.
 
 New saves up to 16 MP include a small PNG cover in the project folder.
 Collections use the active page. Older files may have no cover until saved

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.17.2",
-  "tag": "v0.17.2",
-  "title": "Omuse 0.17.2 \u2014 Open Illustrator collections and import individual artboards",
+  "version": "0.17.3",
+  "tag": "v0.17.3",
+  "title": "Omuse 0.17.3 \u2014 Close documents and return to Welcome",
   "date": "2026-12-31",
   "prerelease": true,
-  "sourceRevision": "29511090cc976fba82b0b86851f40110ffc4a4e3",
-  "notes": "docs/releases/v0.17.2.md",
-  "validationRun": 52880484765
+  "sourceRevision": "b5cd29bedf5fbbdca7742ec7df93651fe7565f87",
+  "notes": "docs/releases/v0.17.3.md",
+  "validationRun": 52905055288
 }

@@ -1,7 +1,7 @@
 # Omuse user manual
 
 **Make, retouch and finish images on Linux.** This manual describes Omuse
-0.17.2 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
+0.17.3 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
 Photoshop exchange, retained layout, Create and optional AI workflows. Windows packages remain
 unsigned experimental with separate desktop and live AI limits. Start with a
 photo, keep an editable project, and export a copy when it is ready.
@@ -34,6 +34,7 @@ inspect the result before keeping it. NASA / Eileen Collins, public domain.
 [Capture details and credit](../releases/images/v0.9.0/README.md).*
 
 [Studio tools and local AI](studio-014.md) covers looks, local AI, tabs, subtitles and merging.
+[Close a document or quit Omuse](studio-014.md#close-a-document-or-quit-omuse) explains Ctrl+W, Ctrl+Q and the Welcome screen.
 
 See [Photo, Vector and Create in 0.15.0](studio-015.md).
 

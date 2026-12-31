@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-12-30",
+  "snapshotDate": "2026-12-31",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.17.2 is published. Seven public assets match the reviewed builds. The Sugata Tape Edition links to the verified downloads. Open PDF-compatible Illustrator collections or import a numbered artboard. Windows Setup includes Poppler. Windows x64 is experimental and unsigned.",
+  "releaseState": "Omuse 0.17.3 is qualified for pre-release. Close a tab with Ctrl+W or ×. Quit with Ctrl+Q. Windows x64 remains experimental and unsigned.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -33,6 +33,12 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "Qualified · 31 December",
+      "value": "0.17.3 · Close documents and return to Welcome",
+      "status": "locally-tested",
+      "detail": "Tab and save tests cover closing the last document, background tabs, artboards, saving, reopening and cancelling Quit. All 17 Windows installer checks passed, including upgrade from 0.17.2. See docs/release-0173-qualification.md."
+    },
     {
       "label": "Published · 31 December",
       "value": "0.17.2 · Illustrator collections and individual artboard import",
@@ -3104,6 +3110,25 @@
             "rust/src/startup.rs",
             "rust/src/create_project.rs",
             "rust/src/recent_upgrade_tests.rs"
+          ]
+        },
+        {
+          "id": "close-document-welcome",
+          "name": "Close documents and quit Omuse",
+          "status": "locally-tested",
+          "current": "In 0.17.3, Ctrl+W or a tab’s × closes one document. Closing the last tab returns to Welcome. Choose New document, Open document or Recent projects to continue. Ctrl+Q and the window close button quit Omuse, asking about each unsaved document.",
+          "boundary": "Cancel stops at the current document. Previously closed tabs stay closed. The tab limit remains eight. Automated Windows Server checks do not cover every Windows desktop or custom keyboard layout.",
+          "evidence": [
+            "docs/release-0173-qualification.md",
+            "docs/user-guide/studio-014.md",
+            "docs/keyboard-shortcuts.md",
+            "rust/src/document_tabs.rs"
+          ],
+          "modules": [
+            "rust/src/ui.rs",
+            "rust/src/document_tabs.rs",
+            "rust/src/shortcuts.rs",
+            "rust/src/boards_ui.rs"
           ]
         },
         {

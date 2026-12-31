@@ -5,6 +5,7 @@ Start with the [changelog](../../CHANGELOG.md) or
 
 | Version | Date | Scope | Notes |
 | --- | --- | --- | --- |
+| 0.17.3 | 31 December 2026 | Close documents and return to Welcome | [Release notes](v0.17.3.md) |
 | 0.17.2 | 31 December 2026 | Open Illustrator collections and import individual artboards | [Release notes](v0.17.2.md) |
 | 0.17.1 | 30 December 2026 | Windows Setup includes Poppler for offline PDF and Illustrator import | [Release notes](v0.17.1.md) |
 | 0.17.0 | 30 December 2026 | Artboards, editable type, PDF-compatible Illustrator import and batch export | [Release notes](v0.17.0.md) |
@@ -30,9 +31,9 @@ Start with the [changelog](../../CHANGELOG.md) or
 ## Version numbers
 
 Omuse has its own sequence, beginning at **0.1.0**. Each release matches its
-Rust package version; the current release declaration is **0.17.2**. It does not
+Rust package version; the current release declaration is **0.17.3**. It does not
 inherit another editor's release numbers. This is a qualified source pre-release;
-the broader stable-release gates remain open. The [0.17.2 qualification](../release-0172-qualification.md)
+the broader stable-release gates remain open. The [0.17.3 qualification](../release-0173-qualification.md)
 records exact-source CI, reviewed packages and publication status; a release
 index entry alone does not establish that assets are publicly downloadable.
 
