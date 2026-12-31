@@ -344,7 +344,7 @@ impl EditorView {
                                     .child(location),
                             ),
                     )
-                    .when(self.tab_host.is_some(), |row| {
+                    .when(self.tab_host.is_some() && !self.welcome, |row| {
                         row.child(
                             button(
                                 SharedString::from(format!("recent-tab-{index}")),
@@ -382,7 +382,7 @@ impl EditorView {
                     .items_center()
                     .justify_between()
                     .child(div().text_lg().child("Recent projects"))
-                    .when(self.tab_host.is_some(), |row| {
+                    .when(self.tab_host.is_some() && !self.welcome, |row| {
                         row.child(
                             button("recent-new-tab", "+ New tab", ButtonVariant::Secondary, cx)
                                 .on_click(cx.listener(|this, _, w, cx| this.open_tab(None, w, cx))),

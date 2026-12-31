@@ -85,6 +85,7 @@ impl EditorView {
                 | "shortcuts"
                 | "tool-hand"
                 | "image-trace"
+                | "close"
                 | "quit"
         )
     }

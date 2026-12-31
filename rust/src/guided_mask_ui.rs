@@ -170,6 +170,7 @@ impl EditorView {
                 | "tool-hand"
                 | "brush-smaller"
                 | "brush-larger"
+                | "close"
                 | "quit"
         )
     }

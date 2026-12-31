@@ -312,7 +312,7 @@ impl EditorView {
         }
         let mut structure = false;
         match action {
-            "edit" | "save" | "outline-type" => {
+            "edit" | "save" | "outline-type" | "close" | "quit" => {
                 b.project = None;
                 for (_, im) in b.thumbs.drain() {
                     cx.drop_image(im, Some(window));
@@ -1188,11 +1188,15 @@ impl EditorView {
             .on_key_down(cx.listener(|this, e: &KeyDownEvent, w, cx| {
                 if e.keystroke.key == "escape" {
                     this.board_action("edit", w, cx)
-                } else if this.shortcuts.chord("save") == e.keystroke.unparse() {
-                    this.board_action("save", w, cx)
+                } else if let Some(action) = ["save", "close", "quit"]
+                    .into_iter()
+                    .find(|action| this.shortcuts.chord(action) == e.keystroke.unparse())
+                {
+                    this.board_action(action, w, cx)
                 }
             }))
             .child(header)
+            .children(self.tab_strip(cx))
             .child(
                 div()
                     .flex()

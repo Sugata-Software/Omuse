@@ -830,6 +830,7 @@ impl EditorView {
     }
 
     pub(super) fn install_opened_content(&mut self, doc: Document, project: Option<Project>) {
+        self.welcome = false;
         self.create.save_notice = None;
         self.cancel_camera_raw();
         self.external = external_change_ui::ExternalState::default();

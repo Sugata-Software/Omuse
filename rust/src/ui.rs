@@ -180,7 +180,7 @@ pub fn bind_keys(cx: &mut App) {
 fn install_shortcuts(settings: &Shortcuts, previous: &Shortcuts, cx: &mut App) {
     // Shadow only editor bindings; preserve GPUI text-input and dialog bindings.
     for (id, _, default) in shortcuts::DEFINITIONS {
-        let context = if matches!(*id, "command-search" | "quit") {
+        let context = if matches!(*id, "command-search" | "close" | "quit") {
             "Omuse"
         } else {
             "Omuse && !Input"
@@ -199,7 +199,7 @@ fn install_shortcuts(settings: &Shortcuts, previous: &Shortcuts, cx: &mut App) {
         cx.bind_keys([KeyBinding::new(
             settings.chord(id),
             Command { name: (*id).into() },
-            Some(if matches!(*id, "command-search" | "quit") {
+            Some(if matches!(*id, "command-search" | "close" | "quit") {
                 "Omuse"
             } else {
                 "Omuse && !Input"
@@ -267,6 +267,7 @@ impl Tool {
 enum Pending {
     New,
     Open,
+    Close,
     Quit,
     OpenPath(PathBuf),
 }
@@ -368,6 +369,7 @@ impl CanvasTextures {
 pub struct EditorView {
     tab_host: Option<gpui_kit::WeakEntity<crate::startup::StartupView>>,
     tab_active: bool,
+    welcome: bool,
     editor: Editor,
     path: Option<PathBuf>,
     display: DisplaySurface,
@@ -732,7 +734,7 @@ impl EditorView {
                     false
                 } else {
                     this.recovery.clear();
-                    !this.close_tab(window, cx)
+                    !this.advance_close(true, window, cx)
                 }
             })
             .unwrap_or(true)
@@ -805,11 +807,13 @@ impl EditorView {
                     let save = this.shortcuts.chord("save") == chord;
                     let save_as = this.shortcuts.chord("save-as") == chord;
                     let quit = this.shortcuts.chord("quit") == chord;
+                    let close = this.shortcuts.chord("close") == chord;
                     if (key == "escape" && unmodified)
                         || (key == "enter" && control_only)
                         || save
                         || save_as
                         || quit
+                        || close
                     {
                         cx.stop_propagation();
                         let cancel = key == "escape" && unmodified;
@@ -824,8 +828,12 @@ impl EditorView {
                                 this.save(window, cx);
                             }
                         }
-                        if committed && quit {
-                            this.request(Pending::Quit, window, cx);
+                        if committed && (quit || close) {
+                            this.request(
+                                if quit { Pending::Quit } else { Pending::Close },
+                                window,
+                                cx,
+                            );
                         }
                         return;
                     }
@@ -974,6 +982,7 @@ impl EditorView {
         let mut view = Self {
             tab_host,
             tab_active: true,
+            welcome: false,
             editor,
             path: valid_path,
             display,
@@ -2673,10 +2682,10 @@ impl EditorView {
         }
     }
     fn request(&mut self, what: Pending, window: &mut Window, cx: &mut Context<Self>) {
-        if !matches!(what, Pending::Quit) && self.guard_guided_mask(cx) {
+        if !matches!(what, Pending::Quit | Pending::Close) && self.guard_guided_mask(cx) {
             return;
         }
-        if self.image_trace_active() && !matches!(what, Pending::Quit) {
+        if self.image_trace_active() && !matches!(what, Pending::Quit | Pending::Close) {
             self.guard_image_trace(cx);
             return;
         }
@@ -2727,10 +2736,15 @@ impl EditorView {
             Pending::Open => {
                 self.open_dialog(false, window, cx);
             }
-            Pending::Quit => {
+            Pending::Close | Pending::Quit => {
                 self.recovery.clear();
-                if !self.close_tab(window, cx) {
-                    window.remove_window();
+                let quit = matches!(what, Pending::Quit);
+                if !self.advance_close(quit, window, cx) {
+                    if quit {
+                        window.remove_window();
+                    } else {
+                        self.show_welcome(window, cx);
+                    }
                 }
             }
         }
@@ -3835,6 +3849,7 @@ impl EditorView {
                     | "actual"
                     | "toggle-panels"
                     | "command-search"
+                    | "close"
                     | "quit"
             ) {
                 self.status = "Apply or cancel the crop before another editing command".into();
@@ -3847,7 +3862,7 @@ impl EditorView {
             && (name.starts_with("tool-")
                 || matches!(
                     name,
-                    "new" | "open" | "save" | "save-as" | "export" | "import" | "quit"
+                    "new" | "open" | "save" | "save-as" | "export" | "import" | "close" | "quit"
                 ))
         {
             self.status =
@@ -4170,6 +4185,7 @@ impl EditorView {
             "copy" => self.copy(false, cx),
             "cut" => self.copy(true, cx),
             "paste" => self.paste(cx),
+            "close" => self.request(Pending::Close, window, cx),
             "quit" => self.request(Pending::Quit, window, cx),
             "actual" => {
                 self.set_zoom(1., None);
@@ -7580,7 +7596,13 @@ impl EditorView {
         }
         let t = cx.omarchy().clone();
         let title = match self.dialog {
-            Dialog::Unsaved => "Save your changes?",
+            Dialog::Unsaved => {
+                if matches!(self.pending, Some(Pending::Quit)) {
+                    "Before quitting Omuse"
+                } else {
+                    "Unsaved changes"
+                }
+            }
             Dialog::Save => "Save project",
             Dialog::Export => "Export image",
             Dialog::New => "New document",
@@ -7765,7 +7787,7 @@ impl EditorView {
             body = body.child(self.layer_actions_body(cx));
         } else if self.dialog == Dialog::Unsaved {
             let saving = self.create.saving;
-            body = body.child("This document has changes that have not been saved.");
+            body = body.child(format!("Save changes to “{}”?", self.active_tab_title(cx)));
             if saving {
                 body = body.child(div().text_sm().text_color(t.warning).child(
                     "Saving… Keep editing to cancel this navigation; the save will finish.",
@@ -9620,6 +9642,9 @@ impl EditorView {
 
 impl Render for EditorView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.welcome && self.dialog == Dialog::None {
+            return self.welcome_view(window, cx);
+        }
         if self.boards.project.is_some() && self.dialog == Dialog::None {
             return self.board_view(window, cx);
         }
@@ -9649,7 +9674,7 @@ impl Render for EditorView {
             if self.has_unsaved_work() { "● " } else { "" },
             self.document_title()
         );
-        window.set_window_title(&title);
+        window.set_window_title(if self.welcome { "Omuse" } else { &title });
         let header = self.studio_header(window, cx);
         let context_bar = self.studio_context(window, cx);
         let tools = self.studio_tools(window, cx);
@@ -9767,7 +9792,7 @@ impl Render for EditorView {
             .on_action(cx.listener(move |this, action: &Command, w, cx| {
                 if !modal
                     && (this.focus.is_focused(w)
-                        || matches!(action.name.as_str(), "command-search" | "quit"))
+                        || matches!(action.name.as_str(), "command-search" | "close" | "quit"))
                 {
                     this.command(&action.name, w, cx);
                 }
@@ -9999,7 +10024,14 @@ impl Render for EditorView {
                 if event.keystroke.key == "space" {
                     this.space_down = false;
                 }
-            }))
+            }));
+        if self.welcome {
+            return root
+                .child(self.welcome_body(cx))
+                .child(self.dialog_view(window, cx))
+                .into_any_element();
+        }
+        root = root
             .child(header)
             .children(self.tab_strip(cx))
             .child(context_bar)

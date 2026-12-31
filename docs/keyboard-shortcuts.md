@@ -1,6 +1,6 @@
 # Omuse keyboard shortcuts
 
-This reference is generated from Omuse's command catalog. Press **Ctrl+K** in the editor to search and run any of the 234 commands. 110 commands have a default shortcut; every unbound command remains searchable and executable.
+This reference is generated from Omuse's command catalog. Press **Ctrl+K** in the editor to search and run any of the 235 commands. 111 commands have a default shortcut; every unbound command remains searchable and executable.
 
 Open **Keyboard shortcuts** with **Ctrl+Alt+K** to assign, clear, or reset a binding. Custom bindings are stored per user. Omuse reserves **Super** for Omarchy and other Linux desktop shortcuts, and rejects Linux virtual-terminal chords such as Ctrl+Alt+F3.
 
@@ -27,12 +27,13 @@ Legacy default changes: Export moved from Ctrl+E to **Ctrl+Alt+Shift+S**, Create
 | Ask Omuse | Ctrl+Shift+J | Open the in-app assistant. |
 | Create workspace | Ctrl+Alt+N | Open the Create workspace. |
 | Toggle inspector panel | F7 | Show or hide the inspector panel. |
-| Close | Ctrl+Q | Close Omuse, prompting when work is unsaved. |
+| Quit Omuse | Ctrl+Q | Quit Omuse, prompting for unsaved changes in each document. |
 
 ## File
 
 | Command | Default | What it does |
 |---|---:|---|
+| Close document | Ctrl+W | Close the active document. Closing the last document returns to Welcome. |
 | New canvas | Ctrl+N | Create a new canvas. |
 | Open | Ctrl+O | Open an image or Omuse project. |
 | Open recent project | Ctrl+Alt+O | Search recently opened or saved projects; Enter opens the selection. |

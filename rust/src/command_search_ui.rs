@@ -521,7 +521,7 @@ impl EditorView {
             && (id.starts_with("tool-")
                 || matches!(
                     id,
-                    "new" | "open" | "save" | "save-as" | "export" | "import" | "quit"
+                    "new" | "open" | "save" | "save-as" | "export" | "import" | "close" | "quit"
                 ))
         {
             return Some("Commit or cancel the floating selection first");

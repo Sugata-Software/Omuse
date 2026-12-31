@@ -51,7 +51,8 @@ define_commands! {
     command!("create-workspace", "Create workspace", "ctrl-alt-n", "Application", "content design pages artboards", "Open the Create workspace.");
     command!("toggle-panels", "Toggle inspector panel", "f7", "Application", "hide show chrome dock inspector distraction", "Show or hide the inspector panel.");
     command!("context-toolbar", "Canvas actions", "", "View", "context contextual toolbar hide show selection floating", "Show or hide contextual actions at the bottom of the canvas. The choice is saved for this user.");
-    command!("quit", "Close", "ctrl-q", "Application", "quit exit close window", "Close Omuse, prompting when work is unsaved.");
+    command!("close", "Close document", "ctrl-w", "File", "close tab document", "Close the active document. Closing the last document returns to Welcome.");
+    command!("quit", "Quit Omuse", "ctrl-q", "Application", "quit exit close window", "Quit Omuse, prompting for unsaved changes in each document.");
 
     command!("new", "New canvas", "ctrl-n", "File", "document project create", "Create a new canvas.");
     command!("open", "Open", "ctrl-o", "File", "document project load", "Open an image or Omuse project.");
