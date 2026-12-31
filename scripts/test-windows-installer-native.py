@@ -18,19 +18,21 @@ SPEC.loader.exec_module(installer)
 require, digest = installer.require, installer.bundle.digest
 
 
-def vector_fixture():
-    """A small PDF with a filled path, also usable as PDF-compatible .ai input."""
+def vector_fixture(pages=1):
+    """Synthetic path artwork. Each artboard references the same content stream."""
     content = b'1 0 0 rg 10 10 60 40 re f\n'
+    kids = b' '.join(b'%d 0 R' % (4 + i) for i in range(pages))
     objects = [b'<< /Type /Catalog /Pages 2 0 R >>',
-               b'<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
-               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 96 72] /Resources << >> /Contents 4 0 R >>',
+               b'<< /Type /Pages /Count %d /Kids [%s] >>' % (pages, kids),
                b'<< /Length %d >>\nstream\n' % len(content) + content + b'endstream']
+    objects.extend([b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 96 72] /Resources << >> /Contents 3 0 R >>'] * pages)
     pdf = b'%PDF-1.4\n'
-    xref = b'xref\n0 5\n0000000000 65535 f \n'
+    size = len(objects) + 1
+    xref = b'xref\n0 %d\n0000000000 65535 f \n' % size
     for i, obj in enumerate(objects, 1):
         xref += b'%010d 00000 n \n' % len(pdf)
         pdf += b'%d 0 obj\n' % i + obj + b'\nendobj\n'
-    return pdf + xref + b'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % len(pdf)
+    return pdf + xref + b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (size, len(pdf))
 
 
 def main():
@@ -108,12 +110,15 @@ def main():
         for suffix in ('ai', 'pdf'):
             artwork = evidence / f'{label} artwork.{suffix}'
             output = evidence / f'{label}-{suffix}.png'
-            artwork.write_bytes(vector_fixture())
+            # Older Setup releases only support 32 boards.
+            large = suffix == 'ai' and tuple(map(int, args.version.split('.'))) >= (0, 17, 2)
+            source = vector_fixture(52 if large else 1)
+            artwork.write_bytes(source)
             run([root / 'omuse.exe', '--export', artwork, output], f'{label}-{suffix}', app=True)
             png = output.read_bytes()
             require(png.startswith(b'\x89PNG\r\n\x1a\n') and struct.unpack('>II', png[16:24]) == (192, 144),
                     f'{label} {suffix} imported incorrect artboard')
-            require(artwork.read_bytes() == vector_fixture(), 'Import modified original')
+            require(artwork.read_bytes() == source, 'Import modified original')
 
     old_exe = baseline / installer.setup_name(args.previous_version)
     new_exe = candidate / installer.setup_name(args.version)
