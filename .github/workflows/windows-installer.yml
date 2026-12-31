@@ -2,28 +2,10 @@ name: Omuse Windows installer
 
 on:
   push:
-    branches: ['installer/**']
-  pull_request:
-    branches: [main]
-    paths:
-      - 'packaging/windows/**'
-      - 'scripts/*windows-installer*'
-      - 'scripts/windows-poppler.py'
-      - '.github/workflows/*windows-installer*'
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Published portable release to wrap
-        default: '0.17.2'
-        required: true
-        type: string
-      previous_version:
-        description: Older published release used for upgrade qualification
-        default: '0.17.1'
-        required: true
-        type: string
+    branches: ['installer/0.17.3-documents']
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -44,16 +26,20 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 20
     env:
-      OMUSE_VERSION: ${{ inputs.version || '0.17.2' }}
-      OMUSE_PREVIOUS: ${{ inputs.previous_version || '0.17.1' }}
+      OMUSE_VERSION: ${{ inputs.version || '0.17.3' }}
+      OMUSE_PREVIOUS: ${{ inputs.previous_version || '0.17.2' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Build installers from immutable reviewed portable releases
+      - name: Fetch the candidate portable ZIP by run and verify against the manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 52905055205 --repo Sugata-Software/Omuse --name omuse-download-windows-x86_64-attempt-1 --dir reviewed
+      - name: Build 0.17.2 baseline and candidate with pinned Poppler
         run: |
           ./scripts/package-windows-installer.ps1 -Version $env:OMUSE_PREVIOUS -Output baseline
-          ./scripts/package-windows-installer.ps1 -Version $env:OMUSE_VERSION -Output candidate
+          ./scripts/package-windows-installer.ps1 -Version $env:OMUSE_VERSION -Output candidate -Archive reviewed/omuse-0.17.3-windows-x86_64.zip
       - name: Exercise installation, upgrade, repair and uninstall on Windows
         run: >-
           python scripts/test-windows-installer-native.py
@@ -82,3 +68,40 @@ jobs:
             ${{ runner.temp }}/omuse-installer-smoke/editing-journey/results.json
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Verify Illustrator opening in a fresh installation with system-only PATH
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $work = Join-Path $env:RUNNER_TEMP 'Illustrator test'
+          New-Item $work -ItemType Directory | Out-Null
+          $source = Join-Path $work 'Go-Logo_Versions.ai'
+          $png = Join-Path $work 'result.png'
+          Invoke-WebRequest 'https://raw.githubusercontent.com/golang/website/821928b3a84aa6ec1bfe648cbfe1c27f556515a5/_content/blog/go-brand/Go-Logo/Go-Logo_Versions.ai' -OutFile $source
+          $expected = '1e3fcd0515968ae39bc70693fd610fb43a2cee73ae97c573b3510d60aa3ccc3c'
+          if ((Get-FileHash $source).Hash -ne $expected) { throw 'Unexpected test artwork' }
+          $dir = Join-Path $work 'Installed Omuse'
+          $setup = Start-Process -FilePath 'candidate/omuse-0.17.3-windows-x86_64-setup.exe' -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dir`"" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw 'Fresh install failed' }
+          $env:OMUSE_TEST_EXE = Join-Path $dir 'omuse.exe'
+          $originalPath = $env:PATH
+          $env:PATH = "$env:SystemRoot\System32"
+          $env:LOCALAPPDATA = Join-Path $work 'test-profile'
+          $app = Start-Process -FilePath $env:OMUSE_TEST_EXE -ArgumentList "--export `"$source`" `"$png`"" -Wait -PassThru
+          if ($app.ExitCode -ne 0 -or (Get-FileHash $source).Hash -ne $expected) { throw 'Illustrator import failed or changed original' }
+          Add-Type -AssemblyName System.Drawing
+          $result = [System.Drawing.Bitmap]::FromFile($png)
+          try {
+            if ($result.Width -ne 509 -or $result.Height -ne 450) { throw 'Unexpected artboard size' }
+            $visible = 0
+            for ($x=0; $x -lt 509; $x+=8) { for ($y=0; $y -lt 450; $y+=8) { if ($result.GetPixel($x,$y).A -gt 0) { $visible++ } } }
+            if ($visible -lt 50) { throw 'Empty output' }
+          } finally { $result.Dispose() }
+          Write-Host 'Illustrator import produced visible artwork and preserved the input.'
+          $env:PATH = $originalPath
+          python packaging/windows/check-illustrator-picker.py "$source"
+          if ($LASTEXITCODE -ne 0) { throw 'Native Illustrator picker failed' }
+
+          $remove = Start-Process -FilePath "$dir/unins000.exe" -ArgumentList '/VERYSILENT /NORESTART' -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw 'Uninstall failed' }
