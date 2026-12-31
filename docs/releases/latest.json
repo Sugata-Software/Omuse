@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "0.17.1",
-  "tag": "v0.17.1",
-  "title": "Omuse 0.17.1 \u2014 Open Illustrator files with Windows Setup",
-  "date": "2026-12-30",
+  "version": "0.17.2",
+  "tag": "v0.17.2",
+  "title": "Omuse 0.17.2 \u2014 Open Illustrator collections and import individual artboards",
+  "date": "2026-12-31",
   "prerelease": true,
-  "sourceRevision": "f991f8a3e8e6cb6c5175df0faa36c4bfbbaabbb0",
-  "notes": "docs/releases/v0.17.1.md",
-  "validationRun": 52724789824
+  "sourceRevision": "29511090cc976fba82b0b86851f40110ffc4a4e3",
+  "notes": "docs/releases/v0.17.2.md",
+  "validationRun": 52880484765
 }

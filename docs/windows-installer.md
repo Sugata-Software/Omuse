@@ -1,12 +1,12 @@
 # Install Omuse on Windows
 
-**[Download Omuse 0.17.1 Setup](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.1/omuse-0.17.1-windows-x86_64-setup.exe)**
-— 217.1 MB (217,118,864 bytes), Windows x64, unsigned experimental.
-[Checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.1/omuse-0.17.1-windows-x86_64-setup.exe.sha256) ·
-[Portable ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.1/omuse-0.17.1-windows-x86_64.zip)
+**[Download Omuse 0.17.2 Setup](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-windows-x86_64-setup.exe)**
+— 217.1 MB (217,144,831 bytes), Windows x64, unsigned experimental.
+[Checksums](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-windows-x86_64-setup.exe.sha256) ·
+[Portable ZIP](https://github.com/Sugata-Software/Omuse/releases/download/v0.17.2/omuse-0.17.2-windows-x86_64.zip)
 
-The 0.17.1 setup wizard passed all 17 automated native lifecycle checks on
-30 December 2026. Windows remains unsigned experimental.
+The 0.17.2 setup wizard passed all 17 automated native lifecycle checks on
+31 December 2026. Windows remains unsigned experimental.
 
 ## Open Illustrator and PDF files
 
@@ -19,6 +19,9 @@ tools. Uninstall removes Omuse's copy and leaves other installations alone.
 For `.ai` files, Illustrator's **Create PDF Compatible File** option must have
 been enabled when saving. For private or legacy artwork, export SVG or save a
 PDF-compatible copy from Illustrator. Keep the original.
+
+**Import** places a numbered artboard in the current document. **Open all
+artboards** loads the full collection. See the [limits and artwork guide](vector-studio-0170.md).
 
 **Older Setup versions through 0.17.0 and portable ZIPs** require separate tools. If Open reports
 a missing `pdftotext.exe`, `pdfinfo.exe` or `pdftocairo.exe`, save your work
@@ -90,7 +93,7 @@ Installing or removing Omuse leaves the project format unchanged.
 
 ## Build and verification
 
-For 0.17.1, the packaging script verifies the portable ZIP first and stages
+For 0.17.2, the packaging script verifies the portable ZIP first and stages
 the separate [MSYS2 UCRT64 Poppler tools](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-poppler)
 under `tools/poppler`. The packaging machine needs Python 3.11+, curl and
 7-Zip on PATH, plus the Windows SDK x64 manifest tool. [The lock file](../packaging/windows/poppler.lock.json) pins
@@ -102,10 +105,10 @@ Setup includes the three commands, their DLLs, font configuration, character
 maps, licences and corresponding source archives. See `tools/poppler/README.txt`.
 The portable ZIP remains unchanged by this step.
 
-[Windows run 52730504647](https://github.com/Sugata-Software/Omuse/actions/runs/52730504647)
-tested a clean install, upgrade from 0.17.0, repair and removal. The file
+[Windows run 52883260934](https://github.com/Sugata-Software/Omuse/actions/runs/52883260934)
+tested a clean install, upgrade from 0.17.1, repair and removal. The file
 picker opened a real Illustrator sample with only System32 on PATH.
-[Setup receipt](releases/installers/v0.17.1.json) · [Qualification](release-0171-qualification.md)
+[Setup receipt](releases/installers/v0.17.2.json) · [Qualification](release-0172-qualification.md)
 
 ### Published 0.17.0
 
@@ -140,7 +143,7 @@ notes, tag or other assets.
 Local packaging on Windows with Inno Setup 6 and Python:
 
 ```powershell
-./scripts/package-windows-installer.ps1 -Version 0.17.1 -Output candidate
+./scripts/package-windows-installer.ps1 -Version 0.17.2 -Output candidate
 ```
 
 The builder downloads the verified portable release and pinned Poppler packages.

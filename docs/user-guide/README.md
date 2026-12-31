@@ -1,7 +1,7 @@
 # Omuse user manual
 
 **Make, retouch and finish images on Linux.** This manual describes Omuse
-0.17.1 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
+0.17.2 for Arch/Omarchy x86_64, including photo editing, editable vectors, Shape Builder,
 Photoshop exchange, retained layout, Create and optional AI workflows. Windows packages remain
 unsigned experimental with separate desktop and live AI limits. Start with a
 photo, keep an editable project, and export a copy when it is ready.

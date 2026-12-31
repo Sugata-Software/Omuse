@@ -6,6 +6,14 @@ for numbering, qualification and publication.
 
 ## Unreleased
 
+## [0.17.2](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.2) — 2026-12-31
+
+### Illustrator and PDF artwork
+
+- Open up to 256 artboards in a PDF-compatible Illustrator file or supported vector PDF, subject to the existing file and pixel limits. The previous limit was 32.
+- Import a numbered artboard as a layer or group, or choose **Open all artboards**. Dropping one AI or PDF file offers the same choice. This fixes the unrecognised image format error for AI files.
+- Keep more outlined text editable and separate supported vector paths from embedded images on compatible Illustrator artboards. Complex boards can still open as labelled pixels.
+
 ## [0.17.1](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.1) — 2026-12-30
 
 - Windows Setup now includes Poppler for PDF and PDF-compatible Illustrator files. Import works offline without changing PATH. The portable ZIP still uses separately installed tools.

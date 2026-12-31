@@ -1,12 +1,20 @@
-# Omuse 0.17.1 vector design guide
+# Omuse 0.17.2 vector design guide
 
 Design a logo, apply it to several artboards and export a matching set. Keep a separate copy of older projects before saving new layouts and styles.
 
 ## Open Illustrator artwork
 
-Choose **Open** and select the original `.ai` file. Windows Setup 0.17.1 includes `pdfinfo`, `pdftotext` and `pdftocairo`. Linux and the portable ZIP use separate Poppler tools. For Windows 0.17.0, follow the [Poppler installation steps](windows-installer.md#open-illustrator-and-pdf-files) and reopen Omuse. Illustrator's **Create PDF Compatible File** setting must have been enabled when saving. For a legacy or private-only file, use Illustrator to save a compatible copy or export SVG.
+Choose **Open** and select the original `.ai` file. Windows Setup 0.17.2 includes `pdfinfo`, `pdftotext` and `pdftocairo`. Linux and the portable ZIP use separate Poppler tools. For Windows 0.17.0, follow the [Poppler installation steps](windows-installer.md#open-illustrator-and-pdf-files) and reopen Omuse. Illustrator's **Create PDF Compatible File** setting must have been enabled when saving. For a legacy or private-only file, use Illustrator to save a compatible copy or export SVG.
 
 In **Artboards** (Shift+O), check each page. Layers marked **paths** contain editable vector objects. Double-click a shape to edit its nodes. **Pixels** identifies a rendered page when the artwork cannot be represented as supported paths. Keep the original for live type, native layers, links, effects, spot colours and profiles. Inspect the result before printing. Save edits as a new `.omuse` project. Export PDF or SVG to take the artwork back to Illustrator. Omuse does not write native AI files.
+
+### Place one artboard or open the collection
+
+**Open** loads all artboards in order, up to the 256-page project limit. **Import** places one artboard in the current document. Enter its number starting at 1, then choose how to fit it. A single dropped AI or PDF file offers the same controls. A batch drop places the first artboard from each file. **Open all artboards** switches to the full document and checks for unsaved edits first.
+
+Where possible, Omuse expands embedded glyph outlines into editable paths. On some Illustrator artboards it can keep paths and image effects on separate layers in their original order. Look for **paths + pixels**. Import places these layers in a group. Undo removes the whole placement. If separation cannot be verified against the original rendering, the artboard opens as pixels.
+
+The input limit is 64 MiB. At 144 DPI each artboard may use up to 16 megapixels, with 48 megapixels across the selected set. For a collection that exceeds the page or combined pixel limit, use **Import** to choose an individual artboard. A single artboard must still fit the per-page limit.
 
 ## Make a set of designs
 
@@ -52,12 +60,12 @@ The integration fixtures in `rust/tests/boards.rs` use generated shapes, text, a
 
 Choose **Open** and select a PDF. This uses the same local Poppler tools as Illustrator import. Each supported page becomes editable path artwork on an artboard. Use Shift+O to review the pages and save a new .omuse project. Keep the source PDF for live type and press data.
 
-The importer accepts up to 32 pages and 64 MiB per source, with a combined 48 megapixel canvas limit at 144 DPI. It stops if it cannot represent a page, including unsupported embedded images or effects. Use outlined vector-only files. Imported paths do not retain live fonts, spot inks, profiles, forms or links. Review layout and colour before printing. PDF and SVG export work without Poppler.
+The same file, page and pixel limits apply to PDFs. It stops if it cannot represent a page, including unsupported embedded images or effects. Use outlined vector-only files. Imported paths do not retain live fonts, spot inks, profiles, forms or links. Review layout and colour before printing. PDF and SVG export work without Poppler.
 
 Run from `rust/` with the repository's locked toolchain and dependencies.
 
 ```sh
 cargo test --locked --features ui-test --test boards --test vector_text_path
 cargo test --locked --features ui-test --bin omuse -- boards_ui svg_import_ui inline_text
-cargo test --locked --features ui-test --test boards investigate_editable_pdf_import -- --ignored --nocapture
+cargo test --locked --features ui-test --test boards -- --ignored --nocapture
 ```

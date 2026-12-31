@@ -3,7 +3,7 @@
   "snapshotDate": "2026-12-30",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.17.1 is published. Seven public assets match the reviewed builds. The Sugata Tape Edition links to the verified downloads. Windows Setup bundles Poppler for offline PDF and PDF-compatible Illustrator import. Linux and portable ZIP users need separate tools. Windows remains experimental and unsigned.",
+  "releaseState": "Omuse 0.17.2 is qualified for pre-release. Open PDF-compatible Illustrator collections or import a numbered artboard. Windows Setup includes Poppler. Windows x64 is experimental and unsigned.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -33,6 +33,12 @@
     }
   ],
   "releaseSnapshot": [
+    {
+      "label": "Qualified · 31 December",
+      "value": "0.17.2 · Illustrator collections and individual artboard import",
+      "status": "locally-tested",
+      "detail": "Windows Server 2025 passed all 17 installer checks including upgrade from 0.17.1. The file picker opened a real Illustrator sample with only System32 on PATH. See docs/release-0172-qualification.md."
+    },
     {
       "label": "Published · 30 December",
       "value": "0.17.1 · Offline PDF and Illustrator import in Windows Setup",
@@ -1430,8 +1436,8 @@
           "id": "vector-0170-pdf-investigation",
           "name": "Illustrator and vector PDF opening",
           "status": "experimental",
-          "current": "Open PDF-compatible .ai artwork as artboards at 144 DPI. Supported pages open as editable paths. Complex Illustrator pages can fall back to labelled pixels. Five files yielded 20 editable boards out of 22. Ordinary PDF import requires every page to be supported as paths.",
-          "boundary": "Windows Setup 0.17.1 includes Poppler. Linux and Windows ZIP builds require separate tools. PDF-compatible Illustrator files only. Up to 32 pages, 64 MiB per file and 48 megapixels total at 144 DPI. Native Illustrator layers, text and effects may be lost. Keep the original.",
+          "current": "Open a PDF-compatible Illustrator collection or import one numbered artboard. On Linux, 51 of 52 boards retained editable paths. A mixed design retained three vector and two pixel layers. All 53 saved boards rendered identically in Linux 0.17.1. A generated 256-board project passed save, reopen and PDF export. Windows Setup passed an offline 52-board import check after upgrade and repair.",
+          "boundary": "Linux and portable Windows builds need separate Poppler tools. Up to 256 pages per project, 64 MiB per file, 16 MP per page and 48 MP combined at 144 DPI. Plain PDF requires supported paths. Keep the original AI file for live type, native layers and effects.",
           "evidence": [
             "docs/vector-studio-0170.md",
             "rust/tests/boards.rs",
@@ -1442,11 +1448,14 @@
             "scripts/windows-poppler.py",
             "packaging/windows/poppler.lock.json",
             "packaging/windows/poppler.manifest",
-            "scripts/test-windows-installer-native.py"
+            "scripts/test-windows-installer-native.py",
+            "docs/release-0172-qualification.md"
           ],
           "modules": [
             "rust/src/pdf_import.rs",
-            "rust/src/vector_svg_scene.rs"
+            "rust/src/vector_svg_scene.rs",
+            "rust/src/pdf_import/artwork.rs",
+            "rust/src/photo_io_ui.rs"
           ]
         },
         {

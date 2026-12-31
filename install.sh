@@ -4,7 +4,7 @@ set -Eeuo pipefail
 
 # Advance only to a public runtime commit with completed release validation.
 # Documentation and ongoing work on main do not change the installed editor.
-readonly omuse_release_revision=f991f8a3e8e6cb6c5175df0faa36c4bfbbaabbb0
+readonly omuse_release_revision=29511090cc976fba82b0b86851f40110ffc4a4e3
 
 usage() {
     cat <<'EOF'
