@@ -3,7 +3,7 @@
   "snapshotDate": "2026-12-30",
   "project": "Omuse",
   "releaseScope": "Native Rust/GPUI application for Arch/Omarchy Linux x86_64",
-  "releaseState": "Omuse 0.17.2 is qualified for pre-release. Open PDF-compatible Illustrator collections or import a numbered artboard. Windows Setup includes Poppler. Windows x64 is experimental and unsigned.",
+  "releaseState": "Omuse 0.17.2 is published. Seven public assets match the reviewed builds. The Sugata Tape Edition links to the verified downloads. Open PDF-compatible Illustrator collections or import a numbered artboard. Windows Setup includes Poppler. Windows x64 is experimental and unsigned.",
   "visualizationMirror": "omuse-project-guide.html",
   "statusDefinitions": [
     {
@@ -34,7 +34,7 @@
   ],
   "releaseSnapshot": [
     {
-      "label": "Qualified · 31 December",
+      "label": "Published · 31 December",
       "value": "0.17.2 · Illustrator collections and individual artboard import",
       "status": "locally-tested",
       "detail": "Windows Server 2025 passed all 17 installer checks including upgrade from 0.17.1. The file picker opened a real Illustrator sample with only System32 on PATH. See docs/release-0172-qualification.md."

@@ -15,3 +15,13 @@ Linux checks covered a 52-board PDF-compatible Illustrator file with 51 editable
 [Windows Server 2025](https://github.com/Sugata-Software/Omuse/actions/runs/52883260934) passed all 17 [lifecycle checks](releases/installers/v0.17.2.json), including upgrade from 0.17.1, repair, downgrade refusal and uninstall. With only System32 on PATH, installed Omuse opened a generated 52-artboard AI file and a single-page PDF after upgrade and repair. The native picker opened a seven-page Illustrator sample. The first page rendered visible artwork at 509 × 450 pixels without changing the source.
 
 These checks do not cover every Illustrator feature, interactive Windows 10/11 installations or SmartScreen prompts. Linux and the portable Windows ZIP require separate Poppler tools. See [artwork limits](vector-studio-0170.md).
+
+## Publication
+
+[Omuse 0.17.2](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.2)
+was published on 31 December 2026. The [source tag](https://github.com/Sugata-Software/Omuse/actions/runs/52884030157)
+matches the tested runtime. Anonymous downloads of all seven assets from the
+[archive](https://github.com/Sugata-Software/Omuse/actions/runs/52884133458)
+and [installer](https://github.com/Sugata-Software/Omuse/actions/runs/52884309995)
+workflows matched the reviewed files byte for byte. All three downloads linked
+from [Sugata](https://sugata.com.au/#omuse) were verified on the Tape Edition.

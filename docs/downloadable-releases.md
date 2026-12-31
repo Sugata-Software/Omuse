@@ -11,7 +11,7 @@ prerequisites for making clearly labeled automated previews downloadable. A
 preview passing these checks must not be described as a stable, signed, or
 generally portable release.
 
-## Qualified 0.17.2 — Illustrator artboard import
+## Published 0.17.2 — Illustrator artboard import
 
 [Release notes](releases/v0.17.2.md) · [Archive manifest](releases/downloads/v0.17.2.json) ·
 [Windows Setup receipt](releases/installers/v0.17.2.json) · [Qualification](release-0172-qualification.md)
