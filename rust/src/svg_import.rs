@@ -144,7 +144,10 @@ fn rasterize(input: &[u8]) -> Result<RgbaImage> {
     rasterize_with_size(input, None)
 }
 
-fn rasterize_with_size(input: &[u8], requested: Option<(u32, u32)>) -> Result<RgbaImage> {
+pub(crate) fn rasterize_with_size(
+    input: &[u8],
+    requested: Option<(u32, u32)>,
+) -> Result<RgbaImage> {
     if let Some((width, height)) = requested {
         validate_size(width, height)?;
     }

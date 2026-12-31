@@ -1,5 +1,9 @@
 //! Optional PDF and PDF-compatible Illustrator opening through local Poppler.
-use crate::{boards, create_project::Project, model::Document, vector_svg_scene};
+use crate::{
+    boards,
+    create_project::{MAX_PAGES, Project},
+    model::{Document, Layer},
+};
 use anyhow::{Context, Result, bail, ensure};
 use std::{
     fs,
@@ -10,15 +14,20 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod artwork;
+
 pub fn illustrator(path: &Path) -> bool {
     path.extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("ai"))
 }
 
 pub fn matches(path: &Path) -> bool {
+    supported_extension(path) && !path.is_dir()
+}
+
+pub fn supported_extension(path: &Path) -> bool {
     path.extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("pdf") || illustrator(path))
-        && !path.is_dir()
 }
 
 // The app may have been started before WinGet updated the user's PATH.
@@ -171,6 +180,48 @@ fn normalise(mut svg: String) -> Result<(String, [f64; 2])> {
 }
 
 pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Project>)> {
+    read_pages(path, None, cancel)
+}
+
+/// Import one chosen board into an existing document without decoding or
+/// discarding unrelated boards. Open uses the same reader for the full set.
+pub fn import_artboard(path: &Path, page: usize, cancel: &AtomicBool) -> Result<Layer> {
+    let (mut doc, _) = read_pages(path, Some(page), cancel)?;
+    let name = path
+        .file_stem()
+        .and_then(|v| v.to_str())
+        .unwrap_or("Artwork");
+    if doc.layers.len() == 1 {
+        let mut layer = doc.layers.remove(0);
+        layer.name = format!("{name} · {}", layer.name);
+        return Ok(layer);
+    }
+    let mut group = Layer::group(format!("{name} · Artboard {page}"));
+    group.children = doc.layers;
+    Ok(group)
+}
+
+fn page_range(count: usize, selected: Option<usize>) -> Result<std::ops::RangeInclusive<usize>> {
+    ensure!(count > 0, "The file contains no artboards");
+    if let Some(page) = selected {
+        ensure!(
+            (1..=count).contains(&page),
+            "Choose an artboard between 1 and {count}"
+        );
+        return Ok(page..=page);
+    }
+    ensure!(
+        count <= MAX_PAGES,
+        "This file has {count} artboards. Omuse projects hold up to {MAX_PAGES}. Use Import to place one artboard."
+    );
+    Ok(1..=count)
+}
+
+fn read_pages(
+    path: &Path,
+    selected: Option<usize>,
+    cancel: &AtomicBool,
+) -> Result<(Document, Option<Project>)> {
     ensure!(!cancel.load(Ordering::Relaxed), "PDF import cancelled");
     let ai = illustrator(path);
     let scratch = tempfile::tempdir()?;
@@ -222,15 +273,22 @@ pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Projec
     let n = String::from_utf8_lossy(&fs::read(info)?)
         .lines()
         .rev()
-        .find_map(|l| l.strip_prefix("Pages:")?.trim().parse::<u32>().ok())
+        .find_map(|l| l.strip_prefix("Pages:")?.trim().parse::<usize>().ok())
         .context("Missing PDF page count")?;
-    ensure!((1..=32).contains(&n), "Open a PDF of 1–32 pages");
+    let range = page_range(n, selected)?;
     let cairo = tool("pdftocairo")?;
     let name = path.file_stem().and_then(|v| v.to_str()).unwrap_or("PDF");
     let mut pages = Vec::new();
     let mut pixels = 0u64;
-    for i in 1..=n {
-        let out = scratch.path().join(format!("page-{i}.svg"));
+    // Pay for process startup per page on Windows. Keep a hard overall
+    // deadline, a per-page ceiling and only one page of scratch files on disk.
+    let total_deadline = deadline + Duration::from_secs(2 * (*range.end() - *range.start()) as u64);
+    let mut layer_pixels = 0u64;
+    for i in range {
+        ensure!(!cancel.load(Ordering::Relaxed), "PDF import cancelled");
+        let deadline = total_deadline.min(Instant::now() + Duration::from_secs(45));
+        let work = tempfile::tempdir_in(scratch.path())?;
+        let out = work.path().join("page.svg");
         let mut cmd = Command::new(&cairo);
         let page = i.to_string();
         cmd.args(["-svg", "-f", &page, "-l", &page])
@@ -240,7 +298,8 @@ pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Projec
         // An Illustrator board with embedded images may need a larger intermediate
         // before we can recover its size for a bounded pixel rendering.
         let limit = if ai { 32 } else { 4 };
-        run(cmd, &out, limit * 1024 * 1024, cancel, deadline)?;
+        run(cmd, &out, limit * 1024 * 1024, cancel, deadline)
+            .with_context(|| format!("Cannot convert page {i} of {n}"))?;
         let (svg, pt) = normalise(fs::read_to_string(&out)?)?;
         let [w, h] = pt.map(|n| (n * 2.).round() as u32);
         let area = u64::from(w) * u64::from(h);
@@ -249,12 +308,12 @@ pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Projec
             area <= 16_000_000 && pixels <= 48_000_000,
             "Use pages up to 16 MP and 48 MP combined"
         );
-        let mut doc = match vector_svg_scene::decode_scene_with_report(svg.as_bytes()) {
+        let mut doc = match artwork::paths(&svg) {
             Ok(imported) => boards::scene_document(path, imported, cancel)?,
             Err(_) if ai => {
                 // Render only the unsupported board. Bound dimensions before
                 // decoding and keep the fallback visibly distinct from paths.
-                let base = scratch.path().join(format!("preview-{i}"));
+                let base = work.path().join("preview");
                 let png = base.with_extension("png");
                 let mut cmd = Command::new(&cairo);
                 cmd.args(["-png", "-singlefile", "-transp", "-f", &page, "-l", &page])
@@ -270,11 +329,19 @@ pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Projec
                     image::image_dimensions(&png)? == (w, h),
                     "Unexpected Illustrator render size"
                 );
-                let mut doc = Document::new(w, h);
-                doc.background = [0; 4];
-                doc.layers[0].image = Some(image::open(png)?.into_rgba8().into());
-                doc.layers[0].metadata["psdConversions"] = serde_json::json!([]);
-                doc
+                let preview = image::open(png)?.into_rgba8();
+                // Keep room for one flattened layer on every remaining page.
+                let remaining = 48_000_000 - pixels;
+                let available = 96_000_000 - layer_pixels - remaining;
+                if let Some(doc) = artwork::mixed(path, &svg, &preview, available, cancel) {
+                    doc
+                } else {
+                    let mut doc = Document::new(w, h);
+                    doc.background = [0; 4];
+                    doc.layers[0].image = Some(preview.into());
+                    doc.layers[0].metadata["psdConversions"] = serde_json::json!([]);
+                    doc
+                }
             }
             Err(e) => {
                 return Err(e).with_context(|| format!(
@@ -282,14 +349,24 @@ pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Projec
                 ));
             }
         };
+        ensure!(!cancel.load(Ordering::Relaxed), "PDF import cancelled");
+        layer_pixels += area * doc.layers.len() as u64;
         doc.metadata["resolution"] = serde_json::json!(144);
         doc.metadata["physicalViewport"] = serde_json::json!({"grid":[w,h],"dpi":144,"points":pt});
+        let mixed = doc.layers.len() > 1;
         let layer = &mut doc.layers[0];
         let (label, note) = if !ai {
             (
                 format!("PDF page {i}"),
                 format!(
                     "PDF page {i} of {n} imported as paths at 144 DPI. Text is outlined. Check colours and layout before printing."
+                ),
+            )
+        } else if mixed {
+            (
+                format!("Illustrator {i} · paths + pixels"),
+                format!(
+                    "Illustrator artboard {i} of {n} keeps editable paths and separate pixel layers for embedded artwork. Keep the original for live effects."
                 ),
             )
         } else if layer.vector_scene.is_some() {
@@ -316,7 +393,7 @@ pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Projec
     }
     let mut pages = pages.into_iter();
     let first = pages.next().context("PDF contains no pages")?;
-    if n == 1 {
+    if selected.is_some() || n == 1 {
         return Ok((first, None));
     }
     let mut project = Project::new(name, first);
@@ -335,6 +412,18 @@ pub fn open(path: &Path, cancel: &AtomicBool) -> Result<(Document, Option<Projec
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn project_limit_only_applies_to_whole_documents() {
+        assert_eq!(page_range(52, None).unwrap(), 1..=52);
+        assert_eq!(page_range(MAX_PAGES, None).unwrap().count(), MAX_PAGES);
+        let last = MAX_PAGES + 1;
+        assert!(page_range(last, None).is_err());
+        assert_eq!(page_range(last, Some(last)).unwrap(), last..=last);
+        assert!(page_range(0, None).is_err());
+        assert!(page_range(52, Some(0)).is_err());
+        assert!(page_range(52, Some(53)).is_err());
+    }
+
     #[test]
     fn installer_uses_its_own_poppler_or_requests_repair() -> Result<()> {
         let tmp = tempfile::tempdir()?;

@@ -228,6 +228,16 @@ fn investigate_editable_pdf_import() -> Result<()> {
     assert!(first.layers[0].name.contains("Illustrator"));
     assert!(first.layers[0].vector_scene.is_some());
     assert_eq!(boards.unwrap().page_ids().len(), 2);
+    assert!(
+        document::open(&ai)
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("full project")
+    );
+    let single = temp.path().join("one.pdf");
+    boards::export(&mut p, &ids[..1], &single)?;
+    assert!(document::open(&single)?.layers[0].vector_scene.is_some());
     assert_eq!(before, std::fs::read(&ai)?);
     let (doc, mut project) = omuse::pdf_import::open(&pdf, &AtomicBool::new(false))?;
     assert_eq!(doc.width, 400);
@@ -438,5 +448,36 @@ fn last_batch_name_conflict_leaves_no_earlier_exports() -> Result<()> {
         assert_eq!(std::fs::read_dir(dir.path())?.count(), 1);
         assert_eq!(std::fs::read(last)?, b"keep");
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Requires local Poppler and uses only generated artwork"]
+fn illustrator_open_all_and_place_beyond_board_32() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let mut project = Project::new("Artwork", brand()?);
+    let first = project.active_page_id().to_owned();
+    for _ in 1..52 {
+        project.duplicate_page(&first)?;
+    }
+    let ids = project.page_ids();
+    let pdf = dir.path().join("collection.pdf");
+    boards::export(&mut project, &ids, &pdf)?;
+    let ai = pdf.with_extension("AI");
+    std::fs::rename(&pdf, &ai)?;
+    let before = std::fs::read(&ai)?;
+    let cancel = AtomicBool::new(false);
+    let (_, all) = omuse::pdf_import::open(&ai, &cancel)?;
+    assert_eq!(all.unwrap().page_ids().len(), 52);
+    assert!(
+        document::import_image(&ai)?
+            .name
+            .contains("Illustrator 1 · paths")
+    );
+    let last = document::import_image_page(&ai, 52, &cancel)?;
+    assert!(last.name.contains("Illustrator 52 · paths") && last.vector_scene.is_some());
+    assert!(document::import_image_page(&ai, 53, &cancel).is_err());
+    assert!(document::import_image_page(&ai, 52, &AtomicBool::new(true)).is_err());
+    assert_eq!(before, std::fs::read(ai)?);
     Ok(())
 }

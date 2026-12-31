@@ -172,6 +172,22 @@ impl EditorView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let pdf = omuse::pdf_import::matches(&path);
+        let page = if import && pdf {
+            let Ok(page @ 1..) = self.detail_inputs[0]
+                .read(cx)
+                .value()
+                .trim()
+                .parse::<usize>()
+            else {
+                self.status = "Enter an artboard number starting at 1.".into();
+                cx.notify();
+                return;
+            };
+            page
+        } else {
+            1
+        };
         let Some(cancel) = self.begin_photo_io(cx) else {
             return;
         };
@@ -182,11 +198,12 @@ impl EditorView {
             self.editor.revision(),
         );
         let placement = self.image_placement;
-        let pdf = !import && omuse::pdf_import::matches(&path);
         let illustrator = pdf && omuse::pdf_import::illustrator(&path);
         let editable = (!import && svg_size.is_none() && omuse::svg_import::matches(&path))
             .then(|| path.clone());
-        self.status = if import {
+        self.status = if import && pdf {
+            "Importing artboard… Escape to cancel"
+        } else if import {
             "Importing photograph…"
         } else {
             "Opening document…"
@@ -222,7 +239,7 @@ impl EditorView {
                             let pixels = raster::composite(&doc);
                             (Some((doc,None,pixels,None)),None)
                         } else if import {
-                            let layer = document::import_image(&path)?;
+                            let layer = document::import_image_page(&path, page, &worker_cancel)?;
                             (None, Some(layer))
                         } else {
                             (Some(Self::prepare_photo(&path, &worker_cancel)?), None)
@@ -273,7 +290,7 @@ impl EditorView {
                         this.fit_canvas_view(cx);
                         this.status = this.photo_ready_status(if this.editor.expanded_bounds().is_some() {
                             "Image added · Some artwork is outside the canvas. Use Canvas → Expand canvas"
-                        } else { "Image added as a layer" });
+                        } else if pdf { "Artboard added · Undo removes the entire placement" } else { "Image added as a layer" });
                     }
                     Ok(_) => unreachable!("photo worker returns exactly one result kind"),
                     Err(error) => {
@@ -495,6 +512,14 @@ impl EditorView {
             return;
         }
         self.image_placement = Default::default();
+        if paths.len() == 1 && omuse::pdf_import::supported_extension(&paths[0]) {
+            self.open_dialog(true, window, cx);
+            self.path_input.update(cx, |s, cx| {
+                s.set_value(paths[0].to_string_lossy().to_string(), window, cx)
+            });
+            cx.notify();
+            return;
+        }
         if paths.len() == 1 && omuse::svg_import::matches(&paths[0]) {
             self.begin_svg_import(paths[0].clone(), true, window, cx);
             return;
@@ -525,7 +550,7 @@ impl EditorView {
                                 !worker_cancel.load(Ordering::Relaxed),
                                 "Import cancelled"
                             );
-                            let layer = document::import_image(&path)?;
+                            let layer = document::import_image_page(&path, 1, &worker_cancel)?;
                             let layer_retained_precision = layer.advanced.is_some();
                             anyhow::ensure!(
                                 !worker_cancel.load(Ordering::Relaxed),
@@ -1076,6 +1101,46 @@ mod tests {
                 raster::composite(&view.editor.document).get_pixel(0, 0).0,
                 [42, 78, 131, 255]
             );
+        });
+    }
+    #[gpui_kit::test]
+    fn illustrator_import_uses_the_artboard_reader_and_guards_unsaved_work(
+        cx: &mut TestAppContext,
+    ) {
+        cx.update(crate::init_test_theme);
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("legacy.AI");
+        std::fs::write(&path, b"%!PS-Adobe-3.0").unwrap();
+        let (view, cx) = cx.add_window_view(|window, cx| {
+            let mut view = EditorView::new(None, window, cx);
+            view.recovery = Recovery::at(temp.path().join("recovery"));
+            view.editor = Editor::new(Document::new(12, 9));
+            view.editor.add_layer("Unsaved");
+            view.import_photos_background(vec![path], window, cx);
+            view
+        });
+        cx.simulate_resize(size(px(1440.), px(900.)));
+        view.update_in(cx, |view, w, cx| {
+            assert_eq!(view.detail_inputs[0].read(cx).value().as_ref(), "1");
+            view.confirm_dialog(w, cx)
+        });
+        cx.run_until_parked();
+        view.update(cx, |view, _| {
+            assert!(
+                view.status.contains("Create PDF Compatible File"),
+                "{}",
+                view.status
+            );
+            assert_eq!(view.dialog, Dialog::Import);
+            assert_eq!(view.editor.document.layers.len(), 2);
+        });
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let button = cx.debug_bounds("open-all-artboards").unwrap();
+        cx.simulate_click(button.center(), gpui_kit::Modifiers::default());
+        cx.run_until_parked();
+        view.update(cx, |view, _| {
+            assert_eq!(view.dialog, Dialog::Unsaved);
+            assert_eq!(view.editor.document.layers.len(), 2);
         });
     }
 }

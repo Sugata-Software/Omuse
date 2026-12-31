@@ -535,6 +535,17 @@ fn decode(path: &Path, png_only: bool, used: &mut u64) -> Result<Decoded> {
 }
 
 pub fn import_image(path: &Path) -> Result<Layer> {
+    import_image_page(path, 1, &std::sync::atomic::AtomicBool::new(false))
+}
+
+pub fn import_image_page(
+    path: &Path,
+    page: usize,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<Layer> {
+    if crate::pdf_import::matches(path) {
+        return crate::pdf_import::import_artboard(path, page, cancel);
+    }
     if crate::psd::matches(path) {
         let doc = crate::psd::open(path)?;
         let mut group = Layer::group(&doc.name);
@@ -545,11 +556,7 @@ pub fn import_image(path: &Path) -> Result<Layer> {
         return crate::svg_import::import(path);
     }
     if crate::raw_import::matches(path) {
-        let state = crate::smart_source::import(
-            path,
-            Default::default(),
-            &std::sync::atomic::AtomicBool::new(false),
-        )?;
+        let state = crate::smart_source::import(path, Default::default(), cancel)?;
         let image = state.proxy()?;
         let mut layer = Layer::paint(
             path.file_stem()
@@ -596,6 +603,17 @@ pub fn open(path: &Path) -> Result<Document> {
     if crate::psd::matches(path) {
         return crate::psd::open(path);
     }
+    if crate::pdf_import::matches(path) {
+        // A single-document caller cannot represent a collection. Never
+        // silently discard other boards or assume a mixed group has pixels.
+        let (doc, project) =
+            crate::pdf_import::open(path, &std::sync::atomic::AtomicBool::new(false))?;
+        ensure!(
+            project.is_none(),
+            "Use Open for the full project or Import to choose one artboard"
+        );
+        return Ok(doc);
+    }
     if !path.is_dir() {
         if crate::svg_import::matches(path)
             && let Ok(doc) = crate::boards::open_svg(path)
@@ -603,7 +621,7 @@ pub fn open(path: &Path) -> Result<Document> {
             return Ok(doc);
         }
         let layer = import_image(path)?;
-        let image = layer.image.as_ref().unwrap();
+        let image = layer.image.as_ref().context("Missing source pixels")?;
         return Ok(Document {
             width: image.width(),
             height: image.height(),

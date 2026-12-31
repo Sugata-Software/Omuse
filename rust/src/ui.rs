@@ -2748,6 +2748,9 @@ impl EditorView {
         self.status.clear();
         self.image_placement = Default::default();
         self.dialog = if import { Dialog::Import } else { Dialog::Open };
+        if import {
+            self.detail_inputs[0].update(cx, |s, cx| s.set_value("1", window, cx));
+        }
         self.path_input.update(cx, |state, cx| {
             state.set_placeholder("File path", window, cx);
             state.set_value("", window, cx);
@@ -7584,7 +7587,7 @@ impl EditorView {
             Dialog::Resize => "Resize canvas",
             Dialog::Rename => "Rename layer",
             Dialog::Open => "Open document",
-            Dialog::Import => "Import image",
+            Dialog::Import => "Import artwork",
             Dialog::Recover => "Recover previous work?",
             Dialog::Filter => "Adjustments",
             Dialog::Text => "Add text",
@@ -9246,7 +9249,7 @@ impl EditorView {
                     body = body.child("Sampling").child(choices);
                 }
             } else {
-                let export_path = PathBuf::from(self.path_input.read(cx).value().as_ref());
+                let export_path = PathBuf::from(self.path_input.read(cx).value().trim());
                 let is_jpeg = self.dialog == Dialog::Export
                     && export_path
                         .extension()
@@ -9282,6 +9285,42 @@ impl EditorView {
                                     cx.notify();
                                 },
                             )),
+                        );
+                    }
+                    if omuse::pdf_import::supported_extension(&export_path) {
+                        let art_path = export_path.clone();
+                        body = body.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .child("Artboard")
+                                .child(div().w(px(72.)).child(input(
+                                    "import-artboard",
+                                    &self.detail_inputs[0],
+                                    window,
+                                    cx,
+                                )))
+                                .child(
+                                    button(
+                                        "open-all-artboards",
+                                        "Open all artboards…",
+                                        ButtonVariant::Outline,
+                                        cx,
+                                    )
+                                    .debug_selector(|| "open-all-artboards".into())
+                                    .disabled(self.busy)
+                                    .on_click(cx.listener(
+                                        move |this, _, window, cx| {
+                                            this.dialog = Dialog::None;
+                                            this.request(
+                                                Pending::OpenPath(art_path.clone()),
+                                                window,
+                                                cx,
+                                            );
+                                        },
+                                    )),
+                                ),
                         );
                     }
                     body=body.child("Add as a layer").child(choices).child(div().text_sm().child(match self.image_placement {
@@ -9360,7 +9399,7 @@ impl EditorView {
                                 ),
                             );
                         }
-                        body=body.child(div().text_sm().text_color(t.secondary).child(match self.dialog{Dialog::Export=>"Standard export · 8-bit PNG, JPEG, WebP, TIFF or PSD. Use Print & colour for 16-bit output and an RGB profile.",Dialog::Save=>"Omuse project folder (.omuse). Layers and collection pages remain editable. The extension is added automatically.",Dialog::Open=>"Open an image, SVG, PDF or PDF-compatible Illustrator (.ai) file, or choose a project folder.",_=>"The image will be added as a new layer."}));
+                        body=body.child(div().text_sm().text_color(t.secondary).child(match self.dialog{Dialog::Export=>"Standard export · 8-bit PNG, JPEG, WebP, TIFF or PSD. Use Print & colour for 16-bit output and an RGB profile.",Dialog::Save=>"Omuse project folder (.omuse). Layers and collection pages remain editable. The extension is added automatically.",Dialog::Open=>"Open an image, SVG, PDF or PDF-compatible Illustrator (.ai) file, or choose a project folder.",Dialog::Import if omuse::pdf_import::supported_extension(&export_path)=>"Import places one artboard here. Open all loads the whole file as a document.",_=>"The image will be added as a new layer."}));
                     }
                 }
             }

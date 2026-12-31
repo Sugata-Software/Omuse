@@ -33,16 +33,30 @@ fn main() -> Result<()> {
             "Physical size changed"
         );
         let count = |doc: &omuse::model::Document| {
-            doc.layers[0].vector_scene.as_ref().map(|v| v.objects.len())
+            doc.layers
+                .iter()
+                .map(|l| l.vector_scene.as_ref().map(|v| v.objects.len()))
+                .collect::<Vec<_>>()
         };
         ensure!(count(before) == count(after), "Editability changed");
+        if i == 0 || i + 1 == ids.len() || after.layers.len() > 1 {
+            let placed =
+                omuse::document::import_image_page(&source, i + 1, &AtomicBool::new(false))?;
+            let mut placed_doc = omuse::model::Document::new(after.width, after.height);
+            placed_doc.background = [0; 4];
+            placed_doc.layers = vec![placed];
+            ensure!(
+                raster::composite(&placed_doc) == pixels,
+                "Placed artwork changed"
+            );
+        }
         pixels.save(dest.join(format!("{}.png", i + 1)))?;
         println!(
-            "Page {} · {} × {} · {} paths",
+            "Page {} · {} × {} · {:?} paths by layer",
             i + 1,
             after.width,
             after.height,
-            count(after).unwrap_or(0)
+            count(after)
         );
     }
     boards::export(&mut reopened, &ids, &dest.join("Proof.pdf"))?;

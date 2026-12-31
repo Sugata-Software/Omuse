@@ -605,7 +605,7 @@ impl EditorView {
                             .py_0()
                             .px_2()
                     } else {
-                        self.studio_icon_action("import", "Import image", "image", cx)
+                        self.studio_icon_action("import", "Import artwork", "image", cx)
                     }),
             )
             .child(with_tooltip(

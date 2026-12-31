@@ -1418,11 +1418,26 @@ impl Editor {
     /// Place an image from a decoder. Keep the source pixels intact and record
     /// the new layer and any change in canvas bounds as a single history step.
     pub fn place_image(&mut self, mut layer: Layer, mode: ImagePlacement) -> anyhow::Result<()> {
+        // A mixed Illustrator artboard is a stack of aligned, full-canvas
+        // surfaces. Keep the folder intact and transform its children together.
         let image = layer
             .image
             .as_ref()
+            .or_else(|| layer.children.first()?.image.as_ref())
             .ok_or_else(|| anyhow::anyhow!("Missing source pixels"))?;
         let (w, h) = image.dimensions();
+        anyhow::ensure!(
+            layer.children.iter().all(|child| child
+                .image
+                .as_ref()
+                .is_some_and(|i| i.dimensions() == (w, h))
+                && child.offset_x == 0.
+                && child.offset_y == 0.
+                && child.rotation == 0.
+                && child.scale_x == 1.
+                && child.scale_y == 1.),
+            "Cannot place unaligned layers as one image"
+        );
         let (cw, ch) = (self.document.width, self.document.height);
         anyhow::ensure!(
             w > 0 && h > 0 && valid_insert_tree(&layer),
@@ -1433,10 +1448,17 @@ impl Editor {
             ImagePlacement::Expand => size = Some((cw.max(w), ch.max(h))),
             ImagePlacement::Fit => {
                 let ratio = (cw as f32 / w as f32).min(ch as f32 / h as f32).min(1.);
-                layer.scale_x = ratio;
-                layer.scale_y = ratio;
-                layer.offset_x = (cw as f32 - w as f32 * ratio) * 0.5;
-                layer.offset_y = (ch as f32 - h as f32 * ratio) * 0.5;
+                let fit = |layer: &mut Layer| {
+                    layer.scale_x = ratio;
+                    layer.scale_y = ratio;
+                    layer.offset_x = (cw as f32 - w as f32 * ratio) * 0.5;
+                    layer.offset_y = (ch as f32 - h as f32 * ratio) * 0.5;
+                };
+                if layer.is_group() {
+                    layer.children.iter_mut().for_each(fit);
+                } else {
+                    fit(&mut layer);
+                }
             }
             ImagePlacement::Clip => {}
         }
