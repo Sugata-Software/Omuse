@@ -17,3 +17,13 @@ The packaged Linux executable on an isolated 1440 × 900 Wayland desktop exercis
 [Windows Server 2025](https://github.com/Sugata-Software/Omuse/actions/runs/52907782163) passed all 17 [lifecycle checks](releases/installers/v0.17.3.json), including upgrade from 0.17.2, repair, downgrade refusal and uninstall. Setup includes Poppler. In the installed app, the tab close button returned to Welcome. The Open document button led to the native file picker. Tests with only System32 on PATH covered offline PDF and Illustrator import after upgrade and repair, plus opening an Illustrator sample through the native picker.
 
 These checks do not cover all keyboard layouts, interactive Windows 10/11 installations or SmartScreen prompts. Linux and the portable Windows ZIP require separate Poppler tools. See the [artwork limits](vector-studio-0170.md).
+
+## Publication
+
+[Omuse 0.17.3](https://github.com/Sugata-Software/Omuse/releases/tag/v0.17.3)
+was published on 31 December 2026. The [source tag](https://github.com/Sugata-Software/Omuse/actions/runs/52908875396)
+matches the tested runtime. Anonymous downloads of all seven assets from the
+[archive](https://github.com/Sugata-Software/Omuse/actions/runs/52908980996)
+and [installer](https://github.com/Sugata-Software/Omuse/actions/runs/52909151685)
+workflows matched the reviewed files byte for byte. All three downloads linked
+from [Sugata](https://sugata.com.au/#omuse) were verified on the Tape Edition.
